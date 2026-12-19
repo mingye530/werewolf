@@ -260,7 +260,7 @@ html.xmas .snow{display:block}
 <header>
 <div class="lights" id="lights" aria-hidden="true"><svg viewBox="0 0 800 34" preserveAspectRatio="none"><path d="M0 8 Q50 26 100 10 T200 10 T300 10 T400 10 T500 10 T600 10 T700 10 T800 10" fill="none" stroke="#1a3a28" stroke-width="2"/></svg></div>
 <button class="themeBtn" id="themeBtn" type="button"></button>
-<div class="t"><div class="kicker">狼人杀</div><h1>天黑请闭眼</h1></div>
+<div class="t"><h1>天黑请闭眼</h1></div>
 </header>
 <main>
 <nav role="tablist">
@@ -279,7 +279,7 @@ html.xmas .snow{display:block}
 <div class="seatok" id="seatOk" hidden></div>
 </div>
 <div id="cardBox" hidden>
-<div class="gamebox" id="gameBox" hidden><b id="gameLine"></b><span class="hint" id="gameSub"></span><button id="skillBtn" hidden>使用技能</button></div>
+<div class="gamebox" id="gameBox" hidden><b id="gameLine"></b><span class="hint" id="gameSub"></span><button id="spDone" class="primary" hidden>发言完毕</button><button id="skillBtn" hidden>使用技能</button></div>
 <div class="hold" id="card" data-s="idle"><div class="h-meta"><span id="hMeta"></span></div><div class="h-eye" aria-hidden="true"></div><div class="h-eyecap" aria-hidden="true">身份保密</div><div class="h-title">按住下方<br>查看身份</div><div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住查看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><i></i></div></div></div>
 <p class="hint" id="lockNote" style="margin:12px 0 0"></p>
 <div class="row"><button id="changeSeat">换座位号</button><button id="tiltBtn" type="button" hidden>开启倾斜感应</button></div>
@@ -348,10 +348,10 @@ html.xmas .snow{display:block}
 </div>
 <div id="aliveBox"><div class="hint" style="margin-top:14px">场上情况</div><div class="alive" id="alive"></div></div>
 <ol class="log" id="log"></ol>
-<div class="row"><button id="endGame">结束这局</button><button id="testVoice">试一下声音</button></div>
+<div class="row"><button id="endGame">结束这局</button></div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.19-3</p>
+<p class="ver" id="ver">版本 12.19-4</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -762,10 +762,12 @@ function plGame() {
   $('voteBox').hidden = !!st;
   if (!st && !PL.banner) { box.hidden = true; return; }
   box.hidden = false;
-  if (!st) { $('gameLine').textContent = '新的一局'; $('gameSub').textContent = PL.banner; $('skillBtn').hidden = true; return; }
+  if (!st) { $('gameLine').textContent = '新的一局'; $('gameSub').textContent = PL.banner; $('skillBtn').hidden = true; $('spDone').hidden = true; return; }
   const dead = !st.alive[S.seat - 1];
   $('gameLine').textContent = st.ph === 'over' ? '游戏结束 · ' + (st.win === 'good' ? '好人获胜' : '狼人获胜') : st.ph === 'day' ? `第 ${st.n} 天 · 白天` : `第 ${st.n + 1} 晚 · 天黑请闭眼`;
-  $('gameSub').textContent = st.ph === 'over' ? '' : dead ? '你已出局' : st.idiot === S.seat ? '你已翻牌，不能再投票' : st.ph === 'day' ? '投票时这里会弹出选项' : '';
+  const mine = st.ph === 'day' && st.sp === S.seat;
+  $('spDone').hidden = !mine;
+  $('gameSub').textContent = st.ph === 'over' ? '' : mine ? '轮到你发言，限时 3 分钟' : st.ph === 'day' && st.sp ? st.sp + ' 号发言中' + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '你已翻牌，不能再投票' : st.ph === 'day' ? '投票时这里会弹出选项' : '';
   $('skillBtn').hidden = st.ph !== 'day';
 }
 function plSkill() {
@@ -1033,6 +1035,7 @@ $('voteAbs').onclick = () => placard(0);
 $('plac').onclick = closePlac;
 $('plac').onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closePlac(); } };
 $('skillBtn').onclick = plSkill;
+$('spDone').onclick = () => { $('spDone').hidden = true; plDo('spoke', 0); };
 $('offGo').onclick = () => { const p = parseCode(S.code); if (!p) return; PL.offline[netTopic(p)] = 1; renderMe(); };
 $('changeSeat').onclick = () => { const p = parseCode(S.code); if (p && lockedSeat(p)) return; S.seat = 0; revealed = false; saveUI(); renderMe(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) hideCard(); });
@@ -1231,7 +1234,7 @@ function fanfare(good) {
 }
 
 /* ---------- 主持手机 ---------- */
-const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false });
+const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false, deadN: 0, spoke: 0 });
 let G = Object.assign(freshGame(), store.get('lrs-judge') || {});
 if (G.phase === 'night') G.phase = 'resume';
 const saveG = () => { store.set('lrs-judge', G); try { pushState(); } catch {} };
@@ -1270,7 +1273,6 @@ $('startGame').onclick = () => {
 let startOffline = false;
 $('offStartGo').onclick = () => { startOffline = true; $('startGame').click(); startOffline = false; };
 $('endGame').onclick = () => { token++; if (HN.wait) { clearInterval(HN.wait.iv); HN.wait = null; } Net.send({ t: 'state', on: false }); try { speechSynthesis.cancel(); } catch {} loop(''); scene('off'); G.phase = 'setup'; saveG(); renderHost(); syncTabs(); };
-$('testVoice').onclick = () => { speak(''); howl(); const v = G.voice; G.voice = true; speak('天黑请闭眼。'); G.voice = v; };
 $('voice').onchange = e => { G.voice = e.target.checked; saveG(); };
 $('voiceSel').onchange = e => { const v = allZh[+e.target.value]; if (!v) return; zhVoice = v; try { localStorage.setItem(VKEY, v.voiceURI); } catch {} };
 $('voiceRate').value = vRate();
@@ -1414,11 +1416,11 @@ function drawAlive() {
 function stage(html, bind) { HN.idle = false; $('stage').innerHTML = html; if (bind) bind(); }
 
 /* ---------- 主持手机：把夜里的操作发到玩家手机上 ---------- */
-const HN = { kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, wait: null, n: 0, timer: 0, idle: false, hush: false, last: null, did: {}, hold: 0 };
+const HN = { sp: 0, kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, wait: null, n: 0, timer: 0, idle: false, hush: false, last: null, did: {}, hold: 0 };
 // 局势广播：第几天、谁还活着。夜里结算到宣布死讯之间先不更新，免得手机比播报先知道
 function stateMsg() {
   if (HN.hush && HN.last) return HN.last;
-  return HN.last = { t: 'state', on: true, ph: G.phase === 'resume' ? 'night' : G.phase, n: G.night, alive: G.alive.slice(), idiot: G.idiot, win: G.winner || '', shoot: G.hunterCan };
+  return HN.last = { t: 'state', on: true, ph: G.phase === 'resume' ? 'night' : G.phase, n: G.night, alive: G.alive.slice(), idiot: G.idiot, win: G.winner || '', shoot: G.hunterCan, sp: HN.sp || 0 };
 }
 function pushState() { try { if (G.phase !== 'setup' && G.remote && hostWatching()) Net.send(stateMsg()); } catch {} }
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
@@ -1475,7 +1477,11 @@ function hostDo(m) {
   if (HN.did[m.n]) { Net.send({ t: 'did', n: m.n }); return; }
   if (!G.remote || G.phase !== 'day') return;
   if (m.dev && HN.own[m.seat] && HN.own[m.seat] !== m.dev) return;
-  const voting = !!(HN.wait && HN.wait.multi);
+  const voting = !!(HN.wait && (HN.wait.multi || HN.wait.speech));
+  if (m.k === 'spoke') {
+    if (HN.wait && HN.wait.speech && HN.wait.seat === m.seat) { HN.did[m.n] = 1; Net.send({ t: 'did', n: m.n }); HN.wait.fin('next'); }
+    return;
+  }
   if (m.k === 'boom') {
     if (R()[m.seat - 1] !== 'wolf' || !G.alive[m.seat - 1] || !(HN.idle || voting)) return;
     HN.did[m.n] = 1; Net.send({ t: 'did', n: m.n });
@@ -1488,6 +1494,55 @@ function hostDo(m) {
     speak(''); shootDo(m.seat, t);
   }
 }
+/* 发言计时：一个人发言，限时 3 分钟。主持手机上点“结束发言”，或者发言的人在自己手机上点“发言完毕”，或者时间到，就结束。
+   前三个出局的人有遗言（夜里死的、被投出去的、被猎人带走的都算；自爆的狼人占一个名额但没有遗言） */
+const SPEECH_MS = 180000;
+function speakTurn(seat, title, say, more) {
+  return new Promise(res => {
+    const end = Date.now() + SPEECH_MS;
+    const fin = r => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; HN.sp = 0; $('stage').onclick = null; pushState(); res(r); };
+    const w = HN.wait = { speech: true, seat, to: [], id: '', iv: 0, fin, cancel: () => fin('cancel'), done() {} };
+    stage(`<div class="narr">${title}</div><div class="big" id="spT"></div><div class="row"><button class="primary" id="spNext">结束发言</button>${more ? `<button id="spStop">${more}</button>` : ''}</div>`, () => {
+      $('stage').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'spNext') fin('next'); else if (b.id === 'spStop') fin('stop'); };
+    });
+    const draw = () => {
+      const left = Math.max(0, end - Date.now()), el = $('spT'), sec = Math.ceil(left / 1000);
+      if (el) { el.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); el.classList.toggle('wolf', sec <= 30); }
+      if (left <= 0) { chime(); fin('next'); }
+    };
+    HN.sp = seat; w.iv = setInterval(draw, 250); draw(); pushState(); speak(say);
+  });
+}
+const died = s => { G.deadN = (G.deadN || 0) + 1; return G.deadN <= 3; }; // 返回这个人有没有遗言
+async function lastWords(seats, tk) {
+  for (const s of seats) {
+    const r = await speakTurn(s, `${s} 号遗言`, `${s} 号请留遗言。`);
+    if (tk !== token || r === 'cancel') return false;
+  }
+  return true;
+}
+// 发言顺序：从昨晚死者的左边或右边（随机）开始，顺着那个方向绕一圈。死了好几个就随机挑一个；平安夜随机挑一个活人开始
+function speechOrder() {
+  const n = G.alive.length, dir = Math.random() < .5 ? 1 : -1, nd = G.nightDead || [], al = aliveSeats();
+  const from = nd.length ? nd[Math.floor(Math.random() * nd.length)] : al[Math.floor(Math.random() * al.length)];
+  const out = [];
+  for (let k = nd.length ? 1 : 0; out.length < al.length && k <= n; k++) { const s = (((from - 1 + dir * k) % n) + n) % n + 1; if (G.alive[s - 1]) out.push(s); }
+  return out;
+}
+async function speeches() {
+  const tk = token, order = speechOrder();
+  await narrate(`从 ${order[0]} 号开始发言`, order.join(' → ')); if (tk !== token) return;
+  await wait(1500); if (tk !== token) return;
+  for (const s of order) {
+    if (!G.alive[s - 1]) continue;
+    const r = await speakTurn(s, `${s} 号发言`, `${s} 号请发言。`, '结束发言环节');
+    if (tk !== token || r === 'cancel') return;
+    if (r === 'stop') { G.spoke = G.night; saveG(); return drawDay(); }
+  }
+  G.spoke = G.night; saveG();
+  await narrate('发言结束，开始投票。'); if (tk !== token) return;
+  vote();
+}
 // 向一批手机同时发起同一个操作，每部各答一次（投票用）。返回 {座位: 答案}，或 'manual' / 'back' / 'cancel'
 function askAll(to, spec, title) {
   return new Promise(res => {
@@ -1496,7 +1551,7 @@ function askAll(to, spec, title) {
     const fin = r => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; loop(''); res(r); };
     const draw = () => {
       const k = Object.keys(got).length;
-      stage(`<div class="narr" style="animation:none">${title}</div><div class="big">${k} / ${to.length}</div><p class="hint">已经投好的人数。没投的人按弃票算。</p><div class="row"><button class="primary" id="vEnd" ${k ? '' : 'disabled'}>${k < to.length ? '不等了，公布结果' : '公布结果'}</button><button id="vManual">改用举牌计票</button><button id="vBack">返回</button></div>`, () => {
+      stage(`<div class="narr" style="animation:none">${title}</div><div class="big">${k} / ${to.length}</div><p class="hint">已经投好的人数。${spec.none ? '没投的人按弃票算。' : '这一轮不能弃票。'}</p><div class="row"><button class="primary" id="vEnd" ${k ? '' : 'disabled'}>${k < to.length ? '不等了，公布结果' : '公布结果'}</button><button id="vManual">改用举牌计票</button><button id="vBack">返回</button></div>`, () => {
         $('stage').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'vEnd') fin(got); else if (b.id === 'vManual') fin('manual'); else if (b.id === 'vBack') fin('back'); };
       });
     };
@@ -1690,7 +1745,10 @@ async function runNight(tk) {
   if (poisonT) G.potions.poison = false;
   G.lastGuard = guardT;
   G.night = night;
+  const words = [];
+  G.nightDead = deaths.map(d => d.seat);
   for (const d of deaths) {
+    if (died(d.seat)) words.push(d.seat);
     G.alive[d.seat - 1] = false;
     if (roles[d.seat - 1] === 'hunter' && d.cause === 'wolf') G.hunterCan = d.seat;
   }
@@ -1713,6 +1771,7 @@ async function runNight(tk) {
   HN.hush = false;
   if (!live()) return;
   if (afterDeath()) return;
+  if (!(await lastWords(words, tk))) return;
   renderHost();
 }
 
@@ -1731,9 +1790,10 @@ function drawDay() {
   turn('');
   const rm = G.remote;
   stage(`<div class="narr">第 ${G.night} 天 · 白天</div><p>${G.dawn}</p>
-  <div class="row"><button class="primary" id="dVote">开始投票</button>${rm ? '' : '<button id="dHunter">猎人开枪</button><button id="dBoom">狼人自爆</button>'}</div>
+  <div class="row"><button class="${G.spoke === G.night ? '' : 'primary'}" id="dTalk">${G.spoke === G.night ? '再发言一轮' : '开始发言'}</button><button class="${G.spoke === G.night ? 'primary' : ''}" id="dVote">开始投票</button>${rm ? '' : '<button id="dHunter">猎人开枪</button><button id="dBoom">狼人自爆</button>'}</div>
   <div class="row"><button id="dNight">进入黑夜</button></div>`, () => {
     $('dVote').onclick = () => { speak(''); vote(); };
+    $('dTalk').onclick = () => { speak(''); speeches(); };
     $('dNight').onclick = () => { G.phase = 'night'; saveG(); speak(''); token++; runNight(token); };
     if ($('dHunter')) $('dHunter').onclick = () => { speak(''); hunter(); };
     if ($('dBoom')) $('dBoom').onclick = () => { speak(''); wolfBoom(); };
@@ -1741,16 +1801,19 @@ function drawDay() {
   HN.idle = true; pushState();
 }
 
-async function vote() {
+// pk：第二轮。只在平票的人之间投，平票的人自己不投，不能弃票；再平票就无人出局
+async function vote(pk) {
   const tk = token;
-  const voters = aliveSeats().filter(s => s !== G.idiot);
-  const cands = aliveSeats();
+  const voters = aliveSeats().filter(s => s !== G.idiot && !(pk && pk.includes(s)));
+  const cands = pk ? pk.filter(s => G.alive[s - 1]) : aliveSeats();
+  const head = pk ? `在 ${cands.join('、')} 号之间投票` : '投票放逐';
+  if (pk && !voters.length) { addLog(`第 ${G.night} 天：平票，没有人可以投第二轮，无人出局`); await narrate('没有人可以投票，今天无人出局。'); return drawDay(); }
   const votes = Object.fromEntries(cands.map(s => [s, 0]));
   let res, by = null;
   if (G.remote) {
-    stage(`<div class="narr">投票放逐</div>`);
-    await speak('请大家在自己手机上投票。'); if (tk !== token) return;
-    const r = await askAll(voters, { kind: 'pick', solo: true, noSelf: true, title: '投票放逐谁？', text: '选好后点确认。大家都投完才会公布。', none: '弃票', disabled: [], seats: cands, confirmWord: '投' }, '请在自己手机上投票');
+    stage(`<div class="narr">${head}</div>`);
+    await speak(pk ? `请在 ${cands.join('、')} 号之间投票，不能弃票。` : '请大家在自己手机上投票。'); if (tk !== token) return;
+    const r = await askAll(voters, { kind: 'pick', solo: true, noSelf: true, title: pk ? '平票，再投一轮' : '投票放逐谁？', text: pk ? '只能在平票的人里选，不能弃票。' : '选好后点确认。大家都投完才会公布。', none: pk ? '' : '弃票', disabled: [], seats: cands, confirmWord: '投' }, pk ? head : '请在自己手机上投票');
     if (tk !== token || r === 'cancel') return;
     if (r === 'back') return drawDay();
     if (r !== 'manual') {
@@ -1760,8 +1823,8 @@ async function vote() {
     }
   }
   if (res === undefined) {
-  stage(`<div class="narr">投票放逐</div>`);
-  await speak('请大家在自己手机上点好要投的号码。'); if (tk !== token) return;
+  stage(`<div class="narr">${head}</div>`);
+  await speak(pk ? `请在 ${cands.join('、')} 号之间选好号码，不能弃票。` : '请大家在自己手机上点好要投的号码。'); if (tk !== token) return;
   stage(`<div class="narr">请在自己手机上选号码</div><p class="hint">自己手机页面下方的“投票举牌”</p>`); loop('tick'); await wait(8000); loop('');
   if (tk !== token) return;
   stage(`<div class="narr">准备举牌</div>`); loop('beat'); await speak('准备，三，二，一，举牌！'); loop('');
@@ -1769,9 +1832,9 @@ async function vote() {
   res = await new Promise(resolve => {
     const draw = () => {
       const total = Object.values(votes).reduce((a, b) => a + b, 0), max = Math.max(1, ...Object.values(votes));
-      stage(`<div class="narr" style="animation:none">投票放逐</div><p class="hint">看大家举起的号码牌，按每个人得到的票数点 +。能投票的有 ${voters.length} 人${G.idiot ? `（${G.idiot} 号白痴不能投）` : ''}，已记 ${total} 票。</p>
+      stage(`<div class="narr" style="animation:none">${head}</div><p class="hint">看大家举起的号码牌，按每个人得到的票数点 +。能投票的有 ${voters.length} 人${G.idiot ? `（${G.idiot} 号白痴不能投）` : ''}${pk ? '，平票的人不投，不能弃票' : ''}，已记 ${total} 票。</p>
       ${cands.map(s => `<div class="tally"><b>${s} 号</b><div><div class="bar" style="width:${votes[s] / max * 100}%"></div></div><button data-s="${s}" data-d="-1" aria-label="${s}号减一票" ${votes[s] ? '' : 'disabled'}>−</button><output>${votes[s]}</output><button data-s="${s}" data-d="1" aria-label="${s}号加一票" ${total >= voters.length ? 'disabled' : ''}>+</button></div>`).join('')}
-      <div class="row"><button class="primary" id="vDone" ${total ? '' : 'disabled'}>公布结果</button><button id="vNone">无人出局</button><button id="vBack">返回</button></div>`, () => {
+      <div class="row"><button class="primary" id="vDone" ${(pk ? total >= voters.length : total) ? '' : 'disabled'}>公布结果</button>${pk ? '' : '<button id="vNone">无人出局</button>'}<button id="vBack">返回</button></div>`, () => {
         $('stage').onclick = e => {
           const b = e.target.closest('button'); if (!b || b.disabled) return;
           if (b.id === 'vDone') { $('stage').onclick = null; resolve(votes); }
@@ -1786,19 +1849,26 @@ async function vote() {
   }
   if (tk !== token) return;
   if (res === 'back') return drawDay();
-  if (res === null) { addLog(`第 ${G.night} 天：无人出局`); await narrate('今天无人出局。'); return drawDay(); }
+  if (res === null) { addLog(`第 ${G.night} 天：${pk ? '第二轮没有人投票，' : ''}无人出局`); await narrate('今天无人出局。'); return drawDay(); }
   const max = Math.max(...Object.values(res));
   const top = Object.keys(res).filter(s => res[s] === max).map(Number);
   const detail = Object.keys(res).filter(s => res[s]).map(s => `${s}号 ${res[s]} 票` + (by && by[s] ? `（${by[s].join('、')} 号投）` : '')).join('，');
   stage(`<div class="narr">计票中……</div>`); loop('beat'); await wait(2600); loop('');
   if (tk !== token) return;
   if (top.length > 1) {
-    const v = await choose(`<div class="narr">平票：${top.map(s => s + ' 号').join('、')}</div><p class="hint">${detail}</p><p>可以让平票的人再发言，然后重新投票。</p>`, [['重新投票', 'again', 'primary'], ['今天无人出局', 'none']]);
-    if (tk !== token) return;
-    if (v === 'again') return vote();
-    addLog(`第 ${G.night} 天：平票，无人出局`); await narrate('平票，今天无人出局。'); return drawDay();
+    const names = top.map(s => s + ' 号').join('、');
+    if (pk) { addLog(`第 ${G.night} 天：第二轮还是平票，无人出局（${detail}）`); stage(`<div class="narr">再次平票：${names}</div><p class="hint">${detail}</p>`); await speak('再次平票，今天无人出局。'); if (tk !== token) return; await wait(1500); if (tk !== token) return; return drawDay(); }
+    addLog(`第 ${G.night} 天：${names}平票（${detail}）`);
+    stage(`<div class="narr">平票：${names}</div><p class="hint">${detail}</p>`);
+    await speak(`${names}平票。请平票的玩家依次发言，然后在他们之间再投一轮。`); if (tk !== token) return;
+    await wait(1500); if (tk !== token) return;
+    for (const s of top) {
+      const r = await speakTurn(s, `${s} 号平票发言`, `${s} 号请发言。`);
+      if (tk !== token || r === 'cancel') return;
+    }
+    return vote(top);
   }
-  exile(top[0], detail);
+  exile(top[0], pk ? '第二轮：' + detail : detail);
 }
 
 async function exile(s, detail) {
@@ -1809,14 +1879,16 @@ async function exile(s, detail) {
     await reveal(s + ' 号', '白痴 · 免死', 'gold');
     return drawDay();
   }
+  const tk = token, lw = died(s);
   G.alive[s - 1] = false;
   if (roles[s - 1] === 'hunter') G.hunterCan = s;
   addLog(`第 ${G.night} 天：${s} 号被放逐（${detail}）`); saveG(); drawAlive();
   boom(); turn('dead'); stage(`<p class="hint">${detail}</p>`);
-  speak(`${s} 号被投票出局，请留遗言。`);
+  speak(`${s} 号被投票出局。`);
   await reveal(s + ' 号', '出局', 'red', true);
   if (afterDeath()) return;
   G.dawn = `${s} 号被放逐。`; saveG();
+  if (lw && !(await lastWords([s], tk))) return;
   drawDay();
 }
 
@@ -1837,11 +1909,13 @@ async function hunter() {
 async function shootDo(s, t) {
   G.hunterCan = 0;
   if (!t) { addLog(`${s} 号猎人选择不开枪`); saveG(); return drawDay(); }
+  const tk = token, lw = died(t);
   G.alive[t - 1] = false; addLog(`${s} 号猎人开枪带走 ${t} 号`); saveG(); drawAlive();
   boom(); setTimeout(boom, 180);
   speak(`${s} 号是猎人，开枪带走了 ${t} 号。`);
   await reveal(t + ' 号', '被猎人带走', 'red', true);
   if (afterDeath()) return;
+  if (lw && !(await lastWords([t], tk))) return;
   drawDay();
 }
 
@@ -1855,7 +1929,7 @@ async function wolfBoom() {
 }
 async function boomDo(s) {
   const tk = token;
-  HN.idle = false; loop('');
+  HN.idle = false; loop(''); died(s);
   G.alive[s - 1] = false; addLog(`第 ${G.night} 天：${s} 号狼人自爆`); saveG(); drawAlive();
   turn('wolf'); howl(); boom();
   speak(`${s} 号狼人自爆，直接进入黑夜。`);
