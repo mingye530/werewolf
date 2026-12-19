@@ -192,6 +192,10 @@ body[data-hold=open] .h-reveal{transition:clip-path .6s cubic-bezier(.2,.7,.2,1)
 .act .row{margin-top:22px}
 body.acting{overflow:hidden}
 .netmsg{margin-top:14px}
+.gamebox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--hair);border-radius:10px;background:var(--surface)}
+.gamebox b{font-family:var(--display);font-weight:500;letter-spacing:.04em}
+.gamebox .hint{flex:1;min-width:8em;margin:0}
+.gamebox button{font-size:13px;min-height:36px;padding:0 14px}
 .netmsg::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:var(--dim);vertical-align:middle}
 .netmsg.ok::before{background:var(--good);box-shadow:0 0 8px var(--good)}
 button.ghost{background:none;border-color:var(--hair);color:var(--dim);font-size:13px}
@@ -267,6 +271,7 @@ html.xmas .snow{display:block}
 <label for="code">房间码</label>
 <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 K7QM">
 <p class="hint" id="codeMsg">问主持人要房间码。大家必须输入同一个码。</p>
+<div id="offBox" hidden><p class="hint">房间码没错、主持手机也开着，还是找不到？可能是这部手机连不上网。</p><div class="row"><button id="offGo" class="ghost">离线进入</button></div></div>
 <div id="seatBox" hidden>
 <label>我的座位号</label>
 <p class="hint">座位号先当面商量好，每人一个。别人选过的号码会变灰，不能再选。</p>
@@ -274,11 +279,12 @@ html.xmas .snow{display:block}
 <div class="seatok" id="seatOk" hidden></div>
 </div>
 <div id="cardBox" hidden>
+<div class="gamebox" id="gameBox" hidden><b id="gameLine"></b><span class="hint" id="gameSub"></span><button id="skillBtn" hidden>使用技能</button></div>
 <div class="hold" id="card" data-s="idle"><div class="h-meta"><span id="hMeta"></span></div><div class="h-eye" aria-hidden="true"></div><div class="h-eyecap" aria-hidden="true">身份保密</div><div class="h-title">按住下方<br>查看身份</div><p class="h-sub">先挡住屏幕。按住半秒显示，松手立刻消失。</p><div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住查看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><i></i></div></div></div>
 <p class="hint" id="lockNote" style="margin:12px 0 0"></p>
 <div class="row"><button id="changeSeat">换座位号</button><button id="tiltBtn" type="button" hidden>开启倾斜感应</button><span class="hint">身份只在按住时显示，松手就会消失。</span></div>
 <p class="hint netmsg" id="netMsg" hidden></p>
-<div class="votebox">
+<div class="votebox" id="voteBox">
 <h2>投票举牌</h2>
 <p class="hint">白天投票时，先在这里点你要投的号码，手机会变成大号码牌。主持人数到三，大家一起把手机举起来。</p>
 <div class="grid" id="voteGrid"></div>
@@ -319,13 +325,14 @@ html.xmas .snow{display:block}
 </div>
 <div id="remoteBox" hidden>
 <p class="hint netmsg" id="netSeen" aria-live="polite"></p>
+<div id="ownBox" hidden><p class="hint">有人选错了座位？点两下号码把它空出来，那部手机会回到选座。</p><div class="grid" id="ownGrid"></div></div>
 </div>
 <div class="stepnav"><button data-go="1">上一步</button><button class="primary" data-go="3">下一步：开始</button></div>
 </div>
 <div class="hstep" data-step="3" hidden>
 <h2>开始</h2>
 <p class="hint" style="color:var(--moon)">主持手机开局后就不能再看身份，看过这个房间身份的手机也不能当主持手机。所以请用一部不看身份的手机当主持手机。</p>
-<p class="hint">把这部手机放在桌子中间，开大音量（iPhone 请把侧面静音开关拨到响铃，不然没有音效）。开局后屏幕会保持常亮；个别旧手机不支持，需要自己关掉自动锁屏。它会念夜晚流程，夜里轮到的角色睁眼在这部手机上点选，天亮后宣布死亡，白天帮大家计票。</p>
+<p class="hint">把这部手机放在桌子中间，开大音量（iPhone 请把侧面静音开关拨到响铃，不然没有音效）。开局后屏幕会保持常亮；个别旧手机不支持，需要自己关掉自动锁屏。它会念夜晚流程，夜里轮到的角色睁眼在自己手机上操作，天亮后宣布死亡，白天收票计票。没联网或者没勾下面“在各自手机上操作”时，这些都改在这部手机上点。</p>
 <div class="toggle"><input type="checkbox" id="voice" checked><label for="voice" style="margin:0">语音播报</label></div>
 <details class="vpick" id="vpick"><summary>声音设置</summary><label for="voiceSel">播报的声音</label><div class="row" style="margin-top:6px"><select id="voiceSel"></select><button id="voiceTry" type="button">试听</button></div>
 <label for="voiceRate" style="margin-top:10px">语速</label><input type="range" id="voiceRate" min="0.6" max="1.2" step="0.05" value="0.95">
@@ -333,8 +340,10 @@ html.xmas .snow{display:block}
 <div class="toggle"><input type="checkbox" id="sfx" checked><label for="sfx" style="margin:0">环境音效（风声、狼嚎、心跳、钟声）</label></div>
 <div class="toggle" id="remoteRow" hidden><input type="checkbox" id="remote" checked><label for="remote" style="margin:0">夜里在各自手机上操作（不勾就都在这部手机上点）</label></div>
 <div class="toggle"><input type="checkbox" id="ruleAll"><label for="ruleAll" style="margin:0">屠城模式（不勾就是屠边：神职或村民全死狼人就赢）</label></div>
+<p class="hint netmsg" id="netNeed" aria-live="polite"></p>
 <div class="stepnav"><button data-go="2">上一步</button><button class="primary" id="startGame">开始第一晚</button></div>
 <p class="hint" id="startMsg" style="color:var(--red)"></p>
+<div id="offStart" hidden><p class="hint">有人的手机一直连不上？可以离线开始：没连上的人在自己手机上点“离线进入”看身份，夜里的操作都改在这部手机上点。</p><div class="row"><button id="offStartGo" class="ghost">不等了，离线开始</button></div></div>
 </div>
 </div>
 <div id="hostGame" hidden>
@@ -543,8 +552,8 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
 {
 const $ = id => document.getElementById(id);
 const DESC = {
-  wolf: '每晚和同伴一起睁眼，在主持手机上选一个人袭击。白天可以自爆，直接进入黑夜。',
-  seer: '每晚查验一个人，主持手机会告诉你他是好人还是狼人。',
+  wolf: '每晚和同伴一起睁眼，选一个人袭击，大家选的一样才算数。白天可以自爆，直接进入黑夜。',
+  seer: '每晚查验一个人，得知他是好人还是狼人。',
   witch: '一瓶解药、一瓶毒药，各能用一次。同一晚不能两瓶都用，只有第一晚可以救自己。',
   hunter: '被狼人袭击或被投票出局时可以开枪带走一个人。被毒死不能开枪。',
   guard: '每晚守护一个人不被狼人袭击，可以守自己，不能连续两晚守同一个人。同守同救的人会死。',
@@ -625,7 +634,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Ne
 const netTopic = p => p.seed + p.counts.join('');
 
 /* ---------- 玩家手机：夜里轮到自己时在这里操作 ---------- */
-const PL = { seen: 0, ask: null, sel: -1, mates: {}, done: {}, timer: 0, found: {}, since: 0, sinceT: '', taken: [], claim: null, note: '' };
+const PL = { st: null, doing: null, banner: '', seen: 0, heard: 0, ask: null, sel: -1, mates: {}, done: {}, out: null, timer: 0, found: {}, offline: {}, since: 0, sinceT: '', taken: [], claim: null, note: '' };
 let DEVID = store.get('lrs-dev'); if (!DEVID) { DEVID = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('lrs-dev', DEVID); }
 // 选座位：联网时先向主持手机认领，它同意了才锁定
 function claimSeat(seat) {
@@ -636,7 +645,8 @@ function claimSeat(seat) {
 }
 function claimEnd() { const c = PL.claim; if (c) { clearInterval(c.iv); clearTimeout(c.to); } PL.claim = null; }
 // 联网时，房间必须是主持手机真的开着的：收到过它的广播才算找到
-const roomFound = p => !Net.ready || !!PL.found[netTopic(p)];
+const roomFound = p => !Net.ready || !!PL.found[netTopic(p)] || !!PL.offline[netTopic(p)];
+const plOffline = p => !!p && !!PL.offline[netTopic(p)] && !PL.found[netTopic(p)];
 function plSync() { // 根据房间码和座位决定连不连
   const p = parseCode(S.code);
   let hosting = false; try { hosting = G.phase !== 'setup'; } catch {}
@@ -655,21 +665,31 @@ function plSync() { // 根据房间码和座位决定连不连
   PL.timer = setInterval(hi, PL.found[tp] ? 4000 : 1500); hi();
 }
 const plLive = () => Date.now() - PL.seen < 12000;
+// 选好座位、并且还听得到主持手机时就保持亮屏，不用等开局
+const plAwake = () => !!S.seat && Date.now() - PL.heard < 15000;
 function plMsg() {
   const el = $('netMsg'); if (!el) return;
   el.hidden = !Net.ready || !S.seat;
-  el.textContent = plLive() ? '已连上主持手机。夜里轮到你时，这里会出现操作界面，请保持这个页面开着。' : '还没连上主持手机。主持手机开局后会自动连上。';
-  el.classList.toggle('ok', plLive());
+  const heard = Date.now() - PL.heard < 15000, rm = PL.room || {};
+  el.textContent = plLive() ? '已连上主持手机。轮到你时，这里会弹出操作界面，请保持这个页面开着。'
+    : heard ? (rm.g && !rm.r ? '这一局夜里的操作在主持手机上点，轮到你时去桌子中间操作。' : '已进入房间，等主持手机开局。请保持这个页面开着。')
+    : plOffline(parseCode(S.code)) ? '离线模式：夜里的操作在主持手机上点。' : '连不上主持手机，正在重试……';
+  el.classList.toggle('ok', plLive() || heard);
+  plGame();
 }
 function plFind() { // 还没找到房间时的提示
   const p = parseCode(S.code); if (!p || roomFound(p) || lockedSeat(p)) return;
-  $('codeMsg').textContent = Date.now() - PL.since < 8000 ? '正在找房间 ' + p.code + ' ……' : '没找到房间 ' + p.code + '。请核对房间码，并确认主持手机正显示着房间码，或者已经开局。';
+  const late = Date.now() - PL.since >= 8000;
+  $('codeMsg').textContent = !late ? '正在找房间 ' + p.code + ' ……' : '没找到房间 ' + p.code + '。请核对房间码，并确认主持手机正显示着房间码，或者已经开局。';
+  $('offBox').hidden = !late;
 }
 function plOn(m) {
   if (!m) return;
   if (m.t === 'room' || m.t === 'state' || m.t === 'ask') {
+    PL.heard = Date.now();
     if (!PL.found[Net.topic]) { PL.found[Net.topic] = 1; renderMe(); }
     if (m.t === 'room') {
+      PL.room = m; plMsg();
       const t = (m.taken || []).slice().sort().join();
       if (t !== PL.taken.slice().sort().join()) { PL.taken = m.taken || []; if (!S.seat) { if (PL.taken.includes(pendingSeat) && !PL.claim) pendingSeat = 0; renderMe(); } }
       return;
@@ -681,16 +701,36 @@ function plOn(m) {
     else { PL.note = seat + ' 号已经被别人选了，请换一个。'; if (!PL.taken.includes(seat)) PL.taken.push(seat); }
     renderMe(); return;
   }
+  if (m.t === 'kick') {
+    const p = parseCode(S.code);
+    if (m.dev === DEVID && p && lockedSeat(p) === m.seat) {
+      writeLock(p, 0); S.seat = 0; pendingSeat = 0; revealed = false; saveUI();
+      PL.note = '主持手机把 ' + m.seat + ' 号座位空出来了，请重新选座位。'; PL.ask = null; PL.st = null; outEnd(); plDraw(); renderMe();
+    }
+    return;
+  }
   if (!S.seat) return;
-  if (m.t === 'state') { PL.seen = m.on ? Date.now() : 0; if (!m.on) { PL.ask = null; plDraw(); } plMsg(); wakeSync(); return; }
+  if (m.t === 'state') {
+    PL.seen = m.on ? Date.now() : 0; PL.st = m.on && m.ph ? m : null; if (m.on) PL.banner = '';
+    if (!m.on) { PL.ask = null; outEnd(); plDraw(); }
+    else if (PL.ask && PL.ask.local && !plSkillKind()) { PL.ask = null; plDraw(); }
+    plMsg(); plGame(); wakeSync(); return;
+  }
+  if (m.t === 'got' && PL.out && PL.out.id === m.id && m.seat === S.seat) { outEnd(); return; }
+  if (m.t === 'did' && PL.doing && PL.doing.n === m.n) { clearInterval(PL.doing.iv); PL.doing = null; return; }
+  if (m.t === 'next') { plNext(m); return; }
   if (m.t === 'ask') {
     PL.seen = Date.now();
     if (!m.to.includes(S.seat) || PL.done[m.id]) return;
     if (!PL.ask || PL.ask.id !== m.id) { PL.ask = m; PL.sel = -1; PL.mates = {}; hideCard(); closePlac(); plDraw(); }
     return;
   }
-  if (m.t === 'end' && PL.ask && PL.ask.id === m.id) { PL.done[m.id] = 1; PL.ask = null; plDraw(); return; }
-  if (m.t === 'sel' && PL.ask && PL.ask.id === m.id && m.seat !== S.seat) { PL.mates[m.seat] = m.v; plMates(); }
+  if (m.t === 'end') {
+    if (PL.out && PL.out.id === m.id) outEnd();
+    if (PL.ask && PL.ask.id === m.id) { PL.done[m.id] = 1; PL.ask = null; plDraw(); }
+    return;
+  }
+  if (m.t === 'sel' && PL.ask && !PL.ask.solo && PL.ask.id === m.id && m.seat !== S.seat) { PL.mates[m.seat] = m.v; plMates(); }
 }
 function plMates() {
   const el = $('actMates'); if (!el) return;
@@ -702,7 +742,7 @@ function plDraw() {
   box.hidden = !a; document.body.classList.toggle('acting', !!a);
   if (!a) { box.innerHTML = ''; return; }
   if (a.kind === 'pick') {
-    box.innerHTML = `<div class="act-in"><div class="narr">${a.title}</div>${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p><div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
+    box.innerHTML = `<div class="act-in"><div class="narr">${a.title}</div>${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) || (a.noSelf && s === S.seat) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p><div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
     plMates();
   } else {
     box.innerHTML = `<div class="act-in">${a.html}<div class="row">${a.options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
@@ -710,9 +750,64 @@ function plDraw() {
 }
 function plAnswer(v) {
   const a = PL.ask; if (!a) return;
-  Net.send({ t: 'act', id: a.id, seat: S.seat, v });
+  if (a.local) { // 自己点开的“使用技能”
+    PL.ask = null; plDraw();
+    if (a.local === 'boom' && v === 'yes') plDo('boom', 0);
+    if (a.local === 'shoot' && +v > 0) plDo('shoot', +v);
+    return;
+  }
   PL.done[a.id] = 1; PL.ask = null; plDraw();
+  // 反复发送，直到主持手机回一句“收到了”（end）。连接正好断着时这一步也不会丢
+  outEnd();
+  const o = PL.out = { id: a.id, iv: 0, n: 0 };
+  const go = () => { if (PL.out !== o) return; if (++o.n > 120) return outEnd(); Net.send({ t: 'act', id: a.id, seat: S.seat, v }); };
+  o.iv = setInterval(go, 1500); go();
 }
+/* 局势：主持手机每隔几秒广播一次第几天、谁还活着。白天每个人都有一个一模一样的“使用技能”按钮，
+   点开后只有狼人（自爆）和可以开枪的猎人看到真正的选项，别人瞄到按钮也看不出身份 */
+function plRole() { const p = parseCode(S.code); return p && S.seat ? deal(p)[S.seat - 1] : ''; }
+function plSkillKind() {
+  const st = PL.st; if (!st || st.ph !== 'day' || !plLive()) return '';
+  if (st.shoot === S.seat && plRole() === 'hunter') return 'shoot';
+  if (plRole() === 'wolf' && st.alive[S.seat - 1]) return 'boom';
+  return '';
+}
+function plGame() {
+  const box = $('gameBox'); if (!box) return;
+  const st = plLive() ? PL.st : null;
+  $('voteBox').hidden = !!st;
+  if (!st && !PL.banner) { box.hidden = true; return; }
+  box.hidden = false;
+  if (!st) { $('gameLine').textContent = '新的一局'; $('gameSub').textContent = PL.banner; $('skillBtn').hidden = true; return; }
+  const dead = !st.alive[S.seat - 1];
+  $('gameLine').textContent = st.ph === 'over' ? '游戏结束 · ' + (st.win === 'good' ? '好人获胜' : '狼人获胜') : st.ph === 'day' ? `第 ${st.n} 天 · 白天` : `第 ${st.n + 1} 晚 · 天黑请闭眼`;
+  $('gameSub').textContent = st.ph === 'over' ? '' : dead ? '你已出局' : st.idiot === S.seat ? '你已翻牌，不能再投票' : st.ph === 'day' ? '投票时这里会弹出选项' : '';
+  $('skillBtn').hidden = st.ph !== 'day';
+}
+function plSkill() {
+  const k = plSkillKind(), st = PL.st; if (!st || PL.ask) return;
+  if (k === 'boom') PL.ask = { id: 'local', local: 'boom', kind: 'choose', html: '<div class="narr">狼人自爆</div><p>自爆后你立刻出局，直接进入黑夜。</p>', options: [['确定自爆', 'yes', 'primary'], ['返回', 'no']] };
+  else if (k === 'shoot') PL.ask = { id: 'local', local: 'shoot', kind: 'pick', title: '猎人开枪，带走谁？', text: '', none: '返回', disabled: [S.seat], seats: st.alive.map((a, i) => a ? i + 1 : 0).filter(Boolean), confirmWord: '带走' };
+  else PL.ask = { id: 'local', local: 'none', kind: 'choose', html: '<div class="narr">现在没有可以用的技能</div>', options: [['返回', 'no']] };
+  PL.sel = -1; PL.mates = {}; hideCard(); plDraw();
+}
+function plDo(k, v) { // 发给主持手机，反复发到它回“办了”为止
+  if (PL.doing) clearInterval(PL.doing.iv);
+  const d = PL.doing = { n: DEVID.slice(0, 6) + Date.now().toString(36), iv: 0, c: 0 };
+  const go = () => { if (PL.doing !== d) return; if (++d.c > 20) { clearInterval(d.iv); PL.doing = null; return; } Net.send({ t: 'do', k, v, seat: S.seat, dev: DEVID, n: d.n }); };
+  d.iv = setInterval(go, 1500); go();
+}
+function plNext(m) { // 主持手机开了下一局：换到新房间码，座位不变
+  const np = parseCode(m.code), cur = parseCode(S.code), seat = S.seat;
+  if (!np || !cur || !seat || seat > np.n || netTopic(np) === netTopic(cur) || hostedHere(np)) return;
+  const L = lockedSeat(np); if (L && L !== seat) return;
+  writeLock(np, seat); PL.found[netTopic(np)] = 1;
+  S.code = np.code; S.seat = seat; revealed = false; saveUI();
+  PL.st = null; PL.seen = 0; PL.ask = null; outEnd(); plDraw();
+  PL.banner = '主持手机开了下一局，你还是 ' + seat + ' 号。按住看新身份。';
+  renderMe();
+}
+function outEnd() { if (PL.out) clearInterval(PL.out.iv); PL.out = null; }
 $('act').onclick = e => {
   const a = PL.ask, b = e.target.closest('button'); if (!a || !b || b.disabled) return;
   if (b.dataset.v != null) return plAnswer(b.dataset.v);
@@ -721,7 +816,7 @@ $('act').onclick = e => {
     PL.sel = +b.dataset.s;
     for (const x of $('act').querySelectorAll('button[data-s]')) x.classList.toggle('sel', +x.dataset.s === PL.sel);
     $('actOk').disabled = false; $('actOk').textContent = PL.sel > 0 ? a.confirmWord + ' ' + PL.sel + ' 号' : a.confirmWord;
-    Net.send({ t: 'sel', id: a.id, seat: S.seat, v: PL.sel });
+    if (!a.solo && !a.local) Net.send({ t: 'sel', id: a.id, seat: S.seat, v: PL.sel });
   }
 };
 
@@ -777,7 +872,7 @@ const hostedHere = p => isHosted(p) || !!memHosted[lockKey(p)];
 function renderMe() {
   const p = parseCode(S.code);
   $('code').value = S.code;
-  $('seatBox').hidden = !p; $('setupLine').hidden = !p;
+  $('seatBox').hidden = !p; $('setupLine').hidden = !p; $('offBox').hidden = true;
   if (!p) {
     $('codeMsg').textContent = S.code.trim() ? '这个房间码不对，再核对一下。' : '问主持人要房间码。大家必须输入同一个码。';
     $('cardBox').hidden = true; syncTabs(); plSync(); return;
@@ -791,7 +886,7 @@ function renderMe() {
     $('seatBox').hidden = true; $('cardBox').hidden = true; $('setupLine').hidden = true; S.seat = 0; pendingSeat = 0;
     syncTabs(); plSync(); plFind(); return;
   }
-  $('codeMsg').textContent = '房间码 ' + p.code;
+  $('codeMsg').textContent = '房间码 ' + p.code + (plOffline(p) && !L0 ? '（离线进入，座位号请当面核对，别和别人重复）' : '');
   $('setupLine').textContent = '本局配置：' + countsText(p.counts) + '。和大家核对一下是否一样。';
   const L = lockedSeat(p);
   if (L && L <= p.n) S.seat = L; else if (S.seat && !L) S.seat = 0;
@@ -929,13 +1024,13 @@ function tiltTick() {
     }
   }
 }
-$('code').oninput = e => { S.code = e.target.value; S.seat = 0; pendingSeat = 0; revealed = false; saveUI(); renderMe(); };
+$('code').oninput = e => { PL.banner = ''; PL.st = null; S.code = e.target.value; S.seat = 0; pendingSeat = 0; revealed = false; saveUI(); renderMe(); };
 $('seatGrid').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || PL.claim) return; PL.note = ''; pendingSeat = +b.dataset.s; renderMe(); };
 $('seatOk').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const p = parseCode(S.code);
   if (b.id === 'seatYes' && p && pendingSeat) {
-    if (Net.ready) { claimSeat(pendingSeat); renderMe(); return; }
+    if (Net.ready && !plOffline(p)) { claimSeat(pendingSeat); renderMe(); return; }
     writeLock(p, pendingSeat); S.seat = pendingSeat; revealed = false; saveUI();
   }
   pendingSeat = 0; renderMe();
@@ -954,6 +1049,8 @@ $('voteGrid').onclick = e => { const b = e.target.closest('button'); if (b) plac
 $('voteAbs').onclick = () => placard(0);
 $('plac').onclick = closePlac;
 $('plac').onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closePlac(); } };
+$('skillBtn').onclick = plSkill;
+$('offGo').onclick = () => { const p = parseCode(S.code); if (!p) return; PL.offline[netTopic(p)] = 1; renderMe(); };
 $('changeSeat').onclick = () => { const p = parseCode(S.code); if (p && lockedSeat(p)) return; S.seat = 0; revealed = false; saveUI(); renderMe(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) hideCard(); });
 $('roleHelp').innerHTML = ROLES.map(r => `<p><b>${r.n}</b>：${DESC[r.k]}</p>`).join('') + '<p class="hint">房间码决定发牌，谁输入别人的座位号都能看到别人的牌，请大家自觉只看自己的。</p>';
@@ -1155,7 +1252,7 @@ function fanfare(good) {
 const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false });
 let G = Object.assign(freshGame(), store.get('lrs-judge') || {});
 if (G.phase === 'night') G.phase = 'resume';
-const saveG = () => store.set('lrs-judge', G);
+const saveG = () => { store.set('lrs-judge', G); try { pushState(); } catch {} };
 const P = () => parseCode(G.code);
 const R = () => deal(P());
 const seatOf = k => R().indexOf(k) + 1;
@@ -1174,17 +1271,22 @@ $('voice').checked = G.voice; $('sfx').checked = G.sfx !== false; $('ruleAll').c
 $('startGame').onclick = () => {
   const p = parseCode(S.roomCode); if (!p || !validCounts(S.roomCounts)) return;
   if (lockedSeat(p)) { $('startMsg').textContent = '这台手机已经看过房间 ' + p.code + ' 里 ' + lockedSeat(p) + ' 号的身份，不能当这个房间的主持手机。请换一部手机，或者换一个房间码。'; return; }
-  $('startMsg').textContent = '';
+  const miss = startOffline ? [] : hostMissing(p);
+  if (miss.length) { $('startMsg').textContent = `还有 ${miss.length} 个人没进房间：${miss.join('、')} 号。等大家都选好座位再开始。`; $('offStart').hidden = false; return; }
+  $('startMsg').textContent = ''; $('offStart').hidden = true;
   markHosted(p);
   token++;
   G = freshGame();
   G.code = p.code; G.voice = $('voice').checked; G.sfx = $('sfx').checked; G.rule = $('ruleAll').checked ? 'all' : 'side';
-  G.remote = Net.ready && $('remote').checked;
+  G.remote = Net.ready && $('remote').checked && !startOffline;
+  startOffline = false;
   G.alive = Array(p.n).fill(true);
   G.phase = 'night'; saveG();
   speak(''); // 在点击里先启动语音，iPhone 需要
   renderHost(); syncTabs(); runNight(token);
 };
+let startOffline = false;
+$('offStartGo').onclick = () => { startOffline = true; $('startGame').click(); startOffline = false; };
 $('endGame').onclick = () => { token++; if (HN.wait) { clearInterval(HN.wait.iv); HN.wait = null; } Net.send({ t: 'state', on: false }); try { speechSynthesis.cancel(); } catch {} loop(''); scene('off'); G.phase = 'setup'; saveG(); renderHost(); syncTabs(); };
 $('testVoice').onclick = () => { speak(''); howl(); const v = G.voice; G.voice = true; speak('天黑请闭眼。'); G.voice = v; };
 $('voice').onchange = e => { G.voice = e.target.checked; saveG(); };
@@ -1302,7 +1404,7 @@ function sparks(color) {
 let wakeSentinel = null;
 async function wakeSync() {
   if (!('wakeLock' in navigator)) return;
-  let want = false; try { want = (G.phase !== 'setup' || plLive()) && !document.hidden; } catch {}
+  let want = false; try { want = (G.phase !== 'setup' || plLive() || plAwake()) && !document.hidden; } catch {}
   try {
     if (want && !wakeSentinel) {
       const w = await navigator.wakeLock.request('screen');
@@ -1327,48 +1429,127 @@ function drawAlive() {
   const n = G.alive.length;
   $('alive').innerHTML = Array.from({ length: n }, (_, i) => `<span class="${G.alive[i] ? '' : 'd'} ${G.idiot === i + 1 ? 'i' : ''}">${i + 1}</span>`).join('');
 }
-function stage(html, bind) { $('stage').innerHTML = html; if (bind) bind(); }
+function stage(html, bind) { HN.idle = false; $('stage').innerHTML = html; if (bind) bind(); }
 
 /* ---------- 主持手机：把夜里的操作发到玩家手机上 ---------- */
-const HN = { seen: {}, own: {}, dup: {}, wait: null, n: 0, timer: 0 };
+const HN = { kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, wait: null, n: 0, timer: 0, idle: false, hush: false, last: null, did: {}, hold: 0 };
+// 局势广播：第几天、谁还活着。夜里结算到宣布死讯之间先不更新，免得手机比播报先知道
+function stateMsg() {
+  if (HN.hush && HN.last) return HN.last;
+  return HN.last = { t: 'state', on: true, ph: G.phase === 'resume' ? 'night' : G.phase, n: G.night, alive: G.alive.slice(), idiot: G.idiot, win: G.winner || '', shoot: G.hunterCan };
+}
+function pushState() { try { if (G.phase !== 'setup' && G.remote && hostWatching()) Net.send(stateMsg()); } catch {} }
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
-const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number) });
+const saveOwn = () => store.set('lrs-own', { t: Net.topic, own: HN.own });
+const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number), g: G.phase !== 'setup', r: !!G.remote });
 const hostWatching = () => Net.on === hostOn;
 // 房间算“开着”：主持手机停在房间码或开始那一步，或者已经开局
 const roomOpen = () => G.phase !== 'setup' || (S.view === 'host' && hostStep >= 2);
 function hostOn(m) {
   if (!m) return;
   if (m.t === 'hi') {
+    // 被空出座位的手机、或者占了别人座位的第二部手机：让它回去重新选，不算它在线
+    if (m.dev && (HN.kicked[m.dev + ':' + m.seat] || (HN.own[m.seat] && HN.own[m.seat] !== m.dev))) {
+      if (!HN.kicked[m.dev + ':' + m.seat]) HN.dup[m.seat] = Date.now();
+      Net.send({ t: 'kick', seat: m.seat, dev: m.dev }); hostSeen(); return;
+    }
     HN.seen[m.seat] = Date.now();
-    if (m.dev) { if (!HN.own[m.seat]) HN.own[m.seat] = m.dev; else if (HN.own[m.seat] !== m.dev) HN.dup[m.seat] = Date.now(); }
+    if (m.dev && !HN.own[m.seat]) { HN.own[m.seat] = m.dev; saveOwn(); }
     hostSeen(); return;
   }
   if (m.t === 'claim') {
+    delete HN.kicked[m.dev + ':' + m.seat];
     const ok = !HN.own[m.seat] || HN.own[m.seat] === m.dev;
-    if (ok) HN.own[m.seat] = m.dev;
+    if (ok && HN.own[m.seat] !== m.dev) { HN.own[m.seat] = m.dev; saveOwn(); }
     Net.send({ t: ok ? 'grant' : 'deny', seat: m.seat, dev: m.dev }); Net.send(roomMsg()); return;
   }
   if (m.t === 'who') { if (roomOpen()) Net.send(roomMsg()); return; }
-  if (m.t === 'act' && HN.wait && HN.wait.id === m.id && HN.wait.to.includes(m.seat)) HN.wait.done(m.v);
+  if (m.t === 'do') { hostDo(m); return; }
+  if (m.t === 'act') {
+    if (HN.wait && HN.wait.id === m.id) { if (HN.wait.to.includes(m.seat)) HN.wait.done(m.v, m.seat); }
+    else Net.send({ t: 'end', id: m.id }); // 这一步已经结束了，告诉那部手机不用再发
+  }
 }
 const hostLive = () => Object.keys(HN.seen).filter(k => Date.now() - HN.seen[k] < 12000).map(Number).sort((a, b) => a - b);
+// 还没进房间的座位：既没认领过座位、也没报到过。没联网时不拦
+const hostMissing = p => { if (!Net.ready || !p) return []; const out = []; for (let i = 1; i <= p.n; i++) if (!HN.own[i] && !HN.seen[i]) out.push(i); return out; };
 function hostSeen() {
   const el = $('netSeen'); if (!el) return;
   $('remoteRow').hidden = !Net.ready;
   const p = parseCode(S.roomCode), on = hostLive();
   const dup = Object.keys(HN.dup).filter(k => Date.now() - HN.dup[k] < 12000);
-  el.textContent = !p ? '' : (on.length ? `已连上 ${on.length} / ${p.n} 部手机：${on.join('、')} 号` : '还没有手机连上。大家输入房间码、选好座位后会出现在这里。') + (dup.length ? `　注意：${dup.join('、')} 号有两部手机在用，请其中一位换个房间码重新进。` : '');
+  el.textContent = !p ? '' : (on.length ? `已连上 ${on.length} / ${p.n} 部手机：${on.join('、')} 号` : '还没有手机连上。大家输入房间码、选好座位后会出现在这里。') + (dup.length ? `　${dup.join('、')} 号有第二部手机想用，已让它重新选座位。` : '');
+  const own = Object.keys(HN.own).map(Number).sort((a, b) => a - b);
+  $('ownBox').hidden = !own.length || G.phase !== 'setup';
+  $('ownGrid').innerHTML = own.map(k => `<button data-s="${k}" class="${HN.kickAsk === k ? 'sel' : ''}">${HN.kickAsk === k ? '空出 ' + k + ' 号？' : k}</button>`).join('');
   $('remoteBox').hidden = !Net.ready;
+  const miss = hostMissing(p), need = $('netNeed');
+  need.hidden = !Net.ready || !p;
+  need.textContent = !p ? '' : miss.length ? `已进房间 ${p.n - miss.length} / ${p.n} 人，还差 ${miss.join('、')} 号。人到齐才能开始。` : `${p.n} 个人都进房间了，可以开始。`;
+  if (!miss.length && /没进房间/.test($('startMsg').textContent)) { $('startMsg').textContent = ''; $('offStart').hidden = true; }
 }
+// 玩家在自己手机上发起的动作：狼人自爆、猎人开枪。只在白天空闲（或正在收票）时受理，别的时候不回，手机会接着重发
+function hostDo(m) {
+  if (HN.did[m.n]) { Net.send({ t: 'did', n: m.n }); return; }
+  if (!G.remote || G.phase !== 'day') return;
+  if (m.dev && HN.own[m.seat] && HN.own[m.seat] !== m.dev) return;
+  const voting = !!(HN.wait && HN.wait.multi);
+  if (m.k === 'boom') {
+    if (R()[m.seat - 1] !== 'wolf' || !G.alive[m.seat - 1] || !(HN.idle || voting)) return;
+    HN.did[m.n] = 1; Net.send({ t: 'did', n: m.n });
+    if (voting) HN.wait.cancel();
+    token++; boomDo(m.seat);
+  } else if (m.k === 'shoot') {
+    const t = +m.v;
+    if (G.hunterCan !== m.seat || !HN.idle || !G.alive[t - 1]) return;
+    HN.did[m.n] = 1; Net.send({ t: 'did', n: m.n });
+    speak(''); shootDo(m.seat, t);
+  }
+}
+// 向一批手机同时发起同一个操作，每部各答一次（投票用）。返回 {座位: 答案}，或 'manual' / 'back' / 'cancel'
+function askAll(to, spec, title) {
+  return new Promise(res => {
+    const id = G.code + '-v' + (++HN.n) + '-' + Date.now().toString(36), got = {};
+    const msg = Object.assign({ t: 'ask', id, to }, spec);
+    const fin = r => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; loop(''); res(r); };
+    const draw = () => {
+      const k = Object.keys(got).length;
+      stage(`<div class="narr" style="animation:none">${title}</div><div class="big">${k} / ${to.length}</div><p class="hint">已经投好的人数。没投的人按弃票算。</p><div class="row"><button class="primary" id="vEnd" ${k ? '' : 'disabled'}>${k < to.length ? '不等了，公布结果' : '公布结果'}</button><button id="vManual">改用举牌计票</button><button id="vBack">返回</button></div>`, () => {
+        $('stage').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'vEnd') fin(got); else if (b.id === 'vManual') fin('manual'); else if (b.id === 'vBack') fin('back'); };
+      });
+    };
+    const w = HN.wait = { id, to, multi: true, iv: 0, cancel: () => fin('cancel'), done: (v, seat) => {
+      Net.send({ t: 'got', id, seat });
+      if (got[seat] != null) return;
+      got[seat] = +v || 0; if (on()) tick(now());
+      if (Object.keys(got).length >= to.length) { draw(); setTimeout(() => fin(got), 900); } else draw();
+    } };
+    w.iv = setInterval(() => Net.send(msg), 2500); Net.send(msg);
+    draw(); loop('tick');
+  });
+}
+$('ownGrid').onclick = e => {
+  const b = e.target.closest('button'); if (!b || G.phase !== 'setup') return;
+  const k = +b.dataset.s;
+  if (HN.kickAsk !== k) { HN.kickAsk = k; hostSeen(); return; }
+  const dev = HN.own[k]; HN.kickAsk = 0;
+  delete HN.own[k]; delete HN.seen[k]; delete HN.dup[k]; saveOwn();
+  if (dev) { HN.kicked[dev + ':' + k] = 1; Net.send({ t: 'kick', seat: k, dev }); }
+  Net.send(roomMsg()); hostSeen();
+};
 function hostSync() { // 设置阶段听谁连上了；开局后每隔几秒报一次状态
+  if (Date.now() < HN.hold) return;
   clearInterval(HN.timer);
   if (!Net.ready) { hostSeen(); return; }
   const inGame = G.phase !== 'setup';
   const p = parseCode(inGame ? G.code : S.roomCode);
   if (!p || (!inGame && S.view !== 'host')) return;
-  if (Net.topic !== netTopic(p)) { HN.seen = {}; HN.own = {}; HN.dup = {}; }
+  if (Net.topic !== netTopic(p)) { // 换了房间就清空；同一个房间刷新后把座位登记读回来
+    const o = store.get('lrs-own');
+    HN.seen = {}; HN.dup = {}; HN.own = o && o.t === netTopic(p) && o.own ? o.own : {};
+  }
   Net.join(netTopic(p), hostOn);
-  const beat = () => { if (!hostWatching()) return; if (roomOpen()) Net.send(roomMsg()); if (G.phase !== 'setup' && G.remote) Net.send({ t: 'state', on: true }); hostSeen(); };
+  const beat = () => { if (!hostWatching()) return; if (roomOpen()) Net.send(roomMsg()); pushState(); hostSeen(); };
   HN.timer = setInterval(beat, 4000); beat();
 }
 // 向这些座位的手机发起一次操作，返回结果。主持手机上只显示“请等待”，不透露轮到谁
@@ -1387,8 +1568,36 @@ function ask(to, spec) {
   });
 }
 const seatsOf = k => R().map((x, i) => x === k && G.alive[i] ? i + 1 : 0).filter(Boolean);
+// 一个角色有好几个人（狼人）：每人都选，选的一样才算数；不一样就带着各自的选择再来一轮
+function askTeam(to, spec) {
+  return new Promise(res => {
+    const id = G.code + '-' + G.night + '-t' + (++HN.n) + '-' + Date.now().toString(36), got = {};
+    const msg = Object.assign({ t: 'ask', id, to }, spec);
+    const fin = v => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; res(v); };
+    const w = HN.wait = { id, to, iv: 0, done: (v, seat) => {
+      Net.send({ t: 'got', id, seat });
+      if (got[seat] != null) return;
+      got[seat] = +v || 0;
+      if (Object.keys(got).length >= to.length) { const vs = Object.values(got); fin(vs.every(x => x === vs[0]) ? vs[0] : got); }
+    } };
+    w.iv = setInterval(() => Net.send(msg), 2500); Net.send(msg);
+    stage(`<div class="narr">……</div><p class="hint">请等待</p><div class="row"><button id="askLocal" class="ghost">手机没反应？改在这里操作</button></div>`, () => {
+      $('askLocal').onclick = async () => { const v = await pick(spec); fin(+v || 0); };
+    });
+  });
+}
+async function agreeBy(role, o) {
+  let note = '';
+  for (;;) {
+    let to = seatsOf(role); const on = to.filter(s => hostLive().includes(s)); if (on.length) to = on; // 连不上的手机不等
+    const r = await askTeam(to, { kind: 'pick', title: o.title, text: note || (to.length > 1 ? '每个人都要选，选的一样才算数。' : ''), none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认' });
+    if (typeof r === 'number') return r;
+    note = '刚才没选到一起：' + Object.keys(r).map(k => `${k} 号选了 ${r[k] > 0 ? r[k] + ' 号' : (o.none || '不选')}`).join('，') + '。请商量后重新选。';
+  }
+}
 function pickBy(role, o) {
   if (!G.remote) return pick(o);
+  if (seatsOf(role).length > 1) return agreeBy(role, o);
   return ask(seatsOf(role), { kind: 'pick', title: o.title, text: o.text || '', none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认' }).then(Number);
 }
 function chooseBy(role, html, options) {
@@ -1427,7 +1636,7 @@ async function runNight(tk) {
   if (tk !== token) return;
   const night = G.night + 1, roles = R();
   const live = () => tk === token;
-  G.hunterCan = 0; saveG();
+  HN.hush = false; G.hunterCan = 0; saveG();
   drawAlive(); turn(''); loop('');
   sky('night'); scene('night'); whoosh();
   await narrate('天黑请闭眼。', '第 ' + night + ' 晚'); if (!live()) return;
@@ -1493,6 +1702,7 @@ async function runNight(tk) {
   }
 
   // 结算
+  stateMsg(); HN.hush = true;
   const deaths = resolveNight({ wolf: wolfT, guard: guardT, save: saved, poison: poisonT });
   if (saved) G.potions.save = false;
   if (poisonT) G.potions.poison = false;
@@ -1518,6 +1728,7 @@ async function runNight(tk) {
     stage(`<div class="peace">平安夜</div><p style="text-align:center">昨晚没有人死亡</p>`); shimmer(); sparks();
     await speak(dawn); await wait(1500);
   }
+  HN.hush = false;
   if (!live()) return;
   if (afterDeath()) return;
   renderHost();
@@ -1536,14 +1747,16 @@ function afterDeath() {
 
 function drawDay() {
   turn('');
-  stage(`<div class="narr">第 ${G.night} 天 · 白天</div><p>${G.dawn}</p><p class="hint">大家依次发言，然后投票放逐一个人。被狼人袭击或被投票出局的猎人可以开枪，狼人可以随时自爆。</p>
-  <div class="row"><button class="primary" id="dVote">开始投票</button><button id="dHunter">猎人开枪</button><button id="dBoom">狼人自爆</button></div>
+  const rm = G.remote;
+  stage(`<div class="narr">第 ${G.night} 天 · 白天</div><p>${G.dawn}</p><p class="hint">大家依次发言，然后投票放逐一个人。被狼人袭击或被投票出局的猎人可以开枪，狼人可以随时自爆。${rm ? '开枪和自爆都在自己手机上点“使用技能”。' : ''}</p>
+  <div class="row"><button class="primary" id="dVote">开始投票</button>${rm ? '' : '<button id="dHunter">猎人开枪</button><button id="dBoom">狼人自爆</button>'}</div>
   <div class="row"><button id="dNight">进入黑夜</button></div>`, () => {
     $('dVote').onclick = () => { speak(''); vote(); };
     $('dNight').onclick = () => { G.phase = 'night'; saveG(); speak(''); token++; runNight(token); };
-    $('dHunter').onclick = () => { speak(''); hunter(); };
-    $('dBoom').onclick = () => { speak(''); wolfBoom(); };
+    if ($('dHunter')) $('dHunter').onclick = () => { speak(''); hunter(); };
+    if ($('dBoom')) $('dBoom').onclick = () => { speak(''); wolfBoom(); };
   });
+  HN.idle = true; pushState();
 }
 
 async function vote() {
@@ -1551,13 +1764,27 @@ async function vote() {
   const voters = aliveSeats().filter(s => s !== G.idiot);
   const cands = aliveSeats();
   const votes = Object.fromEntries(cands.map(s => [s, 0]));
+  let res, by = null;
+  if (G.remote) {
+    stage(`<div class="narr">投票放逐</div>`);
+    await speak('请大家在自己手机上投票。'); if (tk !== token) return;
+    const r = await askAll(voters, { kind: 'pick', solo: true, noSelf: true, title: '投票放逐谁？', text: '选好后点确认。大家都投完才会公布。', none: '弃票', disabled: [], seats: cands, confirmWord: '投' }, '请在自己手机上投票');
+    if (tk !== token || r === 'cancel') return;
+    if (r === 'back') return drawDay();
+    if (r !== 'manual') {
+      by = {};
+      for (const k of Object.keys(r)) if (r[k] > 0 && votes[r[k]] != null) { votes[r[k]]++; (by[r[k]] = by[r[k]] || []).push(k); }
+      res = Object.values(votes).some(Boolean) ? votes : null;
+    }
+  }
+  if (res === undefined) {
   stage(`<div class="narr">投票放逐</div>`);
   await speak('请大家在自己手机上点好要投的号码。'); if (tk !== token) return;
-  stage(`<div class="narr">请在自己手机上选号码</div><p class="hint">「我的身份」页最下面的投票举牌</p>`); loop('tick'); await wait(8000); loop('');
+  stage(`<div class="narr">请在自己手机上选号码</div><p class="hint">自己手机页面下方的“投票举牌”</p>`); loop('tick'); await wait(8000); loop('');
   if (tk !== token) return;
   stage(`<div class="narr">准备举牌</div>`); loop('beat'); await speak('准备，三，二，一，举牌！'); loop('');
   if (tk !== token) return;
-  const res = await new Promise(resolve => {
+  res = await new Promise(resolve => {
     const draw = () => {
       const total = Object.values(votes).reduce((a, b) => a + b, 0), max = Math.max(1, ...Object.values(votes));
       stage(`<div class="narr" style="animation:none">投票放逐</div><p class="hint">看大家举起的号码牌，按每个人得到的票数点 +。能投票的有 ${voters.length} 人${G.idiot ? `（${G.idiot} 号白痴不能投）` : ''}，已记 ${total} 票。</p>
@@ -1574,12 +1801,13 @@ async function vote() {
     };
     draw();
   });
+  }
   if (tk !== token) return;
   if (res === 'back') return drawDay();
   if (res === null) { addLog(`第 ${G.night} 天：无人出局`); await narrate('今天无人出局。'); return drawDay(); }
   const max = Math.max(...Object.values(res));
   const top = Object.keys(res).filter(s => res[s] === max).map(Number);
-  const detail = Object.keys(res).filter(s => res[s]).map(s => `${s}号 ${res[s]} 票`).join('，');
+  const detail = Object.keys(res).filter(s => res[s]).map(s => `${s}号 ${res[s]} 票` + (by && by[s] ? `（${by[s].join('、')} 号投）` : '')).join('，');
   stage(`<div class="narr">计票中……</div>`); loop('beat'); await wait(2600); loop('');
   if (tk !== token) return;
   if (top.length > 1) {
@@ -1622,6 +1850,9 @@ async function hunter() {
   const t = await pick({ title: `${s} 号猎人开枪，带走谁？`, none: '不开枪', confirmWord: '带走' });
   loop('');
   if (tk !== token) return;
+  shootDo(s, t);
+}
+async function shootDo(s, t) {
   G.hunterCan = 0;
   if (!t) { addLog(`${s} 号猎人选择不开枪`); saveG(); return drawDay(); }
   G.alive[t - 1] = false; addLog(`${s} 号猎人开枪带走 ${t} 号`); saveG(); drawAlive();
@@ -1638,6 +1869,11 @@ async function wolfBoom() {
   if (tk !== token) return;
   if (!s) return drawDay();
   if (R()[s - 1] !== 'wolf') { await narrate(`${s} 号不能自爆。`); return drawDay(); }
+  boomDo(s);
+}
+async function boomDo(s) {
+  const tk = token;
+  HN.idle = false; loop('');
   G.alive[s - 1] = false; addLog(`第 ${G.night} 天：${s} 号狼人自爆`); saveG(); drawAlive();
   turn('wolf'); howl(); boom();
   speak(`${s} 号狼人自爆，直接进入黑夜。`);
@@ -1652,7 +1888,19 @@ function drawOver() {
   stage(`<div class="narr">游戏结束</div><div class="big ${G.winner === 'good' ? 'good' : 'wolf'}">${G.winner === 'good' ? '好人获胜' : '狼人获胜'}</div>
   <div class="row"><button id="oShow">公布所有身份</button><button class="primary" id="oNew">去开下一局</button></div><div id="oList"></div>`, () => {
     $('oShow').onclick = () => { $('oList').innerHTML = '<div class="alive">' + roles.map((k, i) => `<span style="color:${COLORS[k]}">${i + 1}<br><small>${roleInfo(k).n}</small></span>`).join('') + '</div>'; };
-    $('oNew').onclick = () => { scene('off'); turn(''); S.roomCode = makeCode(S.roomCounts); saveUI(); G.phase = 'setup'; saveG(); renderHost(); show('host'); syncTabs(); showStep(2, true); };
+    $('oNew').onclick = () => {
+      const old = P(), carry = G.remote && Net.ready && hostWatching();
+      scene('off'); turn(''); S.roomCode = makeCode(S.roomCounts); saveUI();
+      const np = parseCode(S.roomCode);
+      if (carry && np && old && np.n === old.n) { // 把新房间码推给大家，座位沿用。先在旧频道喊三秒再换过去
+        store.set('lrs-own', { t: netTopic(np), own: HN.own });
+        const m = { t: 'next', code: np.code }; Net.send(m);
+        const iv = setInterval(() => Net.send(m), 600);
+        HN.hold = Date.now() + 3000;
+        setTimeout(() => { clearInterval(iv); HN.hold = 0; try { hostSync(); } catch {} }, 3050);
+      }
+      G.phase = 'setup'; saveG(); renderHost(); show('host'); syncTabs(); showStep(2, true);
+    };
   });
 }
 
