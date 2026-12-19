@@ -252,7 +252,6 @@ html.xmas .snow{display:block}
 <form class="gate" id="gate" hidden autocomplete="off">
 <div class="gm"></div>
 <h2 class="serif">天黑请闭眼</h2>
-<p>输入暗号进入房间</p>
 <input id="gatePw" type="password" placeholder="暗号" aria-label="暗号" autocomplete="off">
 <button type="submit">进入</button>
 <div class="err" id="gateErr"></div>
@@ -274,13 +273,13 @@ html.xmas .snow{display:block}
 <p class="hint" id="codeMsg"></p>
 <div id="offBox" hidden><div class="row"><button id="offGo" class="ghost">离线进入</button></div></div>
 <div id="seatBox" hidden>
-<label>我的座位号</label>
+<label>座位号</label>
 <div class="grid" id="seatGrid"></div>
 <div class="seatok" id="seatOk" hidden></div>
 </div>
 <div id="cardBox" hidden>
 <div class="gamebox" id="gameBox" hidden><b id="gameLine"></b><span class="hint" id="gameSub"></span><button id="spDone" class="primary" hidden>发言完毕</button><button id="skillBtn" hidden>使用技能</button></div>
-<div class="hold" id="card" data-s="idle"><div class="h-meta"><span id="hMeta"></span></div><div class="h-eye" aria-hidden="true"></div><div class="h-eyecap" aria-hidden="true">身份保密</div><div class="h-title">按住下方<br>查看身份</div><div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住查看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><i></i></div></div></div>
+<div class="hold" id="card" data-s="idle"><div class="h-meta"><span id="hMeta"></span></div><div class="h-eye" aria-hidden="true"></div><div class="h-title">按住下方<br>查看身份</div><div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住查看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><i></i></div></div></div>
 <p class="hint" id="lockNote" style="margin:12px 0 0"></p>
 <div class="row"><button id="changeSeat">换座位号</button><button id="tiltBtn" type="button" hidden>开启倾斜感应</button></div>
 <p class="hint netmsg" id="netMsg" hidden></p>
@@ -304,7 +303,7 @@ html.xmas .snow{display:block}
 <div class="stepnav"><button class="primary" id="toStep2" data-go="2">下一步：房间码</button></div>
 </div>
 <div class="hstep" data-step="2" hidden>
-<h2>把房间码告诉大家</h2>
+<h2>房间码</h2>
 <div class="code" id="newCode" aria-live="polite"></div>
 <div class="row">
 <button id="regen">换一个码</button>
@@ -313,13 +312,13 @@ html.xmas .snow{display:block}
 </div>
 <p class="hint" id="roomLine"></p>
 <details>
-<summary>已经有房间码了？在这里输入</summary>
+<summary>输入已有的房间码</summary>
 <input id="hostCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 K7QM" style="margin-top:10px">
 <p class="hint" id="hostMsg"></p>
 </details>
 <div id="remoteBox" hidden>
 <p class="hint netmsg" id="netSeen" aria-live="polite"></p>
-<div id="ownBox" hidden><p class="hint">点两下号码可以把座位空出来</p><div class="grid" id="ownGrid"></div></div>
+<div id="ownBox" hidden><p class="hint">点两下空出座位</p><div class="grid" id="ownGrid"></div></div>
 </div>
 <div class="stepnav"><button data-go="1">上一步</button><button class="primary" data-go="3">下一步：开始</button></div>
 </div>
@@ -335,7 +334,7 @@ html.xmas .snow{display:block}
 <p class="hint netmsg" id="netNeed" aria-live="polite"></p>
 <div class="stepnav"><button data-go="2">上一步</button><button class="primary" id="startGame">开始第一晚</button></div>
 <p class="hint" id="startMsg" style="color:var(--red)"></p>
-<div id="offStart" hidden><p class="hint">离线开始后，夜里的操作都在这部手机上点。</p><div class="row"><button id="offStartGo" class="ghost">不等了，离线开始</button></div></div>
+<div id="offStart" hidden><p class="hint">离线后，夜里都在这部手机上操作</p><div class="row"><button id="offStartGo" class="ghost">不等了，离线开始</button></div></div>
 </div>
 </div>
 <div id="hostGame" hidden>
@@ -346,12 +345,12 @@ html.xmas .snow{display:block}
 <div class="fx" id="fx"></div>
 <div class="stage" id="stage"></div>
 </div>
-<div id="aliveBox"><div class="hint" style="margin-top:14px">场上情况</div><div class="alive" id="alive"></div></div>
+<div id="aliveBox" style="margin-top:14px"><div class="alive" id="alive"></div></div>
 <ol class="log" id="log"></ol>
 <div class="row"><button id="endGame">结束这局</button></div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.19-6</p>
+<p class="ver" id="ver">版本 12.19-7</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -625,7 +624,7 @@ function claimSeat(seat) {
   const c = PL.claim = { seat, iv: 0, to: 0 };
   const go = () => Net.send({ t: 'claim', seat, dev: DEVID });
   c.iv = setInterval(go, 1000); go();
-  c.to = setTimeout(() => { if (PL.claim === c) { claimEnd(); PL.note = '没收到主持手机的回应，请再点一次。'; renderMe(); } }, 6000);
+  c.to = setTimeout(() => { if (PL.claim === c) { claimEnd(); PL.note = '没收到回应，请再点一次'; renderMe(); } }, 6000);
 }
 function claimEnd() { const c = PL.claim; if (c) { clearInterval(c.iv); clearTimeout(c.to); } PL.claim = null; }
 // 联网时，房间必须是主持手机真的开着的：收到过它的广播才算找到
@@ -655,16 +654,16 @@ function plMsg() {
   const el = $('netMsg'); if (!el) return;
   el.hidden = !Net.ready || !S.seat;
   const heard = Date.now() - PL.heard < 15000, rm = PL.room || {};
-  el.textContent = plLive() ? '已连上主持手机。轮到你时，这里会弹出操作界面，请保持这个页面开着。'
-    : heard ? (rm.g && !rm.r ? '这一局夜里的操作在主持手机上点，轮到你时去桌子中间操作。' : '已进入房间，等主持手机开局。请保持这个页面开着。')
-    : plOffline(parseCode(S.code)) ? '离线模式：夜里的操作在主持手机上点。' : '连不上主持手机，正在重试……';
+  el.textContent = plLive() ? '已连上主持手机'
+    : heard ? (rm.g && !rm.r ? '夜里在主持手机上操作' : '已进入房间，等待开局')
+    : plOffline(parseCode(S.code)) ? '离线模式' : '连不上主持手机，正在重试……';
   el.classList.toggle('ok', plLive() || heard);
   plGame();
 }
 function plFind() { // 还没找到房间时的提示
   const p = parseCode(S.code); if (!p || roomFound(p) || lockedSeat(p)) return;
   const late = Date.now() - PL.since >= 8000;
-  $('codeMsg').textContent = !late ? '正在找房间 ' + p.code + ' ……' : '没找到房间 ' + p.code + '。请核对房间码，并确认主持手机正显示着房间码，或者已经开局。';
+  $('codeMsg').textContent = !late ? '正在找房间 ' + p.code + ' ……' : '没找到房间 ' + p.code;
   $('offBox').hidden = !late;
 }
 function plOn(m) {
@@ -682,14 +681,14 @@ function plOn(m) {
   if ((m.t === 'grant' || m.t === 'deny') && PL.claim && m.dev === DEVID && m.seat === PL.claim.seat) {
     const p = parseCode(S.code), seat = m.seat; claimEnd(); pendingSeat = 0;
     if (m.t === 'grant' && p) { writeLock(p, seat); S.seat = seat; revealed = false; PL.note = ''; saveUI(); }
-    else { PL.note = seat + ' 号已经被别人选了，请换一个。'; if (!PL.taken.includes(seat)) PL.taken.push(seat); }
+    else { PL.note = seat + ' 号已被选，请换一个'; if (!PL.taken.includes(seat)) PL.taken.push(seat); }
     renderMe(); return;
   }
   if (m.t === 'kick') {
     const p = parseCode(S.code);
     if (m.dev === DEVID && p && lockedSeat(p) === m.seat) {
       writeLock(p, 0); S.seat = 0; pendingSeat = 0; revealed = false; saveUI();
-      PL.note = '主持手机把 ' + m.seat + ' 号座位空出来了，请重新选座位。'; PL.ask = null; PL.st = null; outEnd(); plDraw(); renderMe();
+      PL.note = m.seat + ' 号座位已被空出，请重新选'; PL.ask = null; PL.st = null; outEnd(); plDraw(); renderMe();
     }
     return;
   }
@@ -767,7 +766,7 @@ function plGame() {
   $('gameLine').textContent = st.ph === 'over' ? '游戏结束 · ' + (st.win === 'good' ? '好人获胜' : '狼人获胜') : st.ph === 'day' ? `第 ${st.n} 天 · 白天` : `第 ${st.n + 1} 晚 · 天黑请闭眼`;
   const mine = st.ph === 'day' && st.sp === S.seat;
   $('spDone').hidden = !mine;
-  $('gameSub').textContent = st.ph === 'over' ? '' : mine ? '轮到你发言，限时 3 分钟' : st.ph === 'day' && st.sp ? st.sp + ' 号发言中' + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '你已翻牌，不能再投票' : st.ph === 'day' ? '投票时这里会弹出选项' : '';
+  $('gameSub').textContent = st.ph === 'over' ? '' : mine ? '轮到你发言' : st.ph === 'day' && st.sp ? st.sp + ' 号发言中' + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '已翻牌，不能投票' : '';
   $('skillBtn').hidden = st.ph !== 'day';
 }
 function plSkill() {
@@ -790,7 +789,7 @@ function plNext(m) { // 主持手机开了下一局：换到新房间码，座�
   writeLock(np, seat); PL.found[netTopic(np)] = 1;
   S.code = np.code; S.seat = seat; revealed = false; saveUI();
   PL.st = null; PL.seen = 0; PL.ask = null; outEnd(); plDraw();
-  PL.banner = '主持手机开了下一局，你还是 ' + seat + ' 号。按住看新身份。';
+  PL.banner = '你还是 ' + seat + ' 号';
   renderMe();
 }
 function outEnd() { if (PL.out) clearInterval(PL.out.iv); PL.out = null; }
@@ -860,11 +859,11 @@ function renderMe() {
   $('code').value = S.code;
   $('seatBox').hidden = !p; $('setupLine').hidden = !p; $('offBox').hidden = true;
   if (!p) {
-    $('codeMsg').textContent = S.code.trim() ? '这个房间码不对，再核对一下。' : '';
+    $('codeMsg').textContent = S.code.trim() ? '房间码不对' : '';
     $('cardBox').hidden = true; syncTabs(); plSync(); return;
   }
   if (hostedHere(p)) {
-    $('codeMsg').textContent = '这台手机是房间 ' + p.code + ' 的主持手机，不能在这里看身份。请用自己的手机看。';
+    $('codeMsg').textContent = '这部手机是这个房间的主持手机，不能看身份';
     $('seatBox').hidden = true; $('cardBox').hidden = true; S.seat = 0; syncTabs(); return;
   }
   const L0 = lockedSeat(p);
@@ -872,16 +871,16 @@ function renderMe() {
     $('seatBox').hidden = true; $('cardBox').hidden = true; $('setupLine').hidden = true; S.seat = 0; pendingSeat = 0;
     syncTabs(); plSync(); plFind(); return;
   }
-  $('codeMsg').textContent = plOffline(p) && !L0 ? '离线进入，座位号请当面核对，别和别人重复' : '';
+  $('codeMsg').textContent = plOffline(p) && !L0 ? '离线进入' : '';
   $('setupLine').textContent = '本局：' + countsText(p.counts);
   const L = lockedSeat(p);
   if (L && L <= p.n) S.seat = L; else if (S.seat && !L) S.seat = 0;
   if (S.seat > p.n) S.seat = 0;
   if (S.seat) pendingSeat = 0;
   $('seatOk').hidden = !pendingSeat;
-  if (pendingSeat) $('seatOk').innerHTML = `<b>你是 ${pendingSeat} 号吗？</b><p class="hint" style="margin:6px 0 0">确定后，这台手机在这个房间只能看 ${pendingSeat} 号的身份，不能再换。</p><div class="row"><button id="seatYes" class="primary">确定，我是 ${pendingSeat} 号</button><button id="seatNo">重选</button></div>`;
+  if (pendingSeat) $('seatOk').innerHTML = `<b>你是 ${pendingSeat} 号吗？</b><p class="hint" style="margin:6px 0 0">确定后不能再换</p><div class="row"><button id="seatYes" class="primary">确定，我是 ${pendingSeat} 号</button><button id="seatNo">重选</button></div>`;
   $('changeSeat').hidden = !!L;
-  $('lockNote').textContent = L ? `已锁定为 ${L} 号` : '';
+  $('lockNote').textContent = '';
   $('seatGrid').innerHTML = Array.from({ length: p.n }, (_, i) => `<button data-s="${i + 1}" class="${S.seat === i + 1 || pendingSeat === i + 1 ? 'sel' : ''}" ${!S.seat && PL.taken.includes(i + 1) ? 'disabled title="已有人"' : ''}>${i + 1}</button>`).join('');
   if (!S.seat && !pendingSeat && PL.note) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b>${PL.note}</b>`; }
   if (!S.seat && PL.claim) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b>正在向主持手机确认 ${PL.claim.seat} 号……</b>`; }
@@ -1045,7 +1044,7 @@ function renderRoom() {
   const c = S.roomCounts;
   $('counters').innerHTML = ROLES.map((r, i) => `<div class="counter"><b>${r.n}<small>${r.team === 'wolf' ? '狼人阵营' : r.team === 'god' ? '神职' : '平民'}</small></b><button data-i="${i}" data-d="-1" aria-label="减少${r.n}" ${c[i] <= 0 ? 'disabled' : ''}>−</button><output>${c[i]}</output><button data-i="${i}" data-d="1" aria-label="增加${r.n}" ${c[i] >= r.max ? 'disabled' : ''}>+</button></div>`).join('');
   const ok = validCounts(c);
-  $('totalLine').textContent = ok ? '共 ' + sum(c) + ' 人：' + countsText(c) : '至少 4 人、最多 18 人，至少 1 个狼人和 1 个好人。现在是 ' + sum(c) + ' 人。';
+  $('totalLine').textContent = ok ? countsText(c) : '至少 4 人、最多 18 人，至少 1 个狼人和 1 个好人。现在是 ' + sum(c) + ' 人。';
   const cur = parseCode(S.roomCode);
   if (ok && (!cur || cur.counts.join('') !== c.join(''))) { S.roomCode = makeCode(c); saveUI(); }
   $('newCode').textContent = ok ? S.roomCode : '—';
@@ -1249,16 +1248,16 @@ const addLog = t => { G.log.push(t); saveG(); $('log').innerHTML = G.log.map(x =
 
 $('hostCode').oninput = () => {
   const p = parseCode($('hostCode').value);
-  $('hostMsg').textContent = p ? '已用这个码，角色也跟着换了。' : ($('hostCode').value.trim() ? '这个房间码不对。' : '');
+  $('hostMsg').textContent = p ? '已使用' : ($('hostCode').value.trim() ? '这个房间码不对。' : '');
   if (p) { S.roomCode = p.code; S.roomCounts = p.counts.slice(); saveUI(); renderRoom(); }
 };
 $('voice').checked = G.voice; $('sfx').checked = G.sfx !== false; $('ruleAll').checked = G.rule === 'all';
 
 $('startGame').onclick = () => {
   const p = parseCode(S.roomCode); if (!p || !validCounts(S.roomCounts)) return;
-  if (lockedSeat(p)) { $('startMsg').textContent = '这台手机已经看过房间 ' + p.code + ' 里 ' + lockedSeat(p) + ' 号的身份，不能当这个房间的主持手机。请换一部手机，或者换一个房间码。'; return; }
+  if (lockedSeat(p)) { $('startMsg').textContent = '这部手机看过这个房间的身份，不能当主持手机'; return; }
   const miss = startOffline ? [] : hostMissing(p);
-  if (miss.length) { $('startMsg').textContent = `还有 ${miss.length} 个人没进房间：${miss.join('、')} 号。等大家都选好座位再开始。`; $('offStart').hidden = false; return; }
+  if (miss.length) { $('startMsg').textContent = '人到齐才能开始'; $('offStart').hidden = false; return; }
   $('startMsg').textContent = ''; $('offStart').hidden = true;
   markHosted(p);
   token++;
@@ -1407,7 +1406,7 @@ function renderHost() {
   drawAlive();
   $('log').innerHTML = G.log.map(t => `<li>${t}</li>`).join('');
   if (G.phase === 'day') drawDay();
-  if (G.phase === 'resume') stage(`<div class="narr">第 ${G.night + 1} 晚被打断了</div><p class="hint">刷新或切走页面会中断夜晚流程。点下面重新开始这一晚，大家重新闭眼。</p><div class="row"><button class="primary" id="resumeBtn">重新开始这一晚</button></div>`, () => { $('resumeBtn').onclick = () => { G.phase = 'night'; saveG(); speak(''); token++; runNight(token); }; });
+  if (G.phase === 'resume') stage(`<div class="narr">第 ${G.night + 1} 晚被打断了</div><div class="row"><button class="primary" id="resumeBtn">重新开始这一晚</button></div>`, () => { $('resumeBtn').onclick = () => { G.phase = 'night'; saveG(); speak(''); token++; runNight(token); }; });
   if (G.phase === 'over') drawOver();
 }
 function drawAlive() {
@@ -1463,15 +1462,15 @@ function hostSeen() {
   $('remoteRow').hidden = !Net.ready;
   const p = parseCode(S.roomCode), on = hostLive();
   const dup = Object.keys(HN.dup).filter(k => Date.now() - HN.dup[k] < 12000);
-  el.textContent = !p ? '' : (on.length ? `已连上 ${on.length} / ${p.n} 部手机：${on.join('、')} 号` : '还没有手机连上。大家输入房间码、选好座位后会出现在这里。') + (dup.length ? `　${dup.join('、')} 号有第二部手机想用，已让它重新选座位。` : '');
+  el.textContent = !p ? '' : (on.length ? `已连上 ${on.length} / ${p.n} 部手机：${on.join('、')} 号` : '还没有手机连上') + (dup.length ? `　${dup.join('、')} 号有第二部手机，已让它重选` : '');
   const own = Object.keys(HN.own).map(Number).sort((a, b) => a - b);
   $('ownBox').hidden = !own.length || G.phase !== 'setup';
   $('ownGrid').innerHTML = own.map(k => `<button data-s="${k}" class="${HN.kickAsk === k ? 'sel' : ''}">${HN.kickAsk === k ? '空出 ' + k + ' 号？' : k}</button>`).join('');
   $('remoteBox').hidden = !Net.ready;
   const miss = hostMissing(p), need = $('netNeed');
   need.hidden = !Net.ready || !p;
-  need.textContent = !p ? '' : miss.length ? `已进房间 ${p.n - miss.length} / ${p.n} 人，还差 ${miss.join('、')} 号。人到齐才能开始。` : `${p.n} 个人都进房间了，可以开始。`;
-  if (!miss.length && /没进房间/.test($('startMsg').textContent)) { $('startMsg').textContent = ''; $('offStart').hidden = true; }
+  need.textContent = !p ? '' : miss.length ? `已进 ${p.n - miss.length} / ${p.n} 人，还差 ${miss.join('、')} 号` : `${p.n} 人到齐`;
+  if (!miss.length && /到齐才能开始/.test($('startMsg').textContent)) { $('startMsg').textContent = ''; $('offStart').hidden = true; }
 }
 // 玩家在自己手机上发起的动作：狼人自爆、猎人开枪。只在白天空闲（或正在收票）时受理，别的时候不回，手机会接着重发
 function hostDo(m) {
@@ -1552,7 +1551,7 @@ function askAll(to, spec, title) {
     const fin = r => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; loop(''); res(r); };
     const draw = () => {
       const k = Object.keys(got).length;
-      stage(`<div class="narr" style="animation:none">${title}</div><div class="big">${k} / ${to.length}</div><p class="hint">已经投好的人数。${spec.none ? '没投的人按弃票算。' : '这一轮不能弃票。'}</p><div class="row"><button class="primary" id="vEnd" ${k ? '' : 'disabled'}>${k < to.length ? '不等了，公布结果' : '公布结果'}</button><button id="vManual">改用举牌计票</button><button id="vBack">返回</button></div>`, () => {
+      stage(`<div class="narr" style="animation:none">${title}</div><div class="big">${k} / ${to.length}</div><div class="row"><button class="primary" id="vEnd" ${k ? '' : 'disabled'}>${k < to.length ? '不等了，公布结果' : '公布结果'}</button><button id="vManual">改用举牌计票</button><button id="vBack">返回</button></div>`, () => {
         $('stage').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'vEnd') fin(got); else if (b.id === 'vManual') fin('manual'); else if (b.id === 'vBack') fin('back'); };
       });
     };
@@ -1628,7 +1627,7 @@ async function agreeBy(role, o) {
   let note = '';
   for (;;) {
     let to = seatsOf(role); const on = to.filter(s => hostLive().includes(s)); if (on.length) to = on; // 连不上的手机不等
-    const r = await askTeam(to, { kind: 'pick', title: o.title, text: note || (to.length > 1 ? '每个人都要选，选的一样才算数。' : ''), none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认' });
+    const r = await askTeam(to, { kind: 'pick', title: o.title, text: note || (to.length > 1 ? '选的一样才算数' : ''), none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认' });
     if (typeof r === 'number') return r;
     note = '刚才没选到一起：' + Object.keys(r).map(k => `${k} 号选了 ${r[k] > 0 ? r[k] + ' 号' : (o.none || '不选')}`).join('，') + '。请商量后重新选。';
   }
@@ -1684,7 +1683,7 @@ async function runNight(tk) {
   if (has('guard')) {
     turn('guard'); shimmer();
     await narrate('守卫请睁眼。请选择今晚要守护的人。'); if (!live()) return;
-    if (aliveRole('guard')) { loop('tick'); guardT = await pickBy('guard', { title: '守卫：今晚守护谁？', none: '不守护', disabled: G.lastGuard ? [G.lastGuard] : [], confirmWord: '守护', text: G.lastGuard ? `昨晚守了 ${G.lastGuard} 号，今晚不能再守这位玩家。` : '' }); loop(''); }
+    if (aliveRole('guard')) { loop('tick'); guardT = await pickBy('guard', { title: '守卫：今晚守护谁？', none: '不守护', disabled: G.lastGuard ? [G.lastGuard] : [], confirmWord: '守护', text: G.lastGuard ? `昨晚守了 ${G.lastGuard} 号` : '' }); loop(''); }
     else await idle();
     if (!live()) return;
     await narrate('守卫请闭眼。'); turn(''); if (!live()) return;
@@ -1709,14 +1708,14 @@ async function runNight(tk) {
       if (G.potions.save) {
         if (wolfT) {
           const canSave = wolfT !== w || night === 1;
-          const v = await chooseBy('witch', `<div class="narr">今晚 ${wolfT} 号被袭击</div><p>${canSave ? '要用解药救这位玩家吗？' : '这是你自己。只有第一晚可以救自己。'}</p>`, canSave ? [['用解药救', 'save', 'primary'], ['不救', 'no']] : [['知道了', 'no']]);
+          const v = await chooseBy('witch', `<div class="narr">今晚 ${wolfT} 号被袭击</div><p>${canSave ? '要用解药救这位玩家吗？' : '这是你自己，不能自救'}</p>`, canSave ? [['用解药救', 'save', 'primary'], ['不救', 'no']] : [['知道了', 'no']]);
           saved = v === 'save';
         } else {
           await chooseBy('witch', `<div class="narr">今晚没有人被袭击</div>`, [['知道了', 'no']]);
         }
-      } else info = '你的解药已经用过了，今晚不会告诉你谁被袭击。';
+      } else info = '解药已用完';
       if (!live()) return;
-      if (!saved && G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info + '同一晚不能两瓶都用。', none: '不用毒药', disabled: [w], confirmWord: '毒' });
+      if (!saved && G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info, none: '不用毒药', disabled: [w], confirmWord: '毒' });
       else if (!saved) await chooseBy('witch', `<div class="narr">两瓶药都用完了</div>`, [['知道了', 'no']]);
       loop('');
     } else await idle();
@@ -1814,7 +1813,7 @@ async function vote(pk) {
   if (G.remote) {
     stage(`<div class="narr">${head}</div>`);
     await speak(pk ? `请在 ${cands.join('、')} 号之间投票，不能弃票。` : '请大家在自己手机上投票。'); if (tk !== token) return;
-    const r = await askAll(voters, { kind: 'pick', solo: true, noSelf: true, title: pk ? '平票，再投一轮' : '投票放逐谁？', text: pk ? '只能在平票的人里选，不能弃票。' : '选好后点确认。大家都投完才会公布。', none: pk ? '' : '弃票', disabled: [], seats: cands, confirmWord: '投' }, pk ? head : '请在自己手机上投票');
+    const r = await askAll(voters, { kind: 'pick', solo: true, noSelf: true, title: pk ? '平票，再投一轮' : '投票放逐谁？', text: '', none: pk ? '' : '弃票', disabled: [], seats: cands, confirmWord: '投' }, pk ? head : '请在自己手机上投票');
     if (tk !== token || r === 'cancel') return;
     if (r === 'back') return drawDay();
     if (r !== 'manual') {
@@ -1826,14 +1825,14 @@ async function vote(pk) {
   if (res === undefined) {
   stage(`<div class="narr">${head}</div>`);
   await speak(pk ? `请在 ${cands.join('、')} 号之间选好号码，不能弃票。` : '请大家在自己手机上点好要投的号码。'); if (tk !== token) return;
-  stage(`<div class="narr">请在自己手机上选号码</div><p class="hint">自己手机页面下方的“投票举牌”</p>`); loop('tick'); await wait(8000); loop('');
+  stage(`<div class="narr">请在自己手机上选号码</div>`); loop('tick'); await wait(8000); loop('');
   if (tk !== token) return;
   stage(`<div class="narr">准备举牌</div>`); loop('beat'); await speak('准备，三，二，一，举牌！'); loop('');
   if (tk !== token) return;
   res = await new Promise(resolve => {
     const draw = () => {
       const total = Object.values(votes).reduce((a, b) => a + b, 0), max = Math.max(1, ...Object.values(votes));
-      stage(`<div class="narr" style="animation:none">${head}</div><p class="hint">看大家举起的号码牌，按每个人得到的票数点 +。能投票的有 ${voters.length} 人${G.idiot ? `（${G.idiot} 号白痴不能投）` : ''}${pk ? '，平票的人不投，不能弃票' : ''}，已记 ${total} 票。</p>
+      stage(`<div class="narr" style="animation:none">${head}</div><p class="hint">已记 ${total} / ${voters.length} 票</p>
       ${cands.map(s => `<div class="tally"><b>${s} 号</b><div><div class="bar" style="width:${votes[s] / max * 100}%"></div></div><button data-s="${s}" data-d="-1" aria-label="${s}号减一票" ${votes[s] ? '' : 'disabled'}>−</button><output>${votes[s]}</output><button data-s="${s}" data-d="1" aria-label="${s}号加一票" ${total >= voters.length ? 'disabled' : ''}>+</button></div>`).join('')}
       <div class="row"><button class="primary" id="vDone" ${(pk ? total >= voters.length : total) ? '' : 'disabled'}>公布结果</button>${pk ? '' : '<button id="vNone">无人出局</button>'}<button id="vBack">返回</button></div>`, () => {
         $('stage').onclick = e => {
