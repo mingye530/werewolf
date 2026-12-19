@@ -301,11 +301,6 @@ html.xmas .snow{display:block}
 <h2>选角色</h2>
 <div id="counters"></div>
 <div class="setup" id="totalLine"></div>
-<details>
-<summary>已经有房间码了？在这里输入</summary>
-<input id="hostCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 K7QM" style="margin-top:10px">
-<p class="hint" id="hostMsg"></p>
-</details>
 <div class="stepnav"><button class="primary" id="toStep2" data-go="2">下一步：房间码</button></div>
 </div>
 <div class="hstep" data-step="2" hidden>
@@ -317,6 +312,12 @@ html.xmas .snow{display:block}
 <button id="copyCode">复制</button>
 <span class="hint" id="copyMsg"></span>
 </div>
+<p class="hint" id="roomLine"></p>
+<details>
+<summary>已经有房间码了？在这里输入</summary>
+<input id="hostCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 K7QM" style="margin-top:10px">
+<p class="hint" id="hostMsg"></p>
+</details>
 <div id="remoteBox" hidden>
 <p class="hint netmsg" id="netSeen" aria-live="polite"></p>
 <div id="ownBox" hidden><p class="hint">点两下号码可以把座位空出来</p><div class="grid" id="ownGrid"></div></div>
@@ -351,7 +352,7 @@ html.xmas .snow{display:block}
 <div class="row"><button id="endGame">结束这局</button></div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.19-4</p>
+<p class="ver" id="ver">版本 12.19-5</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1049,6 +1050,7 @@ function renderRoom() {
   const cur = parseCode(S.roomCode);
   if (ok && (!cur || cur.counts.join('') !== c.join(''))) { S.roomCode = makeCode(c); saveUI(); }
   $('newCode').textContent = ok ? S.roomCode : '—';
+  $('roomLine').textContent = ok ? '本局：' + countsText(c) : '';
   try { hostSync(); } catch {}
   for (const id of ['regen', 'copyCode', 'startGame', 'toStep2']) $(id).disabled = !ok;
 }
@@ -1248,7 +1250,7 @@ const addLog = t => { G.log.push(t); saveG(); $('log').innerHTML = G.log.map(x =
 
 $('hostCode').oninput = () => {
   const p = parseCode($('hostCode').value);
-  $('hostMsg').textContent = p ? '已用这个码，上面的角色也跟着换了。' : ($('hostCode').value.trim() ? '这个房间码不对。' : '');
+  $('hostMsg').textContent = p ? '已用这个码，角色也跟着换了。' : ($('hostCode').value.trim() ? '这个房间码不对。' : '');
   if (p) { S.roomCode = p.code; S.roomCounts = p.counts.slice(); saveUI(); renderRoom(); }
 };
 $('voice').checked = G.voice; $('sfx').checked = G.sfx !== false; $('ruleAll').checked = G.rule === 'all';
