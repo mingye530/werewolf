@@ -260,7 +260,7 @@ html.xmas .snow{display:block}
 <header>
 <div class="lights" id="lights" aria-hidden="true"><svg viewBox="0 0 800 34" preserveAspectRatio="none"><path d="M0 8 Q50 26 100 10 T200 10 T300 10 T400 10 T500 10 T600 10 T700 10 T800 10" fill="none" stroke="#1a3a28" stroke-width="2"/></svg></div>
 <button class="themeBtn" id="themeBtn" type="button"></button>
-<div class="t"><div class="kicker">狼人杀 · 自动法官</div><h1>天黑请闭眼</h1><p>每人一部手机看身份，桌子中间放一部当法官</p></div>
+<div class="t"><div class="kicker">狼人杀 · 自动法官</div><h1>天黑请闭眼</h1></div>
 </header>
 <main>
 <nav role="tablist">
@@ -271,32 +271,26 @@ html.xmas .snow{display:block}
 <section id="v-me">
 <label for="code">房间码</label>
 <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 K7QM">
-<p class="hint" id="codeMsg">问主持人要房间码。大家必须输入同一个码。</p>
-<div id="offBox" hidden><p class="hint">房间码没错、主持手机也开着，还是找不到？可能是这部手机连不上网。</p><div class="row"><button id="offGo" class="ghost">离线进入</button></div></div>
+<p class="hint" id="codeMsg"></p>
+<div id="offBox" hidden><div class="row"><button id="offGo" class="ghost">离线进入</button></div></div>
 <div id="seatBox" hidden>
 <label>我的座位号</label>
-<p class="hint">座位号先当面商量好，每人一个。别人选过的号码会变灰，不能再选。</p>
 <div class="grid" id="seatGrid"></div>
 <div class="seatok" id="seatOk" hidden></div>
 </div>
 <div id="cardBox" hidden>
 <div class="gamebox" id="gameBox" hidden><b id="gameLine"></b><span class="hint" id="gameSub"></span><button id="skillBtn" hidden>使用技能</button></div>
-<div class="hold" id="card" data-s="idle"><div class="h-meta"><span id="hMeta"></span></div><div class="h-eye" aria-hidden="true"></div><div class="h-eyecap" aria-hidden="true">身份保密</div><div class="h-title">按住下方<br>查看身份</div><p class="h-sub">先挡住屏幕。按住半秒显示，松手立刻消失。</p><div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住查看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><i></i></div></div></div>
+<div class="hold" id="card" data-s="idle"><div class="h-meta"><span id="hMeta"></span></div><div class="h-eye" aria-hidden="true"></div><div class="h-eyecap" aria-hidden="true">身份保密</div><div class="h-title">按住下方<br>查看身份</div><div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住查看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><i></i></div></div></div>
 <p class="hint" id="lockNote" style="margin:12px 0 0"></p>
-<div class="row"><button id="changeSeat">换座位号</button><button id="tiltBtn" type="button" hidden>开启倾斜感应</button><span class="hint">身份只在按住时显示，松手就会消失。</span></div>
+<div class="row"><button id="changeSeat">换座位号</button><button id="tiltBtn" type="button" hidden>开启倾斜感应</button></div>
 <p class="hint netmsg" id="netMsg" hidden></p>
 <div class="votebox" id="voteBox">
 <h2>投票举牌</h2>
-<p class="hint">白天投票时，先在这里点你要投的号码，手机会变成大号码牌。主持人数到三，大家一起把手机举起来。</p>
 <div class="grid" id="voteGrid"></div>
 <div class="row"><button id="voteAbs">弃票</button></div>
 </div>
 </div>
-<details>
-<summary>角色说明</summary>
-<p id="setupLine" hidden></p>
-<div id="roleHelp"></div>
-</details>
+<p class="hint" id="setupLine" hidden></p>
 </section>
 
 
@@ -305,7 +299,6 @@ html.xmas .snow{display:block}
 <div class="steps" aria-hidden="true"><span id="stepNum">1 / 3</span><i></i><i></i><i></i></div>
 <div class="hstep" data-step="1">
 <h2>选角色</h2>
-<p class="hint">选好这局有哪些角色、各几个。</p>
 <div id="counters"></div>
 <div class="setup" id="totalLine"></div>
 <details>
@@ -317,7 +310,7 @@ html.xmas .snow{display:block}
 </div>
 <div class="hstep" data-step="2" hidden>
 <h2>把房间码告诉大家</h2>
-<p class="hint">大家在自己手机上输入这个码和自己的座位号。这部手机停在这一屏或下一屏时，大家才进得来。回上一步改了角色，房间码也会变，要重新告诉大家。</p>
+<p class="hint">停在这一屏或下一屏，大家才进得来。</p>
 <div class="code" id="newCode" aria-live="polite"></div>
 <div class="row">
 <button id="regen">换一个码</button>
@@ -326,25 +319,23 @@ html.xmas .snow{display:block}
 </div>
 <div id="remoteBox" hidden>
 <p class="hint netmsg" id="netSeen" aria-live="polite"></p>
-<div id="ownBox" hidden><p class="hint">有人选错了座位？点两下号码把它空出来，那部手机会回到选座。</p><div class="grid" id="ownGrid"></div></div>
+<div id="ownBox" hidden><p class="hint">点两下号码可以把座位空出来</p><div class="grid" id="ownGrid"></div></div>
 </div>
 <div class="stepnav"><button data-go="1">上一步</button><button class="primary" data-go="3">下一步：开始</button></div>
 </div>
 <div class="hstep" data-step="3" hidden>
 <h2>开始</h2>
-<p class="hint" style="color:var(--moon)">主持手机开局后就不能再看身份，看过这个房间身份的手机也不能当主持手机。所以请用一部不看身份的手机当主持手机。</p>
-<p class="hint">把这部手机放在桌子中间，开大音量（iPhone 请把侧面静音开关拨到响铃，不然没有音效）。开局后屏幕会保持常亮；个别旧手机不支持，需要自己关掉自动锁屏。它会念夜晚流程，夜里轮到的角色睁眼在自己手机上操作，天亮后宣布死亡，白天收票计票。没联网或者没勾下面“在各自手机上操作”时，这些都改在这部手机上点。</p>
 <div class="toggle"><input type="checkbox" id="voice" checked><label for="voice" style="margin:0">语音播报</label></div>
 <details class="vpick" id="vpick"><summary>声音设置</summary><label for="voiceSel">播报的声音</label><div class="row" style="margin-top:6px"><select id="voiceSel"></select><button id="voiceTry" type="button">试听</button></div>
 <label for="voiceRate" style="margin-top:10px">语速</label><input type="range" id="voiceRate" min="0.6" max="1.2" step="0.05" value="0.95">
-<p class="hint" id="voiceHint">声音来自这部手机自带的朗读功能。觉得不像真人，可以在列表里换一个试试，带「增强」「高级」「Enhanced」「Premium」的通常最自然。</p></details>
-<div class="toggle"><input type="checkbox" id="sfx" checked><label for="sfx" style="margin:0">环境音效（风声、狼嚎、心跳、钟声）</label></div>
-<div class="toggle" id="remoteRow" hidden><input type="checkbox" id="remote" checked><label for="remote" style="margin:0">夜里在各自手机上操作（不勾就都在这部手机上点）</label></div>
-<div class="toggle"><input type="checkbox" id="ruleAll"><label for="ruleAll" style="margin:0">屠城模式（不勾就是屠边：神职或村民全死狼人就赢）</label></div>
+<p class="hint" id="voiceHint"></p></details>
+<div class="toggle"><input type="checkbox" id="sfx" checked><label for="sfx" style="margin:0">环境音效</label></div>
+<div class="toggle" id="remoteRow" hidden><input type="checkbox" id="remote" checked><label for="remote" style="margin:0">在各自手机上操作</label></div>
+<div class="toggle"><input type="checkbox" id="ruleAll"><label for="ruleAll" style="margin:0">屠城模式</label></div>
 <p class="hint netmsg" id="netNeed" aria-live="polite"></p>
 <div class="stepnav"><button data-go="2">上一步</button><button class="primary" id="startGame">开始第一晚</button></div>
 <p class="hint" id="startMsg" style="color:var(--red)"></p>
-<div id="offStart" hidden><p class="hint">有人的手机一直连不上？可以离线开始：没连上的人在自己手机上点“离线进入”看身份，夜里的操作都改在这部手机上点。</p><div class="row"><button id="offStartGo" class="ghost">不等了，离线开始</button></div></div>
+<div id="offStart" hidden><p class="hint">离线开始后，夜里的操作都在这部手机上点。</p><div class="row"><button id="offStartGo" class="ghost">不等了，离线开始</button></div></div>
 </div>
 </div>
 <div id="hostGame" hidden>
@@ -360,7 +351,7 @@ html.xmas .snow{display:block}
 <div class="row"><button id="endGame">结束这局</button><button id="testVoice">试一下声音</button></div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.19-1</p>
+<p class="ver" id="ver">版本 12.19-2</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -553,15 +544,6 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
 <script>
 {
 const $ = id => document.getElementById(id);
-const DESC = {
-  wolf: '每晚和同伴一起睁眼，选一个人袭击，大家选的一样才算数。白天可以自爆，直接进入黑夜。',
-  seer: '每晚查验一个人，得知他是好人还是狼人。',
-  witch: '一瓶解药、一瓶毒药，各能用一次。同一晚不能两瓶都用，只有第一晚可以救自己。',
-  hunter: '被狼人袭击或被投票出局时可以开枪带走一个人。被毒死不能开枪。',
-  guard: '每晚守护一个人不被狼人袭击，可以守自己，不能连续两晚守同一个人。同守同救的人会死。',
-  idiot: '被投票出局时翻牌免死，但之后不能再投票。',
-  villager: '没有夜间技能。白天发言、推理、投票，找出狼人。'
-};
 // 调试用：地址后加 #dev=名字，这个标签页就用独立的存储，并用浏览器内通道代替联网，方便一台电脑开多个标签页测试
 const DEV = (location.hash.match(/dev=(\w+)/) || [])[1] || '';
 const store = {
@@ -788,7 +770,7 @@ function plGame() {
 }
 function plSkill() {
   const k = plSkillKind(), st = PL.st; if (!st || PL.ask) return;
-  if (k === 'boom') PL.ask = { id: 'local', local: 'boom', kind: 'choose', html: '<div class="narr">狼人自爆</div><p>自爆后你立刻出局，直接进入黑夜。</p>', options: [['确定自爆', 'yes', 'primary'], ['返回', 'no']] };
+  if (k === 'boom') PL.ask = { id: 'local', local: 'boom', kind: 'choose', html: '<div class="narr">狼人自爆</div>', options: [['确定自爆', 'yes', 'primary'], ['返回', 'no']] };
   else if (k === 'shoot') PL.ask = { id: 'local', local: 'shoot', kind: 'pick', title: '猎人开枪，带走谁？', text: '', none: '返回', disabled: [S.seat], seats: st.alive.map((a, i) => a ? i + 1 : 0).filter(Boolean), confirmWord: '带走' };
   else PL.ask = { id: 'local', local: 'none', kind: 'choose', html: '<div class="narr">现在没有可以用的技能</div>', options: [['返回', 'no']] };
   PL.sel = -1; PL.mates = {}; hideCard(); plDraw();
@@ -876,7 +858,7 @@ function renderMe() {
   $('code').value = S.code;
   $('seatBox').hidden = !p; $('setupLine').hidden = !p; $('offBox').hidden = true;
   if (!p) {
-    $('codeMsg').textContent = S.code.trim() ? '这个房间码不对，再核对一下。' : '问主持人要房间码。大家必须输入同一个码。';
+    $('codeMsg').textContent = S.code.trim() ? '这个房间码不对，再核对一下。' : '';
     $('cardBox').hidden = true; syncTabs(); plSync(); return;
   }
   if (hostedHere(p)) {
@@ -888,8 +870,8 @@ function renderMe() {
     $('seatBox').hidden = true; $('cardBox').hidden = true; $('setupLine').hidden = true; S.seat = 0; pendingSeat = 0;
     syncTabs(); plSync(); plFind(); return;
   }
-  $('codeMsg').textContent = '房间码 ' + p.code + (plOffline(p) && !L0 ? '（离线进入，座位号请当面核对，别和别人重复）' : '');
-  $('setupLine').textContent = '本局配置：' + countsText(p.counts) + '。和大家核对一下是否一样。';
+  $('codeMsg').textContent = plOffline(p) && !L0 ? '离线进入，座位号请当面核对，别和别人重复' : '';
+  $('setupLine').textContent = '本局：' + countsText(p.counts);
   const L = lockedSeat(p);
   if (L && L <= p.n) S.seat = L; else if (S.seat && !L) S.seat = 0;
   if (S.seat > p.n) S.seat = 0;
@@ -897,13 +879,12 @@ function renderMe() {
   $('seatOk').hidden = !pendingSeat;
   if (pendingSeat) $('seatOk').innerHTML = `<b>你是 ${pendingSeat} 号吗？</b><p class="hint" style="margin:6px 0 0">确定后，这台手机在这个房间只能看 ${pendingSeat} 号的身份，不能再换。</p><div class="row"><button id="seatYes" class="primary">确定，我是 ${pendingSeat} 号</button><button id="seatNo">重选</button></div>`;
   $('changeSeat').hidden = !!L;
-  $('lockNote').textContent = L ? `这台手机在房间 ${p.code} 已锁定为 ${L} 号。换房间码才能重新选座位。` : '';
+  $('lockNote').textContent = L ? `已锁定为 ${L} 号` : '';
   $('seatGrid').innerHTML = Array.from({ length: p.n }, (_, i) => `<button data-s="${i + 1}" class="${S.seat === i + 1 || pendingSeat === i + 1 ? 'sel' : ''}" ${!S.seat && PL.taken.includes(i + 1) ? 'disabled title="已有人"' : ''}>${i + 1}</button>`).join('');
   if (!S.seat && !pendingSeat && PL.note) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b>${PL.note}</b>`; }
   if (!S.seat && PL.claim) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b>正在向主持手机确认 ${PL.claim.seat} 号……</b>`; }
   $('seatGrid').parentElement.querySelector('label').hidden = !!S.seat;
   $('seatGrid').hidden = !!S.seat;
-  $('seatGrid').previousElementSibling.hidden = !!S.seat;
   $('cardBox').hidden = !S.seat;
   $('voteGrid').innerHTML = Array.from({ length: p.n }, (_, i) => i + 1).filter(s => s !== S.seat).map(s => `<button data-s="${s}">${s}</button>`).join('');
   drawCard();
@@ -945,7 +926,7 @@ function drawCard() {
     mates = `<div class="h-mates">${m.length ? '狼队友：' + m.map(x => x + ' 号').join('、') : '你是唯一的狼'}</div>`;
   }
   f.style.setProperty('--rc', COLORS[k]);
-  f.innerHTML = `<div class="h-card"><div class="h-seat">${S.seat} 号座位</div><svg class="h-art" viewBox="0 0 120 120" aria-hidden="true">${ART[k]}</svg><div class="h-team">${TEAM[info.team]}</div><div class="h-name">${info.n}</div><p class="h-desc">${DESC[k]}</p>${mates}</div><div class="h-foil" aria-hidden="true"></div><div class="h-release" aria-hidden="true">松手隐藏</div>`;
+  f.innerHTML = `<div class="h-card"><div class="h-seat">${S.seat} 号座位</div><svg class="h-art" viewBox="0 0 120 120" aria-hidden="true">${ART[k]}</svg><div class="h-team">${TEAM[info.team]}</div><div class="h-name">${info.n}</div>${mates}</div><div class="h-foil" aria-hidden="true"></div><div class="h-release" aria-hidden="true">松手隐藏</div>`;
   void f.offsetWidth;
   setHold('open'); clipCard('160vmax');
   if (!tilt.on && !tilt.still) { tilt.on = true; requestAnimationFrame(tiltTick); }
@@ -1055,7 +1036,6 @@ $('skillBtn').onclick = plSkill;
 $('offGo').onclick = () => { const p = parseCode(S.code); if (!p) return; PL.offline[netTopic(p)] = 1; renderMe(); };
 $('changeSeat').onclick = () => { const p = parseCode(S.code); if (p && lockedSeat(p)) return; S.seat = 0; revealed = false; saveUI(); renderMe(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) hideCard(); });
-$('roleHelp').innerHTML = ROLES.map(r => `<p><b>${r.n}</b>：${DESC[r.k]}</p>`).join('') + '<p class="hint">房间码决定发牌，谁输入别人的座位号都能看到别人的牌，请大家自觉只看自己的。</p>';
 
 /* ---------- 开房间 ---------- */
 function renderRoom() {
@@ -1750,7 +1730,7 @@ function afterDeath() {
 function drawDay() {
   turn('');
   const rm = G.remote;
-  stage(`<div class="narr">第 ${G.night} 天 · 白天</div><p>${G.dawn}</p><p class="hint">大家依次发言，然后投票放逐一个人。被狼人袭击或被投票出局的猎人可以开枪，狼人可以随时自爆。${rm ? '开枪和自爆都在自己手机上点“使用技能”。' : ''}</p>
+  stage(`<div class="narr">第 ${G.night} 天 · 白天</div><p>${G.dawn}</p>
   <div class="row"><button class="primary" id="dVote">开始投票</button>${rm ? '' : '<button id="dHunter">猎人开枪</button><button id="dBoom">狼人自爆</button>'}</div>
   <div class="row"><button id="dNight">进入黑夜</button></div>`, () => {
     $('dVote').onclick = () => { speak(''); vote(); };
