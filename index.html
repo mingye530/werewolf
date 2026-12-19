@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天黑请闭眼</title>
+<meta name="claude:search" content="一个不需要法官的狼人杀网页。每个人在自己手机上输入同一个房间码和座位号，按住屏幕查看自己的身份，松手即隐藏，狼人能看到同伴。另一部放在桌子中间的主持手机显示一颗会说话的法官光球，用语音念夜晚流程、记录夜间行动、宣布死亡并帮大家计票放逐。近黑底色、冷白光和超细大字的安静未来风格，适合聚会桌游，也叫 Werewolf 或 Mafia 发牌器。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@200;400;500;900&display=swap" rel="stylesheet">
+<style>
+/* 版式：单列、左对齐、大留白。近黑底色，只用一种冷白光色，角色色只在身份卡和法官光球上出现。 */
+:root{
+  color-scheme:dark;
+  --void:#06070b;                 /* 底色：偏蓝的近黑 */
+  --surface:rgba(214,222,255,.045); /* 面板 */
+  --surface2:rgba(214,222,255,.09); /* 按钮、格子 */
+  --hair:rgba(214,222,255,.16);   /* 细线 */
+  --ink:#eef0f7;                  /* 主文字 */
+  --dim:#8f95ab;                  /* 次要文字 */
+  --light:#cfd8ff;                /* 唯一的光色 */
+  --red:#ff5a48;
+  --good:#6fe39b;
+  --moon:var(--light);            /* 旧名字，脚本里的内联样式还在用 */
+  --display:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.6 var(--display);overflow-x:clip;
+  background:radial-gradient(ellipse 70% 45% at 12% -5%,rgba(207,216,255,.14),transparent 70%),radial-gradient(ellipse 60% 40% at 100% 100%,rgba(207,216,255,.06),transparent 70%),var(--void);background-attachment:fixed}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* ---------- 控件 ---------- */
+button{cursor:pointer;min-height:48px;padding:10px 20px;border-radius:999px;border:1px solid var(--hair);background:var(--surface2);font-weight:500;transition:border-color .2s,background .2s,transform .12s}
+button:hover:not(:disabled){border-color:var(--light)}
+button:active:not(:disabled){transform:scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--void);border-color:transparent}
+button.danger{background:var(--red);color:#1a0503;border-color:transparent}
+button:disabled{opacity:.3;cursor:default}
+input{width:100%;min-height:52px;padding:10px 0;font-size:18px;border:0;border-bottom:1px solid var(--hair);border-radius:0;background:transparent;transition:border-color .2s}
+input:focus{border-bottom-color:var(--light)}
+input:focus-visible{outline:0;box-shadow:0 1px 0 var(--light)}
+input::placeholder{color:#565b6e}
+#code,#hostCode{font:500 28px/1.2 var(--mono);letter-spacing:.2em;text-transform:uppercase}
+select{flex:1;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--hair);background:var(--void)}
+input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;flex:none;accent-color:var(--light)}
+input[type=range]{min-height:36px;padding:0;border:0;accent-color:var(--light)}
+label{display:block;margin:26px 0 6px;font:400 12px/1.4 var(--mono);letter-spacing:.12em;color:var(--dim)}
+.hint{color:var(--dim);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.toggle{display:flex;align-items:center;gap:12px;margin-top:14px}
+.toggle label{font:400 16px/1.5 var(--display);letter-spacing:0;color:var(--ink)}
+
+/* ---------- 顶部与导航 ---------- */
+header{position:relative;max-width:640px;margin:0 auto;padding:88px 20px 22px}
+.kicker{font:400 12px/1 var(--mono);letter-spacing:.3em;color:var(--dim)}
+h1{margin:14px 0 0;font:200 clamp(36px,10vw,56px)/1.1 var(--display);letter-spacing:.02em;text-wrap:balance}
+header p{margin:12px 0 0;color:var(--dim);font-size:15px;max-width:24em}
+h2{margin:0;font:200 26px/1.25 var(--display);letter-spacing:.02em}
+.serif{font-family:var(--display)}
+main{max-width:640px;margin:0 auto;padding:0 20px 72px}
+nav{display:flex;gap:4px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--hair);background:rgba(6,7,11,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+nav button{flex:1;position:relative;min-height:52px;padding:8px 6px;border:0;border-radius:0;background:transparent;color:var(--dim);font-weight:400}
+nav button[aria-selected=true]{color:var(--ink);font-weight:500}
+nav button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--light);box-shadow:0 0 12px var(--light)}
+section{padding-top:8px;animation:secin .4s ease both}
+@keyframes secin{from{opacity:0}}
+
+/* ---------- 面板与列表 ---------- */
+.setup,.votebox,details,.vpick,.seatok{margin-top:16px;padding:16px 18px;border-radius:16px;border:1px solid var(--hair);background:var(--surface)}
+.setup{font-size:15px}
+details{margin-top:24px}
+summary{cursor:pointer;font-weight:500}
+.votebox{margin-top:28px}
+.vpick label{margin:14px 0 4px}
+details.vpick{margin-top:14px}
+.vpick label+.row{margin-top:6px}
+.seatok{border-color:var(--light);text-align:center}
+.seatok b{font:200 28px/1.3 var(--display)}
+.seatok .row{justify-content:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:12px}
+.grid button{min-height:60px;padding:6px 0;border-radius:14px;font:500 20px/1 var(--mono)}
+.grid button.sel{background:var(--ink);color:var(--void);border-color:transparent}
+.grid button.dead{text-decoration:line-through;opacity:.3}
+.counter{display:grid;grid-template-columns:1fr auto 3em auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--hair)}
+.counter b{font-size:17px;font-weight:500}
+.counter small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.counter output,.tally output{text-align:center;font:500 22px/1 var(--mono);font-variant-numeric:tabular-nums}
+.counter button,.tally button{width:48px;padding:0;font-size:22px;font-weight:400}
+.tally button{width:40px;min-height:40px;font-size:20px}
+.code{margin-top:16px;padding:26px 18px;border-radius:20px;border:1px solid var(--hair);background:var(--surface);text-align:center;font:500 clamp(40px,13vw,68px)/1.1 var(--mono);letter-spacing:.16em;text-indent:.16em;overflow-wrap:anywhere}
+.alive{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}
+.alive span{padding:10px 0;border-radius:12px;border:1px solid var(--hair);background:var(--surface);text-align:center;font:500 16px/1.3 var(--mono)}
+.alive span small{font-family:var(--display);font-size:12px}
+.alive span.d{opacity:.3;text-decoration:line-through}
+.alive span.i::after{content:"·白痴";font:400 11px var(--display)}
+.tally{display:grid;grid-template-columns:3.4em 1fr auto 2em auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair)}
+.tally .bar{height:6px;border-radius:3px;background:var(--light);box-shadow:0 0 10px color-mix(in srgb,var(--light) 60%,transparent)}
+.log{margin-top:16px;padding-left:1.6em;font:400 13px/1.6 var(--mono);color:var(--dim)}
+.log li{margin:2px 0}
+
+/* ---------- 主持设置：一步一屏 ---------- */
+.steps{display:flex;align-items:center;gap:10px;margin-top:22px;font:400 12px/1 var(--mono);letter-spacing:.12em;color:var(--dim)}
+.steps span{margin-right:4px}
+.steps i{flex:1;height:1px;background:var(--hair);transition:background .3s,box-shadow .3s}
+.steps i.on{background:var(--light);box-shadow:0 0 10px var(--light)}
+.hstep{animation:secin .4s ease both}
+.hstep h2{margin:26px 0 6px;font-size:34px}
+.hstep .code{margin-top:24px;padding:60px 18px;font-size:clamp(48px,16vw,84px)}
+.stepnav{display:flex;gap:10px;margin-top:32px}
+.stepnav .primary{flex:1}
+
+/* ---------- 按住解密身份卡 ---------- */
+.hold{position:relative;isolation:isolate;margin-top:16px;padding:22px 22px 0;border-radius:20px;border:1px solid var(--hair);background:var(--void);overflow:hidden;display:flex;flex-direction:column}
+.hold::before{content:"";position:absolute;z-index:-1;left:-10%;top:-20%;width:70%;height:60%;border-radius:50%;background:color-mix(in srgb,var(--light) 22%,transparent);filter:blur(60px);animation:hdrift 19s ease-in-out infinite alternate;pointer-events:none}
+@keyframes hdrift{to{transform:translate(12%,10%) scale(1.15)}}
+.h-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;font:400 12px/1 var(--mono);letter-spacing:.08em;color:var(--dim)}
+.h-eye,.gate .gm{height:1px;background:linear-gradient(90deg,transparent,var(--light) 20%,var(--light) 80%,transparent);box-shadow:0 0 18px 1px color-mix(in srgb,var(--light) 55%,transparent);animation:hbreathe 4.5s ease-in-out infinite}
+.h-eye{margin-top:64px;transform:scaleX(.42);transform-origin:0 50%;opacity:.8;transition:transform .55s cubic-bezier(.3,0,.2,1)}
+@keyframes hbreathe{50%{opacity:.35}}
+.hold[data-s=scan] .h-eye{transform:scaleX(1);animation:none;opacity:1}
+.h-eyecap{margin-top:14px;font:400 12px/1 var(--mono);letter-spacing:.3em;color:var(--dim)}
+.h-title{margin-top:56px;font:200 clamp(40px,12vw,60px)/1.12 var(--display);letter-spacing:.02em}
+.h-sub{margin:10px 0 0;color:var(--dim);font-size:15px}
+.h-zone{margin:8px -22px 0;height:190px;display:grid;place-items:center;cursor:pointer;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.h-pad{position:relative;width:92px;height:92px;border-radius:50%;border:1px solid var(--hair);background:radial-gradient(circle,color-mix(in srgb,var(--light) 16%,transparent),transparent 70%);transition:opacity .2s}
+.h-pad::before,.h-pad::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--light) 55%,transparent);animation:hripple 3s ease-out infinite}
+.h-pad::after{animation-delay:1.5s}
+@keyframes hripple{from{transform:scale(1);opacity:.7}to{transform:scale(1.9);opacity:0}}
+.h-pad i{position:absolute;inset:34px;border-radius:50%;background:var(--light);box-shadow:0 0 24px var(--light);opacity:.9}
+.h-zone:focus-visible .h-pad{outline:2px solid var(--light);outline-offset:6px}
+.hold[data-s=scan] .h-pad{opacity:.25}
+/* 跟随手指的扫描环与全屏身份层，放在 body 下，用视口坐标定位 */
+.h-ring{position:fixed;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;z-index:96;pointer-events:none;opacity:0}
+.h-ring circle{fill:none;stroke:var(--light);stroke-width:2;stroke-linecap:round;stroke-dasharray:345;stroke-dashoffset:345;filter:drop-shadow(0 0 6px var(--light))}
+body[data-hold=scan] .h-ring{opacity:1}
+body[data-hold=scan] .h-ring circle{stroke-dashoffset:0;transition:stroke-dashoffset .55s linear}
+.h-reveal{--rc:#cfd8ff;--tx:0;--ty:0;position:fixed;inset:0;z-index:95;pointer-events:none;clip-path:circle(0px at 50% 80%);transition:clip-path .14s ease-in;background:radial-gradient(ellipse 120% 70% at 20% 0%,color-mix(in srgb,var(--rc) 34%,var(--void)),var(--void) 70%)}
+body[data-hold=open] .h-reveal{transition:clip-path .6s cubic-bezier(.2,.7,.2,1)}
+.h-card{position:absolute;inset:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:64px 24px 120px;transform:perspective(900px) rotateY(calc(var(--tx)*7deg)) rotateX(calc(var(--ty)*-7deg))}
+.h-seat{position:absolute;left:24px;top:22px;font:400 12px/1 var(--mono);letter-spacing:.08em;color:var(--dim)}
+.h-art{width:112px;height:112px;color:var(--rc);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--rc) 70%,transparent));transform:translate(calc(var(--tx)*10px),calc(var(--ty)*10px))}
+.h-art *{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.h-art .f{fill:currentColor}
+.h-team{font:400 12px/1 var(--mono);letter-spacing:.3em;color:var(--rc);margin-top:14px}
+.h-name{font:900 clamp(76px,24vw,128px)/1.02 var(--display);letter-spacing:.02em;background:linear-gradient(100deg,#fff 0%,var(--rc) 22%,#aee9ff 40%,#fff 50%,#ffc2ea 60%,var(--rc) 78%,#fff 100%) calc(50% + var(--tx)*50%) 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.h-desc{margin:6px 0 0;max-width:22em;font-size:17px}
+.h-mates{align-self:flex-start;margin-top:10px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--rc) 60%,transparent);border-radius:10px;background:color-mix(in srgb,var(--rc) 10%,transparent);font-weight:900}
+.h-foil{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.15;background:linear-gradient(115deg,transparent 22%,var(--rc) 38%,#9ff0ff 46%,#ffb3f0 54%,#fff3a6 62%,transparent 78%) calc(50% + var(--tx)*45%) calc(50% + var(--ty)*45%)/300% 300%}
+.h-release{position:absolute;left:24px;bottom:40px;font:400 12px/1 var(--mono);letter-spacing:.2em;color:var(--dim)}
+
+/* ---------- 主持端：法官光球 ---------- */
+.theater{position:relative;isolation:isolate;margin-top:16px;min-height:520px;border-radius:20px;border:1px solid var(--hair);background:var(--void);overflow:hidden;display:flex;flex-direction:column}
+.theater>*{position:absolute}
+.o-day{inset:0;opacity:0;transition:opacity 3.5s ease;background:radial-gradient(ellipse 110% 300px at 50% 150px,#8a93c4 0,#39426b 55%,transparent 100%),linear-gradient(#1c2340,#0b0e1a)}
+.theater.day .o-day{opacity:1}
+.orb{left:0;top:0;width:100%;height:300px;pointer-events:none}
+.o-meta{left:22px;right:22px;top:20px;z-index:2;display:flex;justify-content:space-between;gap:12px;font:400 12px/1 var(--mono);letter-spacing:.08em;color:var(--dim);transition:color 3s}
+.theater.day .o-meta{color:#dfe4f7}
+.stage{position:relative!important;z-index:3;margin:288px 12px 12px;min-height:200px;padding:20px;border-radius:16px;border:1px solid var(--hair);background:rgba(6,7,11,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.narr{font:200 clamp(26px,6.4vw,38px)/1.25 var(--display);letter-spacing:.02em;animation:rise .9s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.big{margin:10px 0;font:900 64px/1.1 var(--display);letter-spacing:.04em}
+.big.wolf{color:var(--red);text-shadow:0 0 40px color-mix(in srgb,var(--red) 60%,transparent)}
+.big.good{color:var(--good);text-shadow:0 0 40px color-mix(in srgb,var(--good) 60%,transparent)}
+.fx{inset:0 0 auto 0;height:300px;z-index:6;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.rv{padding:30px 50px;text-align:center;background:radial-gradient(closest-side,rgba(6,7,11,.8),transparent);animation:rvIn 3.4s ease both}
+.rvn{font:900 clamp(72px,22vw,120px)/1 var(--display);color:#fff;text-shadow:0 0 40px var(--rvc)}
+.rvs{margin-top:2px;font:900 24px/1.3 var(--display);letter-spacing:.1em;color:var(--rvc)}
+.rv.red{--rvc:#ff5a48}.rv.gold{--rvc:#ffc65a}.rv.green{--rvc:#6fe39b}
+@keyframes rvIn{0%{opacity:0;transform:scale(2.6)}12%{opacity:1;transform:scale(.94)}18%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.06)}}
+.flash{inset:0;z-index:5;pointer-events:none;background:radial-gradient(circle at 50% 150px,#ff3b2a,transparent 75%);animation:flash 1.1s ease-out both}
+@keyframes flash{0%{opacity:.75}100%{opacity:0}}
+@media(prefers-reduced-motion:no-preference){.theater.shake{animation:shake .55s}}
+@keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+.deaths{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+.deaths span{width:88px;height:108px;display:flex;align-items:center;justify-content:center;border-radius:16px;border:1px solid var(--red);background:color-mix(in srgb,var(--red) 12%,transparent);color:#ffd7d2;font:900 44px/1 var(--display);box-shadow:0 0 30px color-mix(in srgb,var(--red) 35%,transparent);animation:drop .8s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-8deg)}}
+.peace{margin:10px 0;text-align:center;font:200 54px/1.2 var(--display);letter-spacing:.1em;text-shadow:0 0 30px var(--light);animation:rise 1.2s ease both}
+.spark{z-index:4;width:5px;height:5px;border-radius:50%;background:var(--light);box-shadow:0 0 10px var(--light);animation:spark 2.8s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+
+/* ---------- 玩家手机：夜间操作 ---------- */
+.act{position:fixed;inset:0;z-index:96;overflow:auto;display:flex;align-items:center;justify-content:center;padding:28px 20px;background:var(--void);animation:secin .35s ease both}
+.act[hidden]{display:none}
+.act-in{width:100%;max-width:420px}
+.act .narr{font:200 30px/1.3 var(--display);margin-bottom:10px}
+.act .big{font:900 72px/1.1 var(--display);margin:6px 0 18px}
+.act .big.wolf{color:var(--red)}.act .big.good{color:var(--good)}
+.act .row{margin-top:22px}
+body.acting{overflow:hidden}
+.netmsg{margin-top:14px}
+.netmsg::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:var(--dim);vertical-align:middle}
+.netmsg.ok::before{background:var(--good);box-shadow:0 0 8px var(--good)}
+button.ghost{background:none;border-color:transparent;color:var(--dim);font-size:13px;padding-left:0}
+
+/* ---------- 投票号码牌 ---------- */
+.plac{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;cursor:pointer;background:radial-gradient(ellipse 80% 55% at 50% 45%,rgba(207,216,255,.16),transparent 70%),var(--void)}
+.plac .pl1{font:200 clamp(26px,8vw,40px)/1.2 var(--display);letter-spacing:.06em;color:var(--dim)}
+.plac .pln{font:900 min(62vw,52vh)/1 var(--display);color:#fff;text-shadow:0 0 60px color-mix(in srgb,var(--light) 70%,transparent)}
+.plac.abs .pln{font-size:min(24vw,22vh)}
+.plac .plh{margin-top:14px;font:400 12px/1 var(--mono);letter-spacing:.2em;color:var(--dim)}
+@media(prefers-reduced-motion:no-preference){.plac .pln{animation:plIn .5s cubic-bezier(.3,1.6,.5,1)}}
+@keyframes plIn{from{transform:scale(.4);opacity:0}}
+
+/* ---------- 暗号页 ---------- */
+.gate{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(ellipse 80% 50% at 50% 30%,rgba(207,216,255,.14),transparent 70%),var(--void)}
+.gate .gm{width:min(200px,50vw);margin-bottom:18px}
+.gate h2{font-size:34px}
+.gate p{margin:0;font:400 12px/1.4 var(--mono);letter-spacing:.2em;color:var(--dim)}
+.gate input{width:min(280px,80vw);text-align:center;font:500 22px/1.2 var(--mono);letter-spacing:.3em}
+.gate button{width:min(280px,80vw);background:var(--ink);color:var(--void);border-color:transparent}
+.gate .err{min-height:1.4em;color:var(--red);font-size:14px}
+.gate.shake input{animation:gshake .4s}
+@keyframes gshake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.gate.out{opacity:0;transition:opacity .5s}
+
+/* ---------- 圣诞主题：顶部彩灯和雪花，可在左上角开关 ---------- */
+.themeBtn{position:absolute;left:20px;top:34px;z-index:3;min-height:30px;padding:2px 12px;font-size:12px;font-weight:400;color:var(--dim);background:transparent}
+.lights{display:none;position:absolute;left:0;right:0;top:0;height:34px;pointer-events:none;z-index:2}
+html.xmas .lights{display:block}
+.lights svg{position:absolute;inset:0;width:100%;height:34px}
+.lights i{position:absolute;top:14px;width:8px;height:12px;border-radius:50% 50% 45% 45%;transform:translateX(-50%);animation:xblink 1.6s ease-in-out infinite}
+.lights i:nth-child(4n+1){background:#ff5a48;box-shadow:0 0 10px #ff5a48}
+.lights i:nth-child(4n+2){background:#6fe39b;box-shadow:0 0 10px #6fe39b;animation-delay:.4s}
+.lights i:nth-child(4n+3){background:#ffc65a;box-shadow:0 0 10px #ffc65a;animation-delay:.8s}
+.lights i:nth-child(4n){background:#73bcff;box-shadow:0 0 10px #73bcff;animation-delay:1.2s}
+@keyframes xblink{50%{opacity:.35;box-shadow:none}}
+.snow{display:none;position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+html.xmas .snow{display:block}
+.snow b{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--dx),105vh)}}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  .hold::before,.h-eye,.gate .gm,.h-pad::before,.h-pad::after,.snow b,.lights i{animation:none}
+  .h-card,.h-art{transform:none}
+  .snow{display:none!important}
+}
+</style>
+</head>
+<body>
+<script>try{if(localStorage.getItem('lrs-theme')!=='plain')document.documentElement.classList.add('xmas')}catch(e){document.documentElement.classList.add('xmas')}</script>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<form class="gate" id="gate" hidden autocomplete="off">
+<div class="gm"></div>
+<h2 class="serif">天黑请闭眼</h2>
+<p>输入暗号进入房间</p>
+<input id="gatePw" type="password" placeholder="暗号" aria-label="暗号" autocomplete="off">
+<button type="submit">进入</button>
+<div class="err" id="gateErr"></div>
+</form>
+<header>
+<div class="lights" id="lights" aria-hidden="true"><svg viewBox="0 0 800 34" preserveAspectRatio="none"><path d="M0 8 Q50 26 100 10 T200 10 T300 10 T400 10 T500 10 T600 10 T700 10 T800 10" fill="none" stroke="#1a3a28" stroke-width="2"/></svg></div>
+<button class="themeBtn" id="themeBtn" type="button"></button>
+<div class="t"><div class="kicker">狼人杀 · 自动法官</div><h1>天黑请闭眼</h1><p>每人一部手机看身份，桌子中间放一部当法官</p></div>
+</header>
+<main>
+<nav role="tablist">
+<button role="tab" id="tab-me" aria-selected="true" data-v="me">我的身份</button>
+<button role="tab" id="tab-host" aria-selected="false" data-v="host">主持人</button>
+</nav>
+
+<section id="v-me">
+<label for="code">房间码</label>
+<input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 K7QM">
+<p class="hint" id="codeMsg">问主持人要房间码。大家必须输入同一个码。</p>
+<div id="seatBox" hidden>
+<label>我的座位号</label>
+<p class="hint">座位号先当面商量好，每人一个，不能重复。</p>
+<div class="grid" id="seatGrid"></div>
+<div class="seatok" id="seatOk" hidden></div>
+</div>
+<div id="cardBox" hidden>
+<div class="hold" id="card" data-s="idle"><div class="h-meta"><span id="hMeta"></span></div><div class="h-eye" aria-hidden="true"></div><div class="h-eyecap" aria-hidden="true">身份保密</div><div class="h-title">按住下方<br>查看身份</div><p class="h-sub">先挡住屏幕。按住半秒显示，松手立刻消失。</p><div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住查看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><i></i></div></div></div>
+<p class="hint" id="lockNote" style="margin:12px 0 0"></p>
+<div class="row"><button id="changeSeat">换座位号</button><button id="tiltBtn" type="button" hidden>开启倾斜感应</button><span class="hint">身份只在按住时显示，松手就会消失。</span></div>
+<p class="hint netmsg" id="netMsg" hidden></p>
+<div class="votebox">
+<h2>投票举牌</h2>
+<p class="hint">白天投票时，先在这里点你要投的号码，手机会变成大号码牌。主持人数到三，大家一起把手机举起来。</p>
+<div class="grid" id="voteGrid"></div>
+<div class="row"><button id="voteAbs">弃票</button></div>
+</div>
+</div>
+<details>
+<summary>角色说明</summary>
+<p id="setupLine" hidden></p>
+<div id="roleHelp"></div>
+</details>
+</section>
+
+
+<section id="v-host" hidden>
+<div id="hostSetup">
+<div class="steps" aria-hidden="true"><span id="stepNum">1 / 3</span><i></i><i></i><i></i></div>
+<div class="hstep" data-step="1">
+<h2>选角色</h2>
+<p class="hint">选好这局有哪些角色、各几个。</p>
+<div id="counters"></div>
+<div class="setup" id="totalLine"></div>
+<details>
+<summary>已经有房间码了？在这里输入</summary>
+<input id="hostCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 K7QM" style="margin-top:10px">
+<p class="hint" id="hostMsg"></p>
+</details>
+<div class="stepnav"><button class="primary" id="toStep2" data-go="2">下一步：房间码</button></div>
+</div>
+<div class="hstep" data-step="2" hidden>
+<h2>把房间码告诉大家</h2>
+<p class="hint">大家在自己手机上输入这个码和自己的座位号。回上一步改了角色，房间码也会变，要重新告诉大家。</p>
+<div class="code" id="newCode" aria-live="polite"></div>
+<div class="row">
+<button id="regen">换一个码</button>
+<button id="copyCode">复制</button>
+<span class="hint" id="copyMsg"></span>
+</div>
+<div id="remoteBox" hidden>
+<p class="hint netmsg" id="netSeen" aria-live="polite"></p>
+</div>
+<div class="stepnav"><button data-go="1">上一步</button><button class="primary" data-go="3">下一步：开始</button></div>
+</div>
+<div class="hstep" data-step="3" hidden>
+<h2>开始</h2>
+<p class="hint" style="color:var(--moon)">主持手机开局后就不能再看身份，看过这个房间身份的手机也不能当主持手机。所以请用一部不看身份的手机当主持手机。</p>
+<p class="hint">把这部手机放在桌子中间，开大音量（iPhone 请把侧面静音开关拨到响铃，不然没有音效）。开局后屏幕会保持常亮；个别旧手机不支持，需要自己关掉自动锁屏。它会念夜晚流程，夜里轮到的角色睁眼在这部手机上点选，天亮后宣布死亡，白天帮大家计票。</p>
+<div class="toggle"><input type="checkbox" id="voice" checked><label for="voice" style="margin:0">语音播报</label></div>
+<details class="vpick" id="vpick"><summary>声音设置</summary><label for="voiceSel">播报的声音</label><div class="row" style="margin-top:6px"><select id="voiceSel"></select><button id="voiceTry" type="button">试听</button></div>
+<label for="voiceRate" style="margin-top:10px">语速</label><input type="range" id="voiceRate" min="0.6" max="1.2" step="0.05" value="0.95">
+<p class="hint" id="voiceHint">声音来自这部手机自带的朗读功能。觉得不像真人，可以在列表里换一个试试，带「增强」「高级」「Enhanced」「Premium」的通常最自然。</p></details>
+<div class="toggle"><input type="checkbox" id="sfx" checked><label for="sfx" style="margin:0">环境音效（风声、狼嚎、心跳、钟声）</label></div>
+<div class="toggle" id="remoteRow" hidden><input type="checkbox" id="remote" checked><label for="remote" style="margin:0">夜里在各自手机上操作（不勾就都在这部手机上点）</label></div>
+<div class="toggle"><input type="checkbox" id="ruleAll"><label for="ruleAll" style="margin:0">屠城模式（不勾就是屠边：神职或村民全死狼人就赢）</label></div>
+<div class="stepnav"><button data-go="2">上一步</button><button class="primary" id="startGame">开始第一晚</button></div>
+<p class="hint" id="startMsg" style="color:var(--red)"></p>
+</div>
+</div>
+<div id="hostGame" hidden>
+<div class="theater night" id="theater">
+<div class="o-day" aria-hidden="true"></div>
+<canvas class="orb" id="orb" aria-hidden="true"></canvas>
+<div class="o-meta" aria-hidden="true"><span>法官</span><span id="orbLabel">夜晚</span></div>
+<div class="fx" id="fx"></div>
+<div class="stage" id="stage"></div>
+</div>
+<div id="aliveBox"><div class="hint" style="margin-top:14px">场上情况</div><div class="alive" id="alive"></div></div>
+<ol class="log" id="log"></ol>
+<div class="row"><button id="endGame">结束这局</button><button id="testVoice">试一下声音</button></div>
+</div>
+</section>
+</main>
+<svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
+<div class="h-reveal" id="cardFront" aria-live="polite"></div>
+<div class="act" id="act" hidden aria-live="polite"></div>
+<div class="plac" id="plac" hidden role="button" tabindex="0" aria-label="点一下收起号码牌"></div>
+
+<script>
+// 狼人杀核心逻辑：房间码解析、确定性发牌、夜晚结算、胜负判定
+const ROLES = [
+  { k: 'wolf', n: '狼人', team: 'wolf', max: 9 },
+  { k: 'seer', n: '预言家', team: 'god', max: 1 },
+  { k: 'witch', n: '女巫', team: 'god', max: 1 },
+  { k: 'hunter', n: '猎人', team: 'god', max: 1 },
+  { k: 'guard', n: '守卫', team: 'god', max: 1 },
+  { k: 'idiot', n: '白痴', team: 'god', max: 1 },
+  { k: 'villager', n: '村民', team: 'villager', max: 9 }
+];
+const DEFAULT_COUNTS = [3, 1, 1, 1, 0, 0, 3];
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const MIN_PLAYERS = 4, MAX_PLAYERS = 18;
+
+function sum(a) { return a.reduce((x, y) => x + y, 0); }
+
+function validCounts(c) {
+  if (!Array.isArray(c) || c.length !== ROLES.length) return false;
+  for (let i = 0; i < c.length; i++) if (!(c[i] >= 0 && c[i] <= ROLES[i].max && Number.isInteger(c[i]))) return false;
+  const t = sum(c);
+  return c[0] >= 1 && t - c[0] >= 1 && t >= MIN_PLAYERS && t <= MAX_PLAYERS;
+}
+
+function isDefault(c) { return c.join('') === DEFAULT_COUNTS.join(''); }
+
+function makeCode(counts, rand) {
+  rand = rand || Math.random;
+  let s = '';
+  for (let i = 0; i < 4; i++) s += ALPHA[Math.floor(rand() * ALPHA.length)];
+  return isDefault(counts) ? s : s + '-' + counts.join('');
+}
+
+// 返回 {seed, counts, n, code} 或 null
+function parseCode(raw) {
+  const s = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const m = s.match(/^([A-Z0-9]{4})([0-9]{7})?$/);
+  if (!m) return null;
+  const counts = m[2] ? m[2].split('').map(Number) : DEFAULT_COUNTS.slice();
+  if (!validCounts(counts)) return null;
+  return { seed: m[1], counts, n: sum(counts), code: m[2] ? m[1] + '-' + m[2] : m[1] };
+}
+
+function cyrb128(str) {
+  let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+  for (let i = 0; i < str.length; i++) {
+    const k = str.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  h1 ^= (h2 ^ h3 ^ h4); h2 ^= h1; h3 ^= h1; h4 ^= h1;
+  return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0];
+}
+
+function sfc32(a, b, c, d) {
+  return function () {
+    a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+    let t = (a + b) | 0;
+    a = b ^ (b >>> 9);
+    b = (c + (c << 3)) | 0;
+    c = (c << 21) | (c >>> 11);
+    d = (d + 1) | 0;
+    t = (t + d) | 0;
+    c = (c + t) | 0;
+    return (t >>> 0) / 4294967296;
+  };
+}
+
+// 根据房间码发牌：返回长度为 n 的角色 key 数组，下标 0 = 1 号座位
+function deal(parsed) {
+  const deck = [];
+  parsed.counts.forEach((c, i) => { for (let j = 0; j < c; j++) deck.push(ROLES[i].k); });
+  const rand = sfc32(...cyrb128('lrs|' + parsed.seed + '|' + parsed.counts.join('')));
+  for (let i = 0; i < 12; i++) rand();
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+  }
+  return deck;
+}
+
+function roleInfo(k) { return ROLES.find(r => r.k === k); }
+
+// 夜晚结算。wolf/guard/poison 为座位号（0 表示无），save 为布尔。
+// 规则：守卫或解药任一挡下狼刀则存活；同守同救则死亡；毒药不能被守卫挡。
+function resolveNight(a) {
+  const dead = new Map();
+  if (a.wolf) {
+    const guarded = a.guard === a.wolf, saved = !!a.save;
+    if (guarded === saved) dead.set(a.wolf, 'wolf');
+  }
+  if (a.poison) dead.set(a.poison, 'poison');
+  return [...dead.entries()].sort((x, y) => x[0] - y[0]).map(([seat, cause]) => ({ seat, cause }));
+}
+
+// 胜负：rule 'side' = 屠边（神或民全死狼胜），'all' = 屠城（好人全死狼胜）
+function checkWin(roles, alive, rule) {
+  let w = 0, g = 0, v = 0, gT = 0, vT = 0;
+  roles.forEach((k, i) => {
+    const t = roleInfo(k).team;
+    if (t === 'god') gT++;
+    if (t === 'villager') vT++;
+    if (!alive[i]) return;
+    if (t === 'wolf') w++; else if (t === 'god') g++; else v++;
+  });
+  if (w === 0) return 'good';
+  if (rule === 'all') return (g + v === 0) ? 'wolf' : null;
+  if ((gT > 0 && g === 0) || (vT > 0 && v === 0)) return 'wolf';
+  return null;
+}
+
+if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCode, parseCode, deal, resolveNight, checkWin, roleInfo, sum };
+
+</script>
+<script>
+{
+  /* ---------- 按键提示音 ---------- */
+  let uc = null;
+  const blip = (f = 1400, d = .05, v = .035, type = 'sine', f2) => {
+    try {
+      if (!uc) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; uc = new C(); }
+      if (uc.state === 'suspended') uc.resume();
+      const o = uc.createOscillator(), g = uc.createGain(), t = uc.currentTime;
+      o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g); g.connect(uc.destination); o.start(t); o.stop(t + d + .02);
+    } catch {}
+  };
+  window.uiBlip = blip;
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button,.flip,.grid button'); if (b && !b.disabled) blip(b.classList.contains('primary') ? 880 : 1500, .06, .03, 'triangle', b.classList.contains('primary') ? 1760 : 1100); }, true);
+}
+</script>
+<script>
+{
+  const PW_HASH = 'a4cb54effb677eb37b396411a1911f';
+  const h = s => cyrb128(String(s).trim().toLowerCase()).map(x => (x >>> 0).toString(16)).join('');
+  const g = document.getElementById('gate');
+  let ok = false;
+  try { ok = localStorage.getItem('lrs-pass') === PW_HASH; } catch {}
+  if (!ok) {
+    g.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    const inp = document.getElementById('gatePw');
+    setTimeout(() => inp.focus(), 50);
+    g.onsubmit = e => {
+      e.preventDefault();
+      if (h(inp.value) === PW_HASH) {
+        try { localStorage.setItem('lrs-pass', PW_HASH); } catch {}
+        inp.blur();
+        g.classList.add('out');
+        document.documentElement.style.overflow = '';
+        setTimeout(() => { g.hidden = true; }, 500);
+      } else {
+        document.getElementById('gateErr').textContent = '暗号不对，再试一次';
+        g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+        inp.select();
+      }
+    };
+  }
+}
+</script>
+<script>
+{
+  const root = document.documentElement, btn = document.getElementById('themeBtn');
+  const lights = document.getElementById('lights');
+  for (let i = 0; i < 16; i++) { const e = document.createElement('i'); e.style.left = (3 + i * 6.25) + '%'; lights.appendChild(e); }
+  const snow = document.getElementById('snow');
+  for (let i = 0; i < 45; i++) {
+    const f = document.createElement('b'), z = 2 + Math.random() * 5;
+    f.style.cssText = `left:${Math.random() * 100}%;width:${z}px;height:${z}px;animation-duration:${7 + Math.random() * 9}s;animation-delay:${-Math.random() * 16}s;--dx:${Math.random() * 80 - 40}px;opacity:${0.35 + Math.random() * 0.55}`;
+    snow.appendChild(f);
+  }
+  const label = () => { btn.textContent = root.classList.contains('xmas') ? '节日装饰 · 开' : '节日装饰 · 关'; };
+  btn.onclick = () => { root.classList.toggle('xmas'); try { localStorage.setItem('lrs-theme', root.classList.contains('xmas') ? 'xmas' : 'plain'); } catch {} label(); };
+  label();
+}
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DESC = {
+  wolf: '每晚和同伴一起睁眼，在主持手机上选一个人袭击。白天可以自爆，直接进入黑夜。',
+  seer: '每晚查验一个人，主持手机会告诉你他是好人还是狼人。',
+  witch: '一瓶解药、一瓶毒药，各能用一次。同一晚不能两瓶都用，只有第一晚可以救自己。',
+  hunter: '被狼人袭击或被投票出局时可以开枪带走一个人。被毒死不能开枪。',
+  guard: '每晚守护一个人不被狼人袭击，可以守自己，不能连续两晚守同一个人。同守同救的人会死。',
+  idiot: '被投票出局时翻牌免死，但之后不能再投票。',
+  villager: '没有夜间技能。白天发言、推理、投票，找出狼人。'
+};
+// 调试用：地址后加 #dev=名字，这个标签页就用独立的存储，并用浏览器内通道代替联网，方便一台电脑开多个标签页测试
+const DEV = (location.hash.match(/dev=(\w+)/) || [])[1] || '';
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(DEV + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(DEV + k, JSON.stringify(v)); } catch {} }
+};
+const countsText = c => {
+  const parts = [];
+  c.forEach((x, i) => { if (!x) return; const n = ROLES[i].n; parts.push(ROLES[i].max === 1 ? n : x + n); });
+  return parts.join('、') + ' · 共 ' + sum(c) + ' 人';
+};
+let S = Object.assign({ view: 'me', code: '', seat: 0, roomCounts: DEFAULT_COUNTS.slice(), roomCode: '' }, store.get('lrs-ui') || {});
+const saveUI = () => store.set('lrs-ui', { code: S.code, seat: S.seat, roomCounts: S.roomCounts, roomCode: S.roomCode });
+
+/* ---------- 手机之间的消息通道 ----------
+   主持手机是唯一的裁判：它向指定座位的手机发“请操作”，玩家手机把结果发回来。
+   同一个房间的手机进同一个频道，频道里的消息除了自己都能收到。
+   联网用 Supabase Realtime 的广播频道：只转发消息，不存任何数据。这里的 key 是可公开的 publishable key。 */
+const NET_CFG = { url: 'https://zkhqnyeayfsjyfktqzpp.supabase.co', key: 'sb_publishable_z3YEFziLWLfQgOzHFpuUoA_ww6RakkH' };
+const NET_LOCAL = !!DEV && !/\bnet\b/.test(location.hash); // 调试时默认走浏览器内通道，#dev=名字&net 才真的联网
+const Net = {
+  ch: null, ws: null, topic: '', on: null, joined: false, ref: 0, beat: 0, retry: 0,
+  get ready() { return NET_LOCAL ? !!window.BroadcastChannel : !!(NET_CFG.url && NET_CFG.key && window.WebSocket); },
+  join(topic, on) {
+    this.on = on;
+    if (this.topic === topic && (this.ch || this.ws)) return;
+    this.leave(); this.topic = topic;
+    if (!topic || !this.ready) return;
+    if (NET_LOCAL) { this.ch = new BroadcastChannel('lrs-' + topic); this.ch.onmessage = e => this.on && this.on(e.data); }
+    else this.open();
+  },
+  open() { // Supabase Realtime 的广播频道，直接用 WebSocket 说它的协议
+    clearTimeout(this.retry); clearInterval(this.beat);
+    const topic = this.topic; if (!topic) return;
+    const name = 'realtime:lrs-' + topic;
+    let ws; try { ws = new WebSocket(NET_CFG.url.replace(/^http/, 'ws').replace(/\/$/, '') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(NET_CFG.key) + '&vsn=1.0.0'); } catch { return; }
+    this.ws = ws; this.joined = false;
+    const put = (t, event, payload) => { try { ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++this.ref) })); } catch {} };
+    ws.onopen = () => {
+      put(name, 'phx_join', { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [] } });
+      this.beat = setInterval(() => put('phoenix', 'heartbeat', {}), 25000);
+    };
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.topic !== name) return;
+      if (m.event === 'phx_reply' && m.payload && m.payload.status === 'ok') this.joined = true;
+      else if (m.event === 'broadcast' && m.payload && m.payload.event === 'm') this.on && this.on(m.payload.payload);
+      else if (m.event === 'phx_error' || m.event === 'phx_close') { try { ws.close(); } catch {} }
+    };
+    ws.onclose = () => { // 断了就隔两秒重连，只要还在这个房间
+      if (this.ws !== ws) return;
+      clearInterval(this.beat); this.ws = null; this.joined = false;
+      if (this.topic === topic) this.retry = setTimeout(() => this.open(), 2000);
+    };
+    ws.onerror = () => { try { ws.close(); } catch {} };
+  },
+  leave() {
+    clearTimeout(this.retry); clearInterval(this.beat);
+    try { this.ch && this.ch.close(); } catch {}
+    const ws = this.ws; this.ws = null; this.joined = false; try { ws && ws.close(); } catch {}
+    this.ch = null; this.topic = '';
+  },
+  send(m) {
+    try {
+      if (this.ch) this.ch.postMessage(m);
+      else if (this.ws && this.joined && this.ws.readyState === 1) this.ws.send(JSON.stringify({ topic: 'realtime:lrs-' + this.topic, event: 'broadcast', payload: { type: 'broadcast', event: 'm', payload: m }, ref: String(++this.ref) }));
+    } catch {}
+  }
+};
+// 切回页面时如果连接已经断了，马上重连，不等定时器
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Net.topic && !NET_LOCAL && !Net.ws) Net.open(); });
+const netTopic = p => p.seed + p.counts.join('');
+
+/* ---------- 玩家手机：夜里轮到自己时在这里操作 ---------- */
+const PL = { seen: 0, ask: null, sel: -1, mates: {}, done: {}, timer: 0 };
+function plSync() { // 根据房间码和座位决定连不连
+  const p = parseCode(S.code);
+  let hosting = false; try { hosting = G.phase !== 'setup'; } catch {}
+  if (hosting || !Net.ready) { plMsg(); return; }
+  if (!p || !S.seat) { if (Net.topic && !hostWatching()) Net.leave(); PL.ask = null; plDraw(); plMsg(); return; }
+  Net.join(netTopic(p), plOn);
+  clearInterval(PL.timer);
+  const hi = () => { if (S.seat && Net.on === plOn) Net.send({ t: 'hi', seat: S.seat }); plMsg(); wakeSync(); };
+  PL.timer = setInterval(hi, 4000); hi();
+}
+const plLive = () => Date.now() - PL.seen < 12000;
+function plMsg() {
+  const el = $('netMsg'); if (!el) return;
+  el.hidden = !Net.ready || !S.seat;
+  el.textContent = plLive() ? '已连上主持手机。夜里轮到你时，这里会出现操作界面，请保持这个页面开着。' : '还没连上主持手机。主持手机开局后会自动连上。';
+  el.classList.toggle('ok', plLive());
+}
+function plOn(m) {
+  if (!m || !S.seat) return;
+  if (m.t === 'state') { PL.seen = m.on ? Date.now() : 0; if (!m.on) { PL.ask = null; plDraw(); } plMsg(); wakeSync(); return; }
+  if (m.t === 'ask') {
+    PL.seen = Date.now();
+    if (!m.to.includes(S.seat) || PL.done[m.id]) return;
+    if (!PL.ask || PL.ask.id !== m.id) { PL.ask = m; PL.sel = -1; PL.mates = {}; hideCard(); closePlac(); plDraw(); }
+    return;
+  }
+  if (m.t === 'end' && PL.ask && PL.ask.id === m.id) { PL.done[m.id] = 1; PL.ask = null; plDraw(); return; }
+  if (m.t === 'sel' && PL.ask && PL.ask.id === m.id && m.seat !== S.seat) { PL.mates[m.seat] = m.v; plMates(); }
+}
+function plMates() {
+  const el = $('actMates'); if (!el) return;
+  const t = Object.keys(PL.mates).map(k => `${k} 号选了 ${PL.mates[k] > 0 ? PL.mates[k] + ' 号' : PL.ask.none || '不选'}`).join('，');
+  el.textContent = t;
+}
+function plDraw() {
+  const box = $('act'), a = PL.ask;
+  box.hidden = !a; document.body.classList.toggle('acting', !!a);
+  if (!a) { box.innerHTML = ''; return; }
+  if (a.kind === 'pick') {
+    box.innerHTML = `<div class="act-in"><div class="narr">${a.title}</div>${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p><div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
+    plMates();
+  } else {
+    box.innerHTML = `<div class="act-in">${a.html}<div class="row">${a.options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+  }
+}
+function plAnswer(v) {
+  const a = PL.ask; if (!a) return;
+  Net.send({ t: 'act', id: a.id, seat: S.seat, v });
+  PL.done[a.id] = 1; PL.ask = null; plDraw();
+}
+$('act').onclick = e => {
+  const a = PL.ask, b = e.target.closest('button'); if (!a || !b || b.disabled) return;
+  if (b.dataset.v != null) return plAnswer(b.dataset.v);
+  if (b.id === 'actOk') return plAnswer(PL.sel);
+  if (b.dataset.s != null) {
+    PL.sel = +b.dataset.s;
+    for (const x of $('act').querySelectorAll('button[data-s]')) x.classList.toggle('sel', +x.dataset.s === PL.sel);
+    $('actOk').disabled = false; $('actOk').textContent = PL.sel > 0 ? a.confirmWord + ' ' + PL.sel + ' 号' : a.confirmWord;
+    Net.send({ t: 'sel', id: a.id, seat: S.seat, v: PL.sel });
+  }
+};
+
+/* ---------- 页签 ---------- */
+function tabBlock() {
+  let inGame = false; try { inGame = G.phase !== 'setup'; } catch {}
+  if (inGame) return { me: true, host: false };
+  const p = parseCode(S.code);
+  return { me: false, host: !!(p && lockedSeat(p)) };
+}
+function syncTabs() {
+  const b = tabBlock();
+  $('tab-me').hidden = b.me; $('tab-host').hidden = b.host; $('tab-me').parentElement.hidden = b.me || b.host;
+  if (b[S.view || 'me']) show(b.me ? 'host' : 'me');
+}
+function show(v) {
+  if (v !== 'host') v = 'me';
+  const bl = tabBlock(); if (bl[v]) v = v === 'me' ? 'host' : 'me';
+  $('tab-me').hidden = bl.me; $('tab-host').hidden = bl.host; $('tab-me').parentElement.hidden = bl.me || bl.host;
+  S.view = v;
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.v === v);
+  for (const k of ['me', 'host']) $('v-' + k).hidden = k !== v;
+  hideCard();
+  try { if (v === 'host') hostSync(); else plSync(); } catch {}
+}
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => show(b.dataset.v);
+
+/* ---------- 我的身份 ---------- */
+let revealed = false, hideTimer = 0;
+/* ---------- 座位锁：一台手机在一个房间只能看一个座位 ---------- */
+const lockKey = p => p.seed + p.counts.join('');
+const memLocks = {};
+function readLocks() {
+  let m = Object.assign({}, memLocks, store.get('lrs-seats') || {});
+  if (!DEV) try { const c = document.cookie.split('; ').find(x => x.startsWith('lrs_seats=')); if (c) m = Object.assign(JSON.parse(decodeURIComponent(c.slice(10))), m); } catch {}
+  return m;
+}
+function writeLock(p, seat) {
+  memLocks[lockKey(p)] = seat;
+  const m = readLocks(); m[lockKey(p)] = seat;
+  const keys = Object.keys(m); while (keys.length > 30) delete m[keys.shift()];
+  store.set('lrs-seats', m);
+  if (!DEV) try { document.cookie = 'lrs_seats=' + encodeURIComponent(JSON.stringify(m)) + '; max-age=' + 60 * 60 * 24 * 60 + '; path=/; SameSite=Lax'; } catch {}
+}
+const lockedSeat = p => +(readLocks()[lockKey(p)] || 0);
+let pendingSeat = 0;
+const hostedKey = 'lrs-hosted';
+const isHosted = p => !!(store.get(hostedKey) || {})[lockKey(p)];
+function markHosted(p) { const m = store.get(hostedKey) || {}; m[lockKey(p)] = 1; const k = Object.keys(m); while (k.length > 30) delete m[k.shift()]; store.set(hostedKey, m); memHosted[lockKey(p)] = 1; }
+const memHosted = {};
+const hostedHere = p => isHosted(p) || !!memHosted[lockKey(p)];
+
+function renderMe() {
+  const p = parseCode(S.code);
+  $('code').value = S.code;
+  $('seatBox').hidden = !p; $('setupLine').hidden = !p;
+  if (!p) {
+    $('codeMsg').textContent = S.code.trim() ? '这个房间码不对，再核对一下。' : '问主持人要房间码。大家必须输入同一个码。';
+    $('cardBox').hidden = true; syncTabs(); plSync(); return;
+  }
+  if (hostedHere(p)) {
+    $('codeMsg').textContent = '这台手机是房间 ' + p.code + ' 的主持手机，不能在这里看身份。请用自己的手机看。';
+    $('seatBox').hidden = true; $('cardBox').hidden = true; S.seat = 0; syncTabs(); return;
+  }
+  $('codeMsg').textContent = '房间码 ' + p.code;
+  $('setupLine').textContent = '本局配置：' + countsText(p.counts) + '。和大家核对一下是否一样。';
+  const L = lockedSeat(p);
+  if (L && L <= p.n) S.seat = L; else if (S.seat && !L) S.seat = 0;
+  if (S.seat > p.n) S.seat = 0;
+  if (S.seat) pendingSeat = 0;
+  $('seatOk').hidden = !pendingSeat;
+  if (pendingSeat) $('seatOk').innerHTML = `<b>你是 ${pendingSeat} 号吗？</b><p class="hint" style="margin:6px 0 0">确定后，这台手机在这个房间只能看 ${pendingSeat} 号的身份，不能再换。</p><div class="row"><button id="seatYes" class="primary">确定，我是 ${pendingSeat} 号</button><button id="seatNo">重选</button></div>`;
+  $('changeSeat').hidden = !!L;
+  $('lockNote').textContent = L ? `这台手机在房间 ${p.code} 已锁定为 ${L} 号。换房间码才能重新选座位。` : '';
+  $('seatGrid').innerHTML = Array.from({ length: p.n }, (_, i) => `<button data-s="${i + 1}" class="${S.seat === i + 1 || pendingSeat === i + 1 ? 'sel' : ''}">${i + 1}</button>`).join('');
+  $('seatGrid').parentElement.querySelector('label').hidden = !!S.seat;
+  $('seatGrid').hidden = !!S.seat;
+  $('seatGrid').previousElementSibling.hidden = !!S.seat;
+  $('cardBox').hidden = !S.seat;
+  $('voteGrid').innerHTML = Array.from({ length: p.n }, (_, i) => i + 1).filter(s => s !== S.seat).map(s => `<button data-s="${s}">${s}</button>`).join('');
+  drawCard();
+  syncTabs();
+  plSync();
+}
+const COLORS = { wolf: '#ff5a48', seer: '#b49bff', witch: '#6fe39b', hunter: '#ffab52', guard: '#73bcff', idiot: '#f6d860', villager: '#e3cf9f' };
+const ART = {
+  wolf: '<path d="M18 30 L34 10 L46 34 H74 L86 10 L102 30 L97 64 Q60 116 23 64 Z"/><path d="M40 58 l14 5 M80 58 l-14 5"/><path class="f" d="M53 84 h14 l-7 8z"/><path d="M46 98 l6 -4 l8 6 l8 -6 l6 4"/>',
+  seer: '<path d="M8 60 Q60 8 112 60 Q60 112 8 60Z"/><circle cx="60" cy="60" r="20"/><circle class="f" cx="60" cy="60" r="8"/><path d="M60 8v-4 M24 22l-4-4 M96 22l4-4"/>',
+  witch: '<path d="M46 12h28 M52 12v26 L28 84 Q22 106 44 108 H76 Q98 106 92 84 L68 38V12"/><path d="M33 76 Q60 66 87 76"/><circle cx="50" cy="92" r="4"/><circle cx="68" cy="86" r="3"/><circle cx="62" cy="98" r="2.5"/>',
+  hunter: '<circle cx="60" cy="60" r="36"/><circle class="f" cx="60" cy="60" r="7"/><path d="M60 6v28 M60 86v28 M6 60h28 M86 60h28"/>',
+  guard: '<path d="M60 10 L100 24 V58 Q100 94 60 110 Q20 94 20 58 V24Z"/><path d="M60 30v60 M40 54h40"/>',
+  idiot: '<path d="M22 88 Q30 44 60 34 Q90 44 98 88Z"/><path d="M60 34 Q40 18 20 34 M60 34 Q80 18 100 34 M60 34 V12"/><circle class="f" cx="20" cy="36" r="6"/><circle class="f" cx="100" cy="36" r="6"/><circle class="f" cx="60" cy="10" r="6"/><path d="M18 88h84v14H18z"/>',
+  villager: '<path d="M14 58 L60 18 L106 58 M26 48 V106 H94 V48"/><path d="M52 106V78h16v28"/><path d="M34 64h12v10H34z M74 64h12v10H74z"/>'
+};
+const HOLD_MS = 550;
+const TEAM = { wolf: '狼人阵营', god: '神职', villager: '平民' };
+let holdT = 0, holdPtr = null, hx = 0, hy = 0;
+function setHold(st) {
+  $('card').dataset.s = st; document.body.dataset.hold = st;
+}
+function clipCard(r) { $('cardFront').style.clipPath = `circle(${r} at ${hx}px ${hy}px)`; }
+function drawCard() {
+  const p = parseCode(S.code); if (!p || !S.seat) return;
+  $('hMeta').textContent = `房间 ${p.code} · ${S.seat} 号座位`;
+  const f = $('cardFront');
+  clearTimeout(drawCard.t);
+  if (!revealed) {
+    setHold('idle'); clipCard('0px');
+    // 收起后把身份内容从页面里清掉
+    drawCard.t = setTimeout(() => { if (!revealed) f.innerHTML = ''; }, 180);
+    return;
+  }
+  const roles = deal(p), k = roles[S.seat - 1], info = roleInfo(k);
+  let mates = '';
+  if (k === 'wolf') {
+    const m = roles.map((r, i) => r === 'wolf' && i + 1 !== S.seat ? i + 1 : 0).filter(Boolean);
+    mates = `<div class="h-mates">${m.length ? '狼队友：' + m.map(x => x + ' 号').join('、') : '你是唯一的狼'}</div>`;
+  }
+  f.style.setProperty('--rc', COLORS[k]);
+  f.innerHTML = `<div class="h-card"><div class="h-seat">${S.seat} 号座位</div><svg class="h-art" viewBox="0 0 120 120" aria-hidden="true">${ART[k]}</svg><div class="h-team">${TEAM[info.team]}</div><div class="h-name">${info.n}</div><p class="h-desc">${DESC[k]}</p>${mates}</div><div class="h-foil" aria-hidden="true"></div><div class="h-release" aria-hidden="true">松手隐藏</div>`;
+  void f.offsetWidth;
+  setHold('open'); clipCard('160vmax');
+  if (!tilt.on && !tilt.still) { tilt.on = true; requestAnimationFrame(tiltTick); }
+}
+function hideCard() { revealed = false; clearTimeout(holdT); clearTimeout(hideTimer); holdPtr = null; drawCard(); }
+function holdStart(x, y) {
+  if (!S.seat || !parseCode(S.code)) return;
+  hx = x; hy = y;
+  $('hRing').style.transform = `translate(${x}px,${y}px) rotate(-90deg)`;
+  clearTimeout(holdT); clearTimeout(drawCard.t);
+  revealed = false; clipCard('0px'); setHold('scan');
+  if (window.uiBlip) uiBlip(220, .55, .03, 'sine', 880);
+  holdT = setTimeout(() => {
+    revealed = true; drawCard();
+    if (window.uiBlip) uiBlip(1320, .12, .03, 'sine', 1760);
+    try { navigator.vibrate && navigator.vibrate(20); } catch {}
+  }, HOLD_MS);
+}
+function holdEnd() { if ($('card').dataset.s !== 'idle') hideCard(); else holdPtr = null; }
+/* 全息反光：按住时移动手指；设备允许时也跟随手机倾斜 */
+const tilt = { x: 0, y: 0, cx: 0, cy: 0, gyro: false, on: false, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+function tiltTick() {
+  if (!revealed) { tilt.on = false; return; }
+  requestAnimationFrame(tiltTick);
+  tilt.cx += (tilt.x - tilt.cx) * .14; tilt.cy += (tilt.y - tilt.cy) * .14;
+  const f = $('cardFront'); f.style.setProperty('--tx', tilt.cx.toFixed(3)); f.style.setProperty('--ty', tilt.cy.toFixed(3));
+}
+{
+  const z = $('holdZone'), clamp = v => Math.max(-1, Math.min(1, v));
+  z.addEventListener('pointerdown', e => {
+    if (holdPtr !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    holdPtr = e.pointerId;
+    try { z.setPointerCapture(e.pointerId); } catch {}
+    holdStart(e.clientX, e.clientY);
+  });
+  z.addEventListener('pointermove', e => {
+    if (e.pointerId !== holdPtr) return;
+    if ($('card').dataset.s === 'scan') { hx = e.clientX; hy = e.clientY; $('hRing').style.transform = `translate(${hx}px,${hy}px) rotate(-90deg)`; }
+    if (!tilt.gyro) { tilt.x = clamp(e.clientX / innerWidth * 2 - 1); tilt.y = clamp(e.clientY / innerHeight * 2 - 1); }
+  });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(t, e => { if (e.pointerId === holdPtr) holdEnd(); });
+  z.addEventListener('contextmenu', e => e.preventDefault());
+  z.addEventListener('keydown', e => {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && $('card').dataset.s === 'idle') {
+      e.preventDefault(); const b = z.getBoundingClientRect(); holdStart(b.left + b.width / 2, b.top + b.height / 2);
+    }
+  });
+  z.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') holdEnd(); });
+  addEventListener('blur', holdEnd);
+  // 手机倾斜：多数安卓直接可用；iPhone 要用户点一次按钮授权，之后每次打开页面在第一次松手时自动恢复
+  const DOE = window.DeviceOrientationEvent, tb = $('tiltBtn');
+  const onTilt = e => {
+    if (e.gamma == null || e.beta == null) return;
+    tilt.gyro = true; tilt.x = clamp(e.gamma / 28); tilt.y = clamp((e.beta - 45) / 28);
+  };
+  let tiltOn = false;
+  const listen = () => { if (!tiltOn) { tiltOn = true; addEventListener('deviceorientation', onTilt); } };
+  if (DOE && !tilt.still) {
+    if (typeof DOE.requestPermission !== 'function') listen();
+    else {
+      const ask = async byButton => {
+        let r = 'denied';
+        try { r = await DOE.requestPermission(); } catch {}
+        if (r === 'granted') {
+          listen(); tb.hidden = true;
+          try { localStorage.setItem('lrs-tilt', '1'); } catch {}
+        } else {
+          try { localStorage.removeItem('lrs-tilt'); } catch {}
+          if (byButton) { tb.textContent = '未获授权，用手指滑动也可以'; tb.disabled = true; }
+        }
+      };
+      let remembered = false;
+      try { remembered = localStorage.getItem('lrs-tilt') === '1'; } catch {}
+      tb.hidden = false;
+      tb.onclick = () => ask(true);
+      // 以前授权过：在第一次松手（算一次用户操作）时悄悄恢复，不用再点按钮
+      if (remembered) z.addEventListener('pointerup', () => { if (!tiltOn) ask(false); }, { once: true });
+    }
+  }
+}
+$('code').oninput = e => { S.code = e.target.value; S.seat = 0; pendingSeat = 0; revealed = false; saveUI(); renderMe(); };
+$('seatGrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; pendingSeat = +b.dataset.s; renderMe(); };
+$('seatOk').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = parseCode(S.code);
+  if (b.id === 'seatYes' && p && pendingSeat) { writeLock(p, pendingSeat); S.seat = pendingSeat; revealed = false; saveUI(); }
+  pendingSeat = 0; renderMe();
+};
+function placard(s) {
+  hideCard();
+  const el = $('plac');
+  el.className = 'plac' + (s ? '' : ' abs');
+  el.innerHTML = s ? `<div class="pl1">${S.seat} 号投</div><div class="pln">${s}</div><div class="plh">点一下收起</div>` : `<div class="pl1">${S.seat} 号</div><div class="pln">弃票</div><div class="plh">点一下收起</div>`;
+  el.hidden = false; el.focus();
+  try { navigator.vibrate && navigator.vibrate(30); } catch {}
+  try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch {}
+}
+function closePlac() { $('plac').hidden = true; try { document.fullscreenElement && document.exitFullscreen().catch(() => {}); } catch {} }
+$('voteGrid').onclick = e => { const b = e.target.closest('button'); if (b) placard(+b.dataset.s); };
+$('voteAbs').onclick = () => placard(0);
+$('plac').onclick = closePlac;
+$('plac').onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closePlac(); } };
+$('changeSeat').onclick = () => { const p = parseCode(S.code); if (p && lockedSeat(p)) return; S.seat = 0; revealed = false; saveUI(); renderMe(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) hideCard(); });
+$('roleHelp').innerHTML = ROLES.map(r => `<p><b>${r.n}</b>：${DESC[r.k]}</p>`).join('') + '<p class="hint">房间码决定发牌，谁输入别人的座位号都能看到别人的牌，请大家自觉只看自己的。</p>';
+
+/* ---------- 开房间 ---------- */
+function renderRoom() {
+  const c = S.roomCounts;
+  $('counters').innerHTML = ROLES.map((r, i) => `<div class="counter"><b>${r.n}<small>${r.team === 'wolf' ? '狼人阵营' : r.team === 'god' ? '神职' : '平民'}</small></b><button data-i="${i}" data-d="-1" aria-label="减少${r.n}" ${c[i] <= 0 ? 'disabled' : ''}>−</button><output>${c[i]}</output><button data-i="${i}" data-d="1" aria-label="增加${r.n}" ${c[i] >= r.max ? 'disabled' : ''}>+</button></div>`).join('');
+  const ok = validCounts(c);
+  $('totalLine').textContent = ok ? '共 ' + sum(c) + ' 人：' + countsText(c) : '至少 4 人、最多 18 人，至少 1 个狼人和 1 个好人。现在是 ' + sum(c) + ' 人。';
+  const cur = parseCode(S.roomCode);
+  if (ok && (!cur || cur.counts.join('') !== c.join(''))) { S.roomCode = makeCode(c); saveUI(); }
+  $('newCode').textContent = ok ? S.roomCode : '—';
+  try { hostSync(); } catch {}
+  for (const id of ['regen', 'copyCode', 'startGame', 'toStep2']) $(id).disabled = !ok;
+}
+/* 主持设置分三步：选角色 → 房间码 → 开始，每次只显示一步 */
+let hostStep = 1;
+function showStep(n, scroll) {
+  hostStep = Math.max(1, Math.min(3, n));
+  for (const el of document.querySelectorAll('#hostSetup .hstep')) el.hidden = +el.dataset.step !== hostStep;
+  $('stepNum').textContent = hostStep + ' / 3';
+  document.querySelectorAll('#hostSetup .steps i').forEach((el, i) => el.classList.toggle('on', i < hostStep));
+  $('copyMsg').textContent = '';
+  if (scroll) document.querySelector('main').scrollIntoView({ block: 'start' });
+}
+$('hostSetup').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && !b.disabled) showStep(+b.dataset.go, true); });
+showStep(1);
+$('counters').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i; S.roomCounts[i] = Math.max(0, Math.min(ROLES[i].max, S.roomCounts[i] + +b.dataset.d));
+  renderRoom();
+};
+$('regen').onclick = () => { S.roomCode = makeCode(S.roomCounts); saveUI(); renderRoom(); };
+$('copyCode').onclick = () => {
+  const t = S.roomCode;
+  Promise.resolve().then(() => navigator.clipboard.writeText(t)).then(() => { $('copyMsg').textContent = '已复制'; }, () => { $('copyMsg').textContent = '复制不了，请直接念给大家'; });
+};
+
+/* ---------- 语音 ---------- */
+let zhVoice = null, allZh = [];
+const VKEY = 'lrs-voice';
+const vScore = v => (/Enhanced|Premium|增强|高级|优化/i.test(v.name + ' ' + v.voiceURI) ? 60 : 0) + (/Xiaoxiao|Xiaoyi|Yunxi|Natural|Neural|Online/i.test(v.name) ? 40 : 0) + (/Google/i.test(v.name) ? 20 : 0) + (/Tingting|婷婷|Lili|Meijia|Yu-shu|Shasha/i.test(v.name) ? 10 : 0) + (/zh[-_]CN|cmn/i.test(v.lang) ? 5 : 0) + (v.localService ? 3 : 0);
+function loadVoice() {
+  try {
+    allZh = speechSynthesis.getVoices().filter(v => /^(zh|cmn)/i.test(v.lang)).sort((x, y) => vScore(y) - vScore(x));
+    let saved = null; try { saved = localStorage.getItem(VKEY); } catch {}
+    zhVoice = allZh.find(v => v.voiceURI === saved) || allZh.find(v => !/HK|TW|yue/i.test(v.lang)) || allZh[0] || null;
+    const sel = document.getElementById('voiceSel');
+    if (sel) {
+      sel.innerHTML = allZh.length ? allZh.map((v, i) => `<option value="${i}">${v.name.replace(/[<>&]/g, '')}${/HK|yue/i.test(v.lang) ? '（粤语）' : /TW/i.test(v.lang) ? '（台湾）' : ''}${v.localService === false ? '（需联网）' : ''}</option>`).join('') : '<option>这部手机没有中文声音</option>';
+      if (zhVoice) sel.value = String(allZh.indexOf(zhVoice));
+    }
+  } catch {}
+}
+try { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; } catch {}
+const vRate = () => { let r = 0.95; try { r = +localStorage.getItem('lrs-rate') || 0.95; } catch {} return r; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let token = 0; // 每局一个标记，结束这局后停止旧流程
+function speak(t) {
+  if (!t) { // 在点击里先唤醒语音和音效，手机需要
+    audioInit();
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {}
+    return Promise.resolve();
+  }
+  if (!G.voice || !('speechSynthesis' in window)) { orbTalk(true); return wait(Math.max(1600, t.length * 230)).then(() => orbTalk(false)); }
+  duck(true); orbTalk(true);
+  return new Promise(res => {
+    let done = false; const fin = () => { if (!done) { done = true; duck(false); orbTalk(false); res(); } };
+    try {
+      const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; u.rate = vRate(); u.pitch = 1;
+      u.onend = fin; u.onerror = fin; u.onboundary = orbKick; speechSynthesis.speak(u);
+    } catch { fin(); }
+    setTimeout(fin, 2200 + t.length * 400);
+  });
+}
+
+/* ---------- 音效（全部在浏览器里合成） ---------- */
+const A = { ctx: null, loop: 0, birds: 0 };
+function audioInit() {
+  try {
+    if (!A.ctx) {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const c = A.ctx = new C();
+      A.master = c.createGain(); A.master.gain.value = 0.9; A.master.connect(c.destination);
+      A.amb = c.createGain(); A.amb.gain.value = 1; A.amb.connect(A.master);
+      A.nightBus = c.createGain(); A.nightBus.gain.value = 0; A.nightBus.connect(A.amb);
+      A.dayBus = c.createGain(); A.dayBus.gain.value = 0; A.dayBus.connect(A.amb);
+      // 混响
+      const len = c.sampleRate * 3, ir = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+      A.rev = c.createConvolver(); A.rev.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.45; A.rev.connect(wet); wet.connect(A.master);
+      // 噪声
+      const nl = c.sampleRate * 2, nb = c.createBuffer(1, nl, c.sampleRate), nd = nb.getChannelData(0);
+      for (let i = 0; i < nl; i++) nd[i] = Math.random() * 2 - 1;
+      A.noise = nb;
+      // 风声
+      const src = c.createBufferSource(); src.buffer = nb; src.loop = true;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.8;
+      const l1 = c.createOscillator(); l1.frequency.value = 0.07; const l1g = c.createGain(); l1g.gain.value = 320; l1.connect(l1g); l1g.connect(bp.frequency);
+      const wg = c.createGain(); wg.gain.value = 0.16; const l2 = c.createOscillator(); l2.frequency.value = 0.13; const l2g = c.createGain(); l2g.gain.value = 0.09; l2.connect(l2g); l2g.connect(wg.gain);
+      src.connect(bp); bp.connect(wg); wg.connect(A.nightBus); src.start(); l1.start(); l2.start();
+      // 虫鸣
+      const cr = c.createOscillator(); cr.frequency.value = 4300;
+      const g1 = c.createGain(); g1.gain.value = 0.5; const p1 = c.createOscillator(); p1.type = 'square'; p1.frequency.value = 16; const p1g = c.createGain(); p1g.gain.value = 0.5; p1.connect(p1g); p1g.connect(g1.gain);
+      const g2 = c.createGain(); g2.gain.value = 0.5; const p2 = c.createOscillator(); p2.type = 'square'; p2.frequency.value = 0.7; const p2g = c.createGain(); p2g.gain.value = 0.5; p2.connect(p2g); p2g.connect(g2.gain);
+      const cv = c.createGain(); cv.gain.value = 0.012;
+      cr.connect(g1); g1.connect(g2); g2.connect(cv); cv.connect(A.nightBus); cr.start(); p1.start(); p2.start();
+    }
+    if (A.ctx.state !== 'running') A.ctx.resume();
+  } catch {}
+}
+const on = () => A.ctx && G.sfx !== false;
+const now = () => A.ctx.currentTime;
+function ramp(param, v, sec) { const t = now(); param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + sec); }
+function duck(d) { if (A.ctx) ramp(A.amb.gain, d ? 0.3 : 1, 0.4); }
+function scene(s) {
+  if (!A.ctx) return;
+  const sf = G.sfx !== false;
+  ramp(A.nightBus.gain, sf && s === 'night' ? 1 : 0, 3);
+  ramp(A.dayBus.gain, sf && s === 'day' ? 1 : 0, 3);
+  clearInterval(A.birds);
+  if (s === 'day') A.birds = setInterval(() => { if (on() && Math.random() < 0.55) bird(); }, 1700);
+}
+function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+function bird() {
+  const c = A.ctx, t = now(), base = 2400 + Math.random() * 1600, n = 2 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) {
+    const o = c.createOscillator(), g = c.createGain(), s = t + i * 0.13;
+    o.frequency.setValueAtTime(base, s); o.frequency.exponentialRampToValueAtTime(base * 1.6, s + 0.07);
+    env(g, s, 0.01, 0.05, 0.09); o.connect(g); g.connect(A.dayBus); g.connect(A.rev); o.start(s); o.stop(s + 0.15);
+  }
+}
+function howl(delay = 0, pitch = 1) {
+  if (!on()) return;
+  const c = A.ctx, t = now() + delay, g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.6); g.gain.setValueAtTime(0.2, t + 2.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 5;
+  const f = [300, 640, 560, 380].map(x => x * pitch);
+  for (const det of [0, 9]) {
+    const o = c.createOscillator(); o.type = 'sawtooth'; o.detune.value = det;
+    o.frequency.setValueAtTime(f[0], t); o.frequency.exponentialRampToValueAtTime(f[1], t + 0.9); o.frequency.exponentialRampToValueAtTime(f[2], t + 2.4); o.frequency.exponentialRampToValueAtTime(f[3], t + 3.6);
+    const v = c.createOscillator(); v.frequency.value = 5.2; const vg = c.createGain(); vg.gain.value = 8; v.connect(vg); vg.connect(o.frequency);
+    o.connect(lp); o.start(t); o.stop(t + 3.7); v.start(t); v.stop(t + 3.7);
+  }
+  lp.connect(g); g.connect(A.master); g.connect(A.rev);
+}
+function thump(at) {
+  const c = A.ctx, o = c.createOscillator(), g = c.createGain();
+  o.frequency.setValueAtTime(75, at); o.frequency.exponentialRampToValueAtTime(38, at + 0.16);
+  env(g, at, 0.008, 0.55, 0.2); o.connect(g); g.connect(A.master); o.start(at); o.stop(at + 0.3);
+}
+function tick(at) {
+  const c = A.ctx, s = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = A.noise; hp.type = 'highpass'; hp.frequency.value = 3500; env(g, at, 0.002, 0.12, 0.04);
+  s.connect(hp); hp.connect(g); g.connect(A.master); s.start(at, Math.random()); s.stop(at + 0.06);
+}
+function loop(kind) { // 'beat' 心跳 / 'tick' 滴答 / '' 停止
+  clearInterval(A.loop);
+  if (!kind || !on()) return;
+  const fire = () => { if (!on()) return; const t = now() + 0.05; if (kind === 'beat') { thump(t); thump(t + 0.24); } else tick(t); };
+  fire(); A.loop = setInterval(fire, kind === 'beat' ? 950 : 1000);
+}
+function bell(f, at, vol = 0.22) {
+  const c = A.ctx;
+  [[1, 1], [2.76, 0.45], [5.4, 0.2], [8.93, 0.08]].forEach(([m, a]) => {
+    const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * m;
+    env(g, at, 0.005, vol * a, 2.6 / Math.sqrt(m)); o.connect(g); g.connect(A.master); g.connect(A.rev); o.start(at); o.stop(at + 3);
+  });
+}
+function chime() { if (!on()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => bell(f, t + i * 0.22)); }
+function boom() {
+  if (!on()) return;
+  const c = A.ctx, t = now(), o = c.createOscillator(), g = c.createGain();
+  o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.2);
+  env(g, t, 0.01, 0.9, 1.8); o.connect(g); g.connect(A.master); g.connect(A.rev); o.start(t); o.stop(t + 2);
+  const s = c.createBufferSource(), lp = c.createBiquadFilter(), ng = c.createGain();
+  s.buffer = A.noise; lp.type = 'lowpass'; lp.frequency.value = 500; env(ng, t, 0.005, 0.6, 0.7);
+  s.connect(lp); lp.connect(ng); ng.connect(A.master); ng.connect(A.rev); s.start(t); s.stop(t + 1);
+  bell(98, t + 0.05, 0.25);
+}
+function whoosh() {
+  if (!on()) return;
+  const c = A.ctx, t = now(), s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = A.noise; s.loop = true; bp.type = 'bandpass'; bp.Q.value = 1.5;
+  bp.frequency.setValueAtTime(180, t); bp.frequency.exponentialRampToValueAtTime(1600, t + 1.1); bp.frequency.exponentialRampToValueAtTime(220, t + 2.4);
+  env(g, t, 0.9, 0.3, 1.5); s.connect(bp); bp.connect(g); g.connect(A.master); g.connect(A.rev); s.start(t); s.stop(t + 2.6);
+}
+function shimmer() { if (!on()) return; const t = now(); [1319, 1568, 1976, 2637].forEach((f, i) => bell(f, t + i * 0.09, 0.07)); }
+function fanfare(good) {
+  if (!on()) return;
+  const t = now();
+  if (good) [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => bell(f, t + i * 0.16, 0.2));
+  else { howl(0, 1); howl(0.5, 0.82); [220, 262, 330].forEach((f, i) => bell(f, t + 1 + i * 0.3, 0.2)); }
+}
+
+/* ---------- 主持手机 ---------- */
+const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false });
+let G = Object.assign(freshGame(), store.get('lrs-judge') || {});
+if (G.phase === 'night') G.phase = 'resume';
+const saveG = () => store.set('lrs-judge', G);
+const P = () => parseCode(G.code);
+const R = () => deal(P());
+const seatOf = k => R().indexOf(k) + 1;
+const has = k => R().includes(k);
+const aliveRole = k => R().some((x, i) => x === k && G.alive[i]);
+const aliveSeats = () => G.alive.map((a, i) => a ? i + 1 : 0).filter(Boolean);
+const addLog = t => { G.log.push(t); saveG(); $('log').innerHTML = G.log.map(x => `<li>${x}</li>`).join(''); };
+
+$('hostCode').oninput = () => {
+  const p = parseCode($('hostCode').value);
+  $('hostMsg').textContent = p ? '已用这个码，上面的角色也跟着换了。' : ($('hostCode').value.trim() ? '这个房间码不对。' : '');
+  if (p) { S.roomCode = p.code; S.roomCounts = p.counts.slice(); saveUI(); renderRoom(); }
+};
+$('voice').checked = G.voice; $('sfx').checked = G.sfx !== false; $('ruleAll').checked = G.rule === 'all';
+
+$('startGame').onclick = () => {
+  const p = parseCode(S.roomCode); if (!p || !validCounts(S.roomCounts)) return;
+  if (lockedSeat(p)) { $('startMsg').textContent = '这台手机已经看过房间 ' + p.code + ' 里 ' + lockedSeat(p) + ' 号的身份，不能当这个房间的主持手机。请换一部手机，或者换一个房间码。'; return; }
+  $('startMsg').textContent = '';
+  markHosted(p);
+  token++;
+  G = freshGame();
+  G.code = p.code; G.voice = $('voice').checked; G.sfx = $('sfx').checked; G.rule = $('ruleAll').checked ? 'all' : 'side';
+  G.remote = Net.ready && $('remote').checked;
+  G.alive = Array(p.n).fill(true);
+  G.phase = 'night'; saveG();
+  speak(''); // 在点击里先启动语音，iPhone 需要
+  renderHost(); syncTabs(); runNight(token);
+};
+$('endGame').onclick = () => { token++; if (HN.wait) { clearInterval(HN.wait.iv); HN.wait = null; } Net.send({ t: 'state', on: false }); try { speechSynthesis.cancel(); } catch {} loop(''); scene('off'); G.phase = 'setup'; saveG(); renderHost(); syncTabs(); };
+$('testVoice').onclick = () => { speak(''); howl(); const v = G.voice; G.voice = true; speak('天黑请闭眼。'); G.voice = v; };
+$('voice').onchange = e => { G.voice = e.target.checked; saveG(); };
+$('voiceSel').onchange = e => { const v = allZh[+e.target.value]; if (!v) return; zhVoice = v; try { localStorage.setItem(VKEY, v.voiceURI); } catch {} };
+$('voiceRate').value = vRate();
+$('voiceRate').oninput = e => { try { localStorage.setItem('lrs-rate', e.target.value); } catch {} };
+$('voiceTry').onclick = () => { speak(''); try { speechSynthesis.cancel(); } catch {} const v = G.voice; G.voice = true; speak('天黑请闭眼。狼人请睁眼。'); G.voice = v; };
+loadVoice();
+$('sfx').onchange = e => { G.sfx = e.target.checked; saveG(); };
+function sky(s) { const th = $('theater'); th.classList.toggle('day', s === 'day'); th.classList.toggle('night', s !== 'day'); orbSync(); }
+function turn(k) { const th = $('theater'); if (k) th.dataset.turn = k; else delete th.dataset.turn; orbSync(); }
+/* ---------- 法官光球 ----------
+   一团流动的光：平时缓慢呼吸，播报时起伏，颜色跟随回合，天亮时变暖。
+   浏览器的朗读功能不提供音量数据，所以起伏是按语速模拟的，朗读到词边界时会额外跳动一下。 */
+var ORB = { talk: false, level: 0, kick: 0, rgb: [207, 216, 255], to: [207, 216, 255], rings: [], last: 0, W: 0, H: 0, cx: null, on: false };
+const ORB_COL = { night: [207, 216, 255], day: [255, 222, 170], wolf: [255, 90, 72], witch: [111, 227, 155], seer: [180, 155, 255], guard: [115, 188, 255], dead: [255, 59, 42] };
+const ORB_TURN = { wolf: '狼人回合', witch: '女巫回合', seer: '预言家回合', guard: '守卫回合' };
+function orbTalk(v) { ORB.talk = !!v; if (v) ORB.kick = 1; }
+function orbKick() { ORB.kick = 1; }
+function orbBurst(tone) {
+  const c = tone === 'red' ? ORB_COL.dead : tone === 'green' ? ORB_COL.witch : tone === 'gold' ? [255, 198, 90] : ORB.to;
+  const t = performance.now();
+  for (let i = 0; i < 3; i++) ORB.rings.push({ t0: t + i * 180, c, life: 1600, big: 1 });
+  ORB.kick = 1.6;
+}
+function orbSync() {
+  const th = $('theater'), k = th.dataset.turn, day = th.classList.contains('day');
+  ORB.to = ORB_COL[k] || (day ? ORB_COL.day : ORB_COL.night);
+  $('orbLabel').textContent = (day ? '白天' : '夜晚') + (ORB_TURN[k] ? ' · ' + ORB_TURN[k] : '');
+}
+function orbSize() {
+  const cv = $('orb'), dpr = Math.min(2, window.devicePixelRatio || 1), b = cv.getBoundingClientRect();
+  if (!b.width) return false;
+  ORB.W = b.width; ORB.H = b.height; cv.width = Math.round(b.width * dpr); cv.height = Math.round(b.height * dpr);
+  ORB.cx = cv.getContext('2d'); ORB.cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return true;
+}
+function orbBlob(c, x, y, r, amp, t, seed, rgb, a) {
+  c.beginPath();
+  for (let i = 0; i <= 72; i++) {
+    const g = i / 72 * Math.PI * 2;
+    const k = 1 + amp * (Math.sin(g * 3 + t * 1.3 + seed) * .5 + Math.sin(g * 5 - t * 1.7 + seed * 2) * .3 + Math.sin(g * 2 + t * .7 + seed * 3) * .2);
+    const px = x + Math.cos(g) * r * k, py = y + Math.sin(g) * r * k;
+    i ? c.lineTo(px, py) : c.moveTo(px, py);
+  }
+  c.closePath();
+  const gr = c.createRadialGradient(x, y, 0, x, y, r * 1.25);
+  gr.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`); gr.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+  c.fillStyle = gr; c.fill();
+}
+function orbDraw(now) {
+  requestAnimationFrame(orbDraw);
+  if (document.hidden || $('hostGame').hidden) return;
+  const still = orbDraw.still, gap = still ? 250 : 33;
+  if (now - ORB.last < gap) return;
+  ORB.last = now;
+  const cv = $('orb');
+  if (!ORB.cx || Math.abs(cv.getBoundingClientRect().width - ORB.W) > 1) { if (!orbSize()) return; }
+  const c = ORB.cx, W = ORB.W, H = ORB.H, t = still ? 0 : now / 1000, x = W / 2, y = H / 2 + 6;
+  // 颜色与音量包络
+  for (let i = 0; i < 3; i++) ORB.rgb[i] += (ORB.to[i] - ORB.rgb[i]) * (still ? 1 : .07);
+  const rgb = ORB.rgb.map(Math.round), pale = rgb.map(v => Math.round(v + (255 - v) * .6));
+  const voice = ORB.talk ? .3 + .7 * Math.abs(Math.sin(t * 8.3) * Math.sin(t * 5.1 + 1.3) + .35 * Math.sin(t * 13.7)) : 0;
+  const want = Math.min(1.4, voice + ORB.kick * .5);
+  ORB.level += (want - ORB.level) * (want > ORB.level ? .35 : .09);
+  ORB.kick *= .86;
+  if (ORB.talk && !still && now - (ORB.ringAt || 0) > 650 && ORB.level > .75) { ORB.ringAt = now; ORB.rings.push({ t0: now, c: ORB.to, life: 1300, big: 0 }); }
+  const L = still ? 0 : ORB.level, base = Math.min(64, W * .17);
+  const r = base * (1 + .05 * Math.sin(t * 1.1) + .2 * L), amp = .05 + .15 * L;
+  c.clearRect(0, 0, W, H);
+  c.globalCompositeOperation = 'lighter';
+  // 外层光晕
+  const g0 = c.createRadialGradient(x, y, r * .4, x, y, r * (2.5 + .5 * L));
+  g0.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${.3 + .15 * L})`); g0.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+  c.fillStyle = g0; c.fillRect(0, 0, W, H);
+  // 向外扩散的光环
+  ORB.rings = ORB.rings.filter(k => now - k.t0 < k.life);
+  for (const k of ORB.rings) {
+    const p = (now - k.t0) / k.life; if (p < 0) continue;
+    c.beginPath(); c.arc(x, y, r * (1 + p * (k.big ? 2.2 : 1.5)), 0, Math.PI * 2);
+    c.strokeStyle = `rgba(${k.c[0]},${k.c[1]},${k.c[2]},${(1 - p) * (k.big ? .8 : .45)})`; c.lineWidth = k.big ? 2 : 1.2; c.stroke();
+  }
+  // 三层流动的光团 + 亮核
+  orbBlob(c, x, y, r * 1.18, amp * 1.3, t * .8, 0, rgb, .34);
+  orbBlob(c, x, y, r, amp, t, 2.1, rgb, .55);
+  orbBlob(c, x, y, r * .78, amp * .8, t * 1.25, 4.4, pale, .6);
+  const g1 = c.createRadialGradient(x, y, 0, x, y, r * .5);
+  g1.addColorStop(0, `rgba(255,255,255,${.75 + .2 * L})`); g1.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g1; c.beginPath(); c.arc(x, y, r * .5, 0, Math.PI * 2); c.fill();
+  c.globalCompositeOperation = 'source-over';
+}
+orbDraw.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+requestAnimationFrame(orbDraw);
+function reveal(main, sub, tone, shake) { // 大字特效，约 3.4 秒
+  const fx = $('fx'); fx.innerHTML = `<div class="rv ${tone}"><div class="rvn">${main}</div><div class="rvs">${sub}</div></div>`;
+  const th = $('theater'); orbBurst(tone);
+  if (tone === 'red') { const f = document.createElement('div'); f.className = 'flash'; th.appendChild(f); setTimeout(() => f.remove(), 1200); }
+  if (shake) { th.classList.remove('shake'); void th.offsetWidth; th.classList.add('shake'); }
+  return wait(3400).then(() => { fx.innerHTML = ''; });
+}
+function sparks(color) {
+  const th = $('theater');
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('i'); s.className = 'spark';
+    s.style.left = (30 + Math.random() * 40) + '%'; s.style.top = (35 + Math.random() * 20) + '%';
+    s.style.setProperty('--dx', (Math.random() * 360 - 180) + 'px'); s.style.setProperty('--dy', (Math.random() * 300 - 200) + 'px');
+    if (color) { s.style.background = color; s.style.boxShadow = '0 0 10px ' + color; }
+    s.style.animationDelay = Math.random() * 0.6 + 's';
+    th.appendChild(s); setTimeout(() => s.remove(), 3600);
+  }
+}
+
+/* ---------- 开局期间保持亮屏 ----------
+   浏览器在页面切到后台时会自动收回常亮，回到前台后这里会重新申请。不支持的手机上什么都不会发生。 */
+let wakeSentinel = null;
+async function wakeSync() {
+  if (!('wakeLock' in navigator)) return;
+  let want = false; try { want = (G.phase !== 'setup' || plLive()) && !document.hidden; } catch {}
+  try {
+    if (want && !wakeSentinel) {
+      const w = await navigator.wakeLock.request('screen');
+      wakeSentinel = w; w.addEventListener('release', () => { if (wakeSentinel === w) wakeSentinel = null; });
+    } else if (!want && wakeSentinel) { const w = wakeSentinel; wakeSentinel = null; await w.release(); }
+  } catch {}
+}
+document.addEventListener('visibilitychange', wakeSync);
+function renderHost() {
+  const inGame = G.phase !== 'setup';
+  wakeSync(); hostSync();
+  $('hostSetup').hidden = inGame; $('hostGame').hidden = !inGame;
+  if (!inGame) { renderRoom(); return; }
+  sky(G.phase === 'day' || G.phase === 'over' ? 'day' : 'night');
+  drawAlive();
+  $('log').innerHTML = G.log.map(t => `<li>${t}</li>`).join('');
+  if (G.phase === 'day') drawDay();
+  if (G.phase === 'resume') stage(`<div class="narr">第 ${G.night + 1} 晚被打断了</div><p class="hint">刷新或切走页面会中断夜晚流程。点下面重新开始这一晚，大家重新闭眼。</p><div class="row"><button class="primary" id="resumeBtn">重新开始这一晚</button></div>`, () => { $('resumeBtn').onclick = () => { G.phase = 'night'; saveG(); speak(''); token++; runNight(token); }; });
+  if (G.phase === 'over') drawOver();
+}
+function drawAlive() {
+  const n = G.alive.length;
+  $('alive').innerHTML = Array.from({ length: n }, (_, i) => `<span class="${G.alive[i] ? '' : 'd'} ${G.idiot === i + 1 ? 'i' : ''}">${i + 1}</span>`).join('');
+}
+function stage(html, bind) { $('stage').innerHTML = html; if (bind) bind(); }
+
+/* ---------- 主持手机：把夜里的操作发到玩家手机上 ---------- */
+const HN = { seen: {}, wait: null, n: 0, timer: 0 };
+const hostWatching = () => Net.on === hostOn;
+function hostOn(m) {
+  if (!m) return;
+  if (m.t === 'hi') { HN.seen[m.seat] = Date.now(); hostSeen(); return; }
+  if (m.t === 'act' && HN.wait && HN.wait.id === m.id && HN.wait.to.includes(m.seat)) HN.wait.done(m.v);
+}
+const hostLive = () => Object.keys(HN.seen).filter(k => Date.now() - HN.seen[k] < 12000).map(Number).sort((a, b) => a - b);
+function hostSeen() {
+  const el = $('netSeen'); if (!el) return;
+  $('remoteRow').hidden = !Net.ready;
+  const p = parseCode(S.roomCode), on = hostLive();
+  el.textContent = !p ? '' : on.length ? `已连上 ${on.length} / ${p.n} 部手机：${on.join('、')} 号` : '还没有手机连上。大家输入房间码、选好座位后会出现在这里。';
+  $('remoteBox').hidden = !Net.ready;
+}
+function hostSync() { // 设置阶段听谁连上了；开局后每隔几秒报一次状态
+  clearInterval(HN.timer);
+  if (!Net.ready) { hostSeen(); return; }
+  const inGame = G.phase !== 'setup';
+  const p = parseCode(inGame ? G.code : S.roomCode);
+  if (!p || (!inGame && S.view !== 'host')) return;
+  if (Net.topic !== netTopic(p)) HN.seen = {};
+  Net.join(netTopic(p), hostOn);
+  const beat = () => { if (!hostWatching()) return; if (G.phase !== 'setup' && G.remote) Net.send({ t: 'state', on: true }); hostSeen(); };
+  HN.timer = setInterval(beat, 4000); beat();
+}
+// 向这些座位的手机发起一次操作，返回结果。主持手机上只显示“请等待”，不透露轮到谁
+function ask(to, spec) {
+  return new Promise(res => {
+    const id = G.code + '-' + G.night + '-' + (++HN.n) + '-' + Date.now().toString(36);
+    const msg = Object.assign({ t: 'ask', id, to }, spec);
+    const w = HN.wait = { id, to, done: v => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; res(v); } };
+    w.iv = setInterval(() => Net.send(msg), 2500); Net.send(msg);
+    stage(`<div class="narr">……</div><p class="hint">请等待</p><div class="row"><button id="askLocal" class="ghost">手机没反应？改在这里操作</button></div>`, () => {
+      $('askLocal').onclick = async () => {
+        const v = spec.kind === 'pick' ? await pick(spec) : await choose(spec.html, spec.options);
+        w.done(spec.kind === 'pick' ? v : v);
+      };
+    });
+  });
+}
+const seatsOf = k => R().map((x, i) => x === k && G.alive[i] ? i + 1 : 0).filter(Boolean);
+function pickBy(role, o) {
+  if (!G.remote) return pick(o);
+  return ask(seatsOf(role), { kind: 'pick', title: o.title, text: o.text || '', none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认' }).then(Number);
+}
+function chooseBy(role, html, options) {
+  if (!G.remote) return choose(html, options);
+  return ask(seatsOf(role), { kind: 'choose', html, options });
+}
+
+// 夜里在主持手机上选座位。返回座位号，0 = 不选
+function pick({ title, text = '', none = '', disabled = [], seats = aliveSeats(), confirmWord = '确认' }) {
+  return new Promise(res => {
+    let sel = -1;
+    stage(`<div class="narr">${title}</div>${text ? `<p>${text}</p>` : ''}<div class="grid">${seats.map(s => `<button data-s="${s}" ${disabled.includes(s) ? 'disabled' : ''}>${s}</button>`).join('')}</div><div class="row">${none ? `<button data-s="0">${none}</button>` : ''}<button class="primary" id="ok" disabled>${confirmWord}</button></div>`, () => {
+      $('stage').onclick = e => {
+        const b = e.target.closest('button'); if (!b || b.disabled) return;
+        if (b.id === 'ok') { $('stage').onclick = null; res(sel); return; }
+        if (b.dataset.s != null) {
+          sel = +b.dataset.s;
+          for (const x of $('stage').querySelectorAll('button[data-s]')) x.classList.toggle('sel', +x.dataset.s === sel);
+          $('ok').disabled = false; $('ok').textContent = sel > 0 ? confirmWord + ' ' + sel + ' 号' : confirmWord;
+        }
+      };
+    });
+  });
+}
+function choose(html, options) {
+  return new Promise(res => {
+    stage(html + `<div class="row">${options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div>`, () => {
+      $('stage').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; $('stage').onclick = null; res(b.dataset.v); };
+    });
+  });
+}
+async function narrate(t, sub = '') { stage(`<div class="narr">${t}</div>${sub ? `<p class="hint">${sub}</p>` : ''}`); await speak(t); }
+async function idle() { stage(`<div class="narr">……</div><p class="hint">请等待</p>`); loop('tick'); await wait(6000 + Math.random() * 4000); loop(''); }
+
+async function runNight(tk) {
+  if (tk !== token) return;
+  const night = G.night + 1, roles = R();
+  const live = () => tk === token;
+  G.hunterCan = 0; saveG();
+  drawAlive(); turn(''); loop('');
+  sky('night'); scene('night'); whoosh();
+  await narrate('天黑请闭眼。', '第 ' + night + ' 晚'); if (!live()) return;
+  await wait(3000); if (!live()) return;
+  let guardT = 0, wolfT = 0, saved = false, poisonT = 0;
+
+  if (has('guard')) {
+    turn('guard'); shimmer();
+    await narrate('守卫请睁眼。请选择今晚要守护的人。'); if (!live()) return;
+    if (aliveRole('guard')) { loop('tick'); guardT = await pickBy('guard', { title: '守卫：今晚守护谁？', none: '不守护', disabled: G.lastGuard ? [G.lastGuard] : [], confirmWord: '守护', text: G.lastGuard ? `昨晚守了 ${G.lastGuard} 号，今晚不能再守这位玩家。` : '' }); loop(''); }
+    else await idle();
+    if (!live()) return;
+    await narrate('守卫请闭眼。'); turn(''); if (!live()) return;
+    await wait(1500); if (!live()) return;
+  }
+
+  turn('wolf'); howl(); howl(1.4, 0.85);
+  await wait(1200); if (!live()) return;
+  await narrate('狼人请睁眼。狼人请互相确认身份，统一意见，选择今晚要袭击的人。'); if (!live()) return;
+  loop('beat');
+  wolfT = await pickBy('wolf', { title: '狼人：今晚袭击谁？', none: '空刀（不袭击）', confirmWord: '袭击' }); loop(''); if (!live()) return;
+  await narrate('狼人请闭眼。'); turn(''); if (!live()) return;
+  await wait(1500); if (!live()) return;
+
+  if (has('witch')) {
+    turn('witch'); shimmer();
+    await narrate('女巫请睁眼。'); if (!live()) return;
+    const w = seatOf('witch');
+    if (aliveRole('witch') && (G.potions.save || G.potions.poison)) {
+      loop('tick');
+      let info = '';
+      if (G.potions.save) {
+        if (wolfT) {
+          const canSave = wolfT !== w || night === 1;
+          const v = await chooseBy('witch', `<div class="narr">今晚 ${wolfT} 号被袭击</div><p>${canSave ? '要用解药救这位玩家吗？' : '这是你自己。只有第一晚可以救自己。'}</p>`, canSave ? [['用解药救', 'save', 'primary'], ['不救', 'no']] : [['知道了', 'no']]);
+          saved = v === 'save';
+        } else {
+          await chooseBy('witch', `<div class="narr">今晚没有人被袭击</div>`, [['知道了', 'no']]);
+        }
+      } else info = '你的解药已经用过了，今晚不会告诉你谁被袭击。';
+      if (!live()) return;
+      if (!saved && G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info + '同一晚不能两瓶都用。', none: '不用毒药', disabled: [w], confirmWord: '毒' });
+      else if (!saved) await chooseBy('witch', `<div class="narr">两瓶药都用完了</div>`, [['知道了', 'no']]);
+      loop('');
+    } else await idle();
+    if (!live()) return;
+    await narrate('女巫请闭眼。'); turn(''); if (!live()) return;
+    await wait(1500); if (!live()) return;
+  }
+
+  if (has('seer')) {
+    turn('seer'); shimmer();
+    await narrate('预言家请睁眼。请选择要查验的人。'); if (!live()) return;
+    if (aliveRole('seer')) {
+      loop('tick');
+      const t = await pickBy('seer', { title: '预言家：查验谁？', disabled: [seatOf('seer')], confirmWord: '查验' }); loop(''); if (!live()) return;
+      const bad = roles[t - 1] === 'wolf';
+      await chooseBy('seer', `<div class="narr">${t} 号是</div><div class="big ${bad ? 'wolf' : 'good'}">${bad ? '狼人' : '好人'}</div>`, [['我看清了', 'ok', 'primary']]);
+    } else await idle();
+    if (!live()) return;
+    await narrate('预言家请闭眼。'); turn(''); if (!live()) return;
+    await wait(2000); if (!live()) return;
+  }
+
+  // 结算
+  const deaths = resolveNight({ wolf: wolfT, guard: guardT, save: saved, poison: poisonT });
+  if (saved) G.potions.save = false;
+  if (poisonT) G.potions.poison = false;
+  G.lastGuard = guardT;
+  G.night = night;
+  for (const d of deaths) {
+    G.alive[d.seat - 1] = false;
+    if (roles[d.seat - 1] === 'hunter' && d.cause === 'wolf') G.hunterCan = d.seat;
+  }
+  const dawn = deaths.length ? '昨晚死亡的是 ' + deaths.map(d => d.seat + ' 号').join('、') + '。' : '昨晚是平安夜。';
+  G.dawn = dawn; G.phase = 'day';
+  addLog(`第 ${night} 晚：${dawn.replace('昨晚', '')}`);
+  saveG();
+  sky('day'); scene('day'); chime();
+  await narrate('天亮了，请大家睁眼。', '第 ' + night + ' 天'); if (!live()) return;
+  await wait(1200); if (!live()) return;
+  if (deaths.length) {
+    turn('dead'); boom(); drawAlive();
+    const th = $('theater'); th.classList.remove('shake'); void th.offsetWidth; th.classList.add('shake');
+    stage(`<div class="narr">昨晚死亡的是</div><div class="deaths">${deaths.map((d, i) => `<span style="animation-delay:${0.3 + i * 0.5}s">${d.seat}</span>`).join('')}</div>`);
+    await speak(dawn); await wait(1500); turn('');
+  } else {
+    stage(`<div class="peace">平安夜</div><p style="text-align:center">昨晚没有人死亡</p>`); shimmer(); sparks();
+    await speak(dawn); await wait(1500);
+  }
+  if (!live()) return;
+  if (afterDeath()) return;
+  renderHost();
+}
+
+function afterDeath() {
+  const w = checkWin(R(), G.alive, G.rule);
+  if (!w) { saveG(); return false; }
+  G.phase = 'over'; G.winner = w; addLog(w === 'good' ? '好人获胜' : '狼人获胜'); saveG();
+  loop(''); renderHost();
+  fanfare(w === 'good');
+  if (w === 'good') { turn(''); sparks(); setTimeout(() => sparks(), 900); } else { turn('wolf'); sparks('#ff3b2a'); }
+  speak(w === 'good' ? '游戏结束，好人获胜！' : '游戏结束，狼人获胜。');
+  return true;
+}
+
+function drawDay() {
+  turn('');
+  stage(`<div class="narr">第 ${G.night} 天 · 白天</div><p>${G.dawn}</p><p class="hint">大家依次发言，然后投票放逐一个人。被狼人袭击或被投票出局的猎人可以开枪，狼人可以随时自爆。</p>
+  <div class="row"><button class="primary" id="dVote">开始投票</button><button id="dHunter">猎人开枪</button><button id="dBoom">狼人自爆</button></div>
+  <div class="row"><button id="dNight">进入黑夜</button></div>`, () => {
+    $('dVote').onclick = () => { speak(''); vote(); };
+    $('dNight').onclick = () => { G.phase = 'night'; saveG(); speak(''); token++; runNight(token); };
+    $('dHunter').onclick = () => { speak(''); hunter(); };
+    $('dBoom').onclick = () => { speak(''); wolfBoom(); };
+  });
+}
+
+async function vote() {
+  const tk = token;
+  const voters = aliveSeats().filter(s => s !== G.idiot);
+  const cands = aliveSeats();
+  const votes = Object.fromEntries(cands.map(s => [s, 0]));
+  stage(`<div class="narr">投票放逐</div>`);
+  await speak('请大家在自己手机上点好要投的号码。'); if (tk !== token) return;
+  stage(`<div class="narr">请在自己手机上选号码</div><p class="hint">「我的身份」页最下面的投票举牌</p>`); loop('tick'); await wait(8000); loop('');
+  if (tk !== token) return;
+  stage(`<div class="narr">准备举牌</div>`); loop('beat'); await speak('准备，三，二，一，举牌！'); loop('');
+  if (tk !== token) return;
+  const res = await new Promise(resolve => {
+    const draw = () => {
+      const total = Object.values(votes).reduce((a, b) => a + b, 0), max = Math.max(1, ...Object.values(votes));
+      stage(`<div class="narr" style="animation:none">投票放逐</div><p class="hint">看大家举起的号码牌，按每个人得到的票数点 +。能投票的有 ${voters.length} 人${G.idiot ? `（${G.idiot} 号白痴不能投）` : ''}，已记 ${total} 票。</p>
+      ${cands.map(s => `<div class="tally"><b>${s} 号</b><div><div class="bar" style="width:${votes[s] / max * 100}%"></div></div><button data-s="${s}" data-d="-1" aria-label="${s}号减一票" ${votes[s] ? '' : 'disabled'}>−</button><output>${votes[s]}</output><button data-s="${s}" data-d="1" aria-label="${s}号加一票" ${total >= voters.length ? 'disabled' : ''}>+</button></div>`).join('')}
+      <div class="row"><button class="primary" id="vDone" ${total ? '' : 'disabled'}>公布结果</button><button id="vNone">无人出局</button><button id="vBack">返回</button></div>`, () => {
+        $('stage').onclick = e => {
+          const b = e.target.closest('button'); if (!b || b.disabled) return;
+          if (b.id === 'vDone') { $('stage').onclick = null; resolve(votes); }
+          else if (b.id === 'vNone') { $('stage').onclick = null; resolve(null); }
+          else if (b.id === 'vBack') { $('stage').onclick = null; resolve('back'); }
+          else if (b.dataset.s) { votes[b.dataset.s] = Math.max(0, votes[b.dataset.s] + +b.dataset.d); if (on() && +b.dataset.d > 0) tick(now()); draw(); }
+        };
+      });
+    };
+    draw();
+  });
+  if (tk !== token) return;
+  if (res === 'back') return drawDay();
+  if (res === null) { addLog(`第 ${G.night} 天：无人出局`); await narrate('今天无人出局。'); return drawDay(); }
+  const max = Math.max(...Object.values(res));
+  const top = Object.keys(res).filter(s => res[s] === max).map(Number);
+  const detail = Object.keys(res).filter(s => res[s]).map(s => `${s}号 ${res[s]} 票`).join('，');
+  stage(`<div class="narr">计票中……</div>`); loop('beat'); await wait(2600); loop('');
+  if (tk !== token) return;
+  if (top.length > 1) {
+    const v = await choose(`<div class="narr">平票：${top.map(s => s + ' 号').join('、')}</div><p class="hint">${detail}</p><p>可以让平票的人再发言，然后重新投票。</p>`, [['重新投票', 'again', 'primary'], ['今天无人出局', 'none']]);
+    if (tk !== token) return;
+    if (v === 'again') return vote();
+    addLog(`第 ${G.night} 天：平票，无人出局`); await narrate('平票，今天无人出局。'); return drawDay();
+  }
+  exile(top[0], detail);
+}
+
+async function exile(s, detail) {
+  const roles = R();
+  if (roles[s - 1] === 'idiot' && G.idiot !== s) {
+    G.idiot = s; addLog(`第 ${G.night} 天：${s} 号被投出，翻牌是白痴，免死（${detail}）`); saveG(); drawAlive();
+    chime(); speak(`${s} 号被投票出局。${s} 号翻牌，是白痴，免于出局，之后不能投票。`);
+    await reveal(s + ' 号', '白痴 · 免死', 'gold');
+    return drawDay();
+  }
+  G.alive[s - 1] = false;
+  if (roles[s - 1] === 'hunter') G.hunterCan = s;
+  addLog(`第 ${G.night} 天：${s} 号被放逐（${detail}）`); saveG(); drawAlive();
+  boom(); turn('dead'); stage(`<p class="hint">${detail}</p>`);
+  speak(`${s} 号被投票出局，请留遗言。`);
+  await reveal(s + ' 号', '出局', 'red', true);
+  if (afterDeath()) return;
+  G.dawn = `${s} 号被放逐。`; saveG();
+  drawDay();
+}
+
+async function hunter() {
+  const tk = token;
+  const dead = G.alive.map((a, i) => a ? 0 : i + 1).filter(Boolean);
+  if (!dead.length) { await choose('<div class="narr">现在没有出局的玩家</div>', [['返回', 'b']]); return drawDay(); }
+  const s = await pick({ title: '谁要以猎人身份开枪？', seats: dead, none: '返回', confirmWord: '选' });
+  if (tk !== token) return;
+  if (!s) return drawDay();
+  if (G.hunterCan !== s) { await narrate(`${s} 号现在不能开枪。`); return drawDay(); }
+  turn('dead'); loop('beat');
+  const t = await pick({ title: `${s} 号猎人开枪，带走谁？`, none: '不开枪', confirmWord: '带走' });
+  loop('');
+  if (tk !== token) return;
+  G.hunterCan = 0;
+  if (!t) { addLog(`${s} 号猎人选择不开枪`); saveG(); return drawDay(); }
+  G.alive[t - 1] = false; addLog(`${s} 号猎人开枪带走 ${t} 号`); saveG(); drawAlive();
+  boom(); setTimeout(boom, 180);
+  speak(`${s} 号是猎人，开枪带走了 ${t} 号。`);
+  await reveal(t + ' 号', '被猎人带走', 'red', true);
+  if (afterDeath()) return;
+  drawDay();
+}
+
+async function wolfBoom() {
+  const tk = token;
+  const s = await pick({ title: '哪位狼人自爆？', none: '返回', confirmWord: '自爆' });
+  if (tk !== token) return;
+  if (!s) return drawDay();
+  if (R()[s - 1] !== 'wolf') { await narrate(`${s} 号不能自爆。`); return drawDay(); }
+  G.alive[s - 1] = false; addLog(`第 ${G.night} 天：${s} 号狼人自爆`); saveG(); drawAlive();
+  turn('wolf'); howl(); boom();
+  speak(`${s} 号狼人自爆，直接进入黑夜。`);
+  await reveal(s + ' 号', '狼人自爆', 'red', true);
+  if (tk !== token) return;
+  if (afterDeath()) return;
+  G.phase = 'night'; saveG(); token++; runNight(token);
+}
+
+function drawOver() {
+  const roles = R();
+  stage(`<div class="narr">游戏结束</div><div class="big ${G.winner === 'good' ? 'good' : 'wolf'}">${G.winner === 'good' ? '好人获胜' : '狼人获胜'}</div>
+  <div class="row"><button id="oShow">公布所有身份</button><button class="primary" id="oNew">去开下一局</button></div><div id="oList"></div>`, () => {
+    $('oShow').onclick = () => { $('oList').innerHTML = '<div class="alive">' + roles.map((k, i) => `<span style="color:${COLORS[k]}">${i + 1}<br><small>${roleInfo(k).n}</small></span>`).join('') + '</div>'; };
+    $('oNew').onclick = () => { scene('off'); turn(''); S.roomCode = makeCode(S.roomCounts); saveUI(); G.phase = 'setup'; saveG(); renderHost(); show('host'); syncTabs(); showStep(2, true); };
+  });
+}
+
+/* ---------- 刷新后恢复 ---------- */
+window.claude?.hot?.snapshot?.(() => ({ S: { code: S.code, seat: S.seat, roomCounts: S.roomCounts, roomCode: S.roomCode, view: S.view } }));
+const start = d => {
+  if (d && d.S) Object.assign(S, d.S);
+  renderMe(); renderRoom(); renderHost(); show(S.view || 'me');
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
