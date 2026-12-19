@@ -194,7 +194,7 @@ body.acting{overflow:hidden}
 .netmsg{margin-top:14px}
 .netmsg::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:var(--dim);vertical-align:middle}
 .netmsg.ok::before{background:var(--good);box-shadow:0 0 8px var(--good)}
-button.ghost{background:none;border-color:transparent;color:var(--dim);font-size:13px;padding-left:0}
+button.ghost{background:none;border-color:var(--hair);color:var(--dim);font-size:13px}
 
 /* ---------- 投票号码牌 ---------- */
 .plac{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;cursor:pointer;background:radial-gradient(ellipse 80% 55% at 50% 45%,rgba(207,216,255,.16),transparent 70%),var(--void)}
@@ -269,7 +269,7 @@ html.xmas .snow{display:block}
 <p class="hint" id="codeMsg">问主持人要房间码。大家必须输入同一个码。</p>
 <div id="seatBox" hidden>
 <label>我的座位号</label>
-<p class="hint">座位号先当面商量好，每人一个，不能重复。</p>
+<p class="hint">座位号先当面商量好，每人一个。别人选过的号码会变灰，不能再选。</p>
 <div class="grid" id="seatGrid"></div>
 <div class="seatok" id="seatOk" hidden></div>
 </div>
@@ -310,7 +310,7 @@ html.xmas .snow{display:block}
 </div>
 <div class="hstep" data-step="2" hidden>
 <h2>把房间码告诉大家</h2>
-<p class="hint">大家在自己手机上输入这个码和自己的座位号。回上一步改了角色，房间码也会变，要重新告诉大家。</p>
+<p class="hint">大家在自己手机上输入这个码和自己的座位号。这部手机停在这一屏或下一屏时，大家才进得来。回上一步改了角色，房间码也会变，要重新告诉大家。</p>
 <div class="code" id="newCode" aria-live="polite"></div>
 <div class="row">
 <button id="regen">换一个码</button>
@@ -625,16 +625,34 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Ne
 const netTopic = p => p.seed + p.counts.join('');
 
 /* ---------- 玩家手机：夜里轮到自己时在这里操作 ---------- */
-const PL = { seen: 0, ask: null, sel: -1, mates: {}, done: {}, timer: 0 };
+const PL = { seen: 0, ask: null, sel: -1, mates: {}, done: {}, timer: 0, found: {}, since: 0, sinceT: '', taken: [], claim: null, note: '' };
+let DEVID = store.get('lrs-dev'); if (!DEVID) { DEVID = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('lrs-dev', DEVID); }
+// 选座位：联网时先向主持手机认领，它同意了才锁定
+function claimSeat(seat) {
+  const c = PL.claim = { seat, iv: 0, to: 0 };
+  const go = () => Net.send({ t: 'claim', seat, dev: DEVID });
+  c.iv = setInterval(go, 1000); go();
+  c.to = setTimeout(() => { if (PL.claim === c) { claimEnd(); PL.note = '没收到主持手机的回应，请再点一次。'; renderMe(); } }, 6000);
+}
+function claimEnd() { const c = PL.claim; if (c) { clearInterval(c.iv); clearTimeout(c.to); } PL.claim = null; }
+// 联网时，房间必须是主持手机真的开着的：收到过它的广播才算找到
+const roomFound = p => !Net.ready || !!PL.found[netTopic(p)];
 function plSync() { // 根据房间码和座位决定连不连
   const p = parseCode(S.code);
   let hosting = false; try { hosting = G.phase !== 'setup'; } catch {}
   if (hosting || !Net.ready) { plMsg(); return; }
-  if (!p || !S.seat) { if (Net.topic && !hostWatching()) Net.leave(); PL.ask = null; plDraw(); plMsg(); return; }
-  Net.join(netTopic(p), plOn);
+  if (!p || hostedHere(p)) { if (Net.topic && !hostWatching()) Net.leave(); clearInterval(PL.timer); PL.ask = null; plDraw(); plMsg(); return; }
+  const tp = netTopic(p);
+  if (PL.sinceT !== tp) { PL.sinceT = tp; PL.since = Date.now(); PL.taken = []; PL.note = ''; claimEnd(); }
+  Net.join(tp, plOn);
   clearInterval(PL.timer);
-  const hi = () => { if (S.seat && Net.on === plOn) Net.send({ t: 'hi', seat: S.seat }); plMsg(); wakeSync(); };
-  PL.timer = setInterval(hi, 4000); hi();
+  const hi = () => {
+    if (Net.on !== plOn) return;
+    if (S.seat) Net.send({ t: 'hi', seat: S.seat, dev: DEVID });
+    if (!PL.found[tp]) { Net.send({ t: 'who' }); plFind(); }
+    plMsg(); wakeSync();
+  };
+  PL.timer = setInterval(hi, PL.found[tp] ? 4000 : 1500); hi();
 }
 const plLive = () => Date.now() - PL.seen < 12000;
 function plMsg() {
@@ -643,8 +661,27 @@ function plMsg() {
   el.textContent = plLive() ? '已连上主持手机。夜里轮到你时，这里会出现操作界面，请保持这个页面开着。' : '还没连上主持手机。主持手机开局后会自动连上。';
   el.classList.toggle('ok', plLive());
 }
+function plFind() { // 还没找到房间时的提示
+  const p = parseCode(S.code); if (!p || roomFound(p) || lockedSeat(p)) return;
+  $('codeMsg').textContent = Date.now() - PL.since < 8000 ? '正在找房间 ' + p.code + ' ……' : '没找到房间 ' + p.code + '。请核对房间码，并确认主持手机正显示着房间码，或者已经开局。';
+}
 function plOn(m) {
-  if (!m || !S.seat) return;
+  if (!m) return;
+  if (m.t === 'room' || m.t === 'state' || m.t === 'ask') {
+    if (!PL.found[Net.topic]) { PL.found[Net.topic] = 1; renderMe(); }
+    if (m.t === 'room') {
+      const t = (m.taken || []).slice().sort().join();
+      if (t !== PL.taken.slice().sort().join()) { PL.taken = m.taken || []; if (!S.seat) { if (PL.taken.includes(pendingSeat) && !PL.claim) pendingSeat = 0; renderMe(); } }
+      return;
+    }
+  }
+  if ((m.t === 'grant' || m.t === 'deny') && PL.claim && m.dev === DEVID && m.seat === PL.claim.seat) {
+    const p = parseCode(S.code), seat = m.seat; claimEnd(); pendingSeat = 0;
+    if (m.t === 'grant' && p) { writeLock(p, seat); S.seat = seat; revealed = false; PL.note = ''; saveUI(); }
+    else { PL.note = seat + ' 号已经被别人选了，请换一个。'; if (!PL.taken.includes(seat)) PL.taken.push(seat); }
+    renderMe(); return;
+  }
+  if (!S.seat) return;
   if (m.t === 'state') { PL.seen = m.on ? Date.now() : 0; if (!m.on) { PL.ask = null; plDraw(); } plMsg(); wakeSync(); return; }
   if (m.t === 'ask') {
     PL.seen = Date.now();
@@ -749,6 +786,11 @@ function renderMe() {
     $('codeMsg').textContent = '这台手机是房间 ' + p.code + ' 的主持手机，不能在这里看身份。请用自己的手机看。';
     $('seatBox').hidden = true; $('cardBox').hidden = true; S.seat = 0; syncTabs(); return;
   }
+  const L0 = lockedSeat(p);
+  if (!L0 && !roomFound(p)) { // 联网时要先确认主持手机开了这个房间
+    $('seatBox').hidden = true; $('cardBox').hidden = true; $('setupLine').hidden = true; S.seat = 0; pendingSeat = 0;
+    syncTabs(); plSync(); plFind(); return;
+  }
   $('codeMsg').textContent = '房间码 ' + p.code;
   $('setupLine').textContent = '本局配置：' + countsText(p.counts) + '。和大家核对一下是否一样。';
   const L = lockedSeat(p);
@@ -759,7 +801,9 @@ function renderMe() {
   if (pendingSeat) $('seatOk').innerHTML = `<b>你是 ${pendingSeat} 号吗？</b><p class="hint" style="margin:6px 0 0">确定后，这台手机在这个房间只能看 ${pendingSeat} 号的身份，不能再换。</p><div class="row"><button id="seatYes" class="primary">确定，我是 ${pendingSeat} 号</button><button id="seatNo">重选</button></div>`;
   $('changeSeat').hidden = !!L;
   $('lockNote').textContent = L ? `这台手机在房间 ${p.code} 已锁定为 ${L} 号。换房间码才能重新选座位。` : '';
-  $('seatGrid').innerHTML = Array.from({ length: p.n }, (_, i) => `<button data-s="${i + 1}" class="${S.seat === i + 1 || pendingSeat === i + 1 ? 'sel' : ''}">${i + 1}</button>`).join('');
+  $('seatGrid').innerHTML = Array.from({ length: p.n }, (_, i) => `<button data-s="${i + 1}" class="${S.seat === i + 1 || pendingSeat === i + 1 ? 'sel' : ''}" ${!S.seat && PL.taken.includes(i + 1) ? 'disabled title="已有人"' : ''}>${i + 1}</button>`).join('');
+  if (!S.seat && !pendingSeat && PL.note) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b>${PL.note}</b>`; }
+  if (!S.seat && PL.claim) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b>正在向主持手机确认 ${PL.claim.seat} 号……</b>`; }
   $('seatGrid').parentElement.querySelector('label').hidden = !!S.seat;
   $('seatGrid').hidden = !!S.seat;
   $('seatGrid').previousElementSibling.hidden = !!S.seat;
@@ -886,11 +930,14 @@ function tiltTick() {
   }
 }
 $('code').oninput = e => { S.code = e.target.value; S.seat = 0; pendingSeat = 0; revealed = false; saveUI(); renderMe(); };
-$('seatGrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; pendingSeat = +b.dataset.s; renderMe(); };
+$('seatGrid').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || PL.claim) return; PL.note = ''; pendingSeat = +b.dataset.s; renderMe(); };
 $('seatOk').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const p = parseCode(S.code);
-  if (b.id === 'seatYes' && p && pendingSeat) { writeLock(p, pendingSeat); S.seat = pendingSeat; revealed = false; saveUI(); }
+  if (b.id === 'seatYes' && p && pendingSeat) {
+    if (Net.ready) { claimSeat(pendingSeat); renderMe(); return; }
+    writeLock(p, pendingSeat); S.seat = pendingSeat; revealed = false; saveUI();
+  }
   pendingSeat = 0; renderMe();
 };
 function placard(s) {
@@ -932,6 +979,7 @@ function showStep(n, scroll) {
   document.querySelectorAll('#hostSetup .steps i').forEach((el, i) => el.classList.toggle('on', i < hostStep));
   $('copyMsg').textContent = '';
   if (scroll) document.querySelector('main').scrollIntoView({ block: 'start' });
+  try { if (roomOpen()) Net.send(roomMsg()); } catch {}
 }
 $('hostSetup').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && !b.disabled) showStep(+b.dataset.go, true); });
 showStep(1);
@@ -1282,11 +1330,25 @@ function drawAlive() {
 function stage(html, bind) { $('stage').innerHTML = html; if (bind) bind(); }
 
 /* ---------- 主持手机：把夜里的操作发到玩家手机上 ---------- */
-const HN = { seen: {}, wait: null, n: 0, timer: 0 };
+const HN = { seen: {}, own: {}, dup: {}, wait: null, n: 0, timer: 0 };
+// 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
+const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number) });
 const hostWatching = () => Net.on === hostOn;
+// 房间算“开着”：主持手机停在房间码或开始那一步，或者已经开局
+const roomOpen = () => G.phase !== 'setup' || (S.view === 'host' && hostStep >= 2);
 function hostOn(m) {
   if (!m) return;
-  if (m.t === 'hi') { HN.seen[m.seat] = Date.now(); hostSeen(); return; }
+  if (m.t === 'hi') {
+    HN.seen[m.seat] = Date.now();
+    if (m.dev) { if (!HN.own[m.seat]) HN.own[m.seat] = m.dev; else if (HN.own[m.seat] !== m.dev) HN.dup[m.seat] = Date.now(); }
+    hostSeen(); return;
+  }
+  if (m.t === 'claim') {
+    const ok = !HN.own[m.seat] || HN.own[m.seat] === m.dev;
+    if (ok) HN.own[m.seat] = m.dev;
+    Net.send({ t: ok ? 'grant' : 'deny', seat: m.seat, dev: m.dev }); Net.send(roomMsg()); return;
+  }
+  if (m.t === 'who') { if (roomOpen()) Net.send(roomMsg()); return; }
   if (m.t === 'act' && HN.wait && HN.wait.id === m.id && HN.wait.to.includes(m.seat)) HN.wait.done(m.v);
 }
 const hostLive = () => Object.keys(HN.seen).filter(k => Date.now() - HN.seen[k] < 12000).map(Number).sort((a, b) => a - b);
@@ -1294,7 +1356,8 @@ function hostSeen() {
   const el = $('netSeen'); if (!el) return;
   $('remoteRow').hidden = !Net.ready;
   const p = parseCode(S.roomCode), on = hostLive();
-  el.textContent = !p ? '' : on.length ? `已连上 ${on.length} / ${p.n} 部手机：${on.join('、')} 号` : '还没有手机连上。大家输入房间码、选好座位后会出现在这里。';
+  const dup = Object.keys(HN.dup).filter(k => Date.now() - HN.dup[k] < 12000);
+  el.textContent = !p ? '' : (on.length ? `已连上 ${on.length} / ${p.n} 部手机：${on.join('、')} 号` : '还没有手机连上。大家输入房间码、选好座位后会出现在这里。') + (dup.length ? `　注意：${dup.join('、')} 号有两部手机在用，请其中一位换个房间码重新进。` : '');
   $('remoteBox').hidden = !Net.ready;
 }
 function hostSync() { // 设置阶段听谁连上了；开局后每隔几秒报一次状态
@@ -1303,9 +1366,9 @@ function hostSync() { // 设置阶段听谁连上了；开局后每隔几秒报�
   const inGame = G.phase !== 'setup';
   const p = parseCode(inGame ? G.code : S.roomCode);
   if (!p || (!inGame && S.view !== 'host')) return;
-  if (Net.topic !== netTopic(p)) HN.seen = {};
+  if (Net.topic !== netTopic(p)) { HN.seen = {}; HN.own = {}; HN.dup = {}; }
   Net.join(netTopic(p), hostOn);
-  const beat = () => { if (!hostWatching()) return; if (G.phase !== 'setup' && G.remote) Net.send({ t: 'state', on: true }); hostSeen(); };
+  const beat = () => { if (!hostWatching()) return; if (roomOpen()) Net.send(roomMsg()); if (G.phase !== 'setup' && G.remote) Net.send({ t: 'state', on: true }); hostSeen(); };
   HN.timer = setInterval(beat, 4000); beat();
 }
 // 向这些座位的手机发起一次操作，返回结果。主持手机上只显示“请等待”，不透露轮到谁
