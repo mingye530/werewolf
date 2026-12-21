@@ -84,6 +84,11 @@ details.vpick{margin-top:14px}
 .grid button{min-height:60px;padding:6px 0;border-radius:14px;font:500 20px/1 var(--mono)}
 .grid button.sel{background:var(--ink);color:var(--void);border-color:transparent}
 #modeBox button{flex:1}
+.chat{margin-top:14px;text-align:left}
+.chat-log{max-height:9.5em;overflow-y:auto;font-size:14px;line-height:1.6}
+.chat-log b{font-family:var(--mono);font-weight:500;margin-right:.5em;color:var(--dim)}
+.chat .row{margin-top:8px;flex-wrap:nowrap}
+.chat input{flex:1;min-width:0;font-size:16px}
 #modeBox button.sel{background:var(--ink);color:var(--void);border-color:transparent}
 .grid button.dead{text-decoration:line-through;opacity:.3}
 .counter{display:grid;grid-template-columns:1fr auto 3em auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--hair)}
@@ -334,7 +339,7 @@ html.xmas .snow{display:block}
 <div class="row"><button id="endGame">结束这局</button></div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.21-1</p>
+<p class="ver" id="ver">版本 12.21-2</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -715,6 +720,7 @@ function plOn(m) {
     if (PL.ask && PL.ask.id === m.id) { PL.done[m.id] = 1; PL.ask = null; plDraw(); }
     return;
   }
+  if (m.t === 'chat') { if (PL.ask && PL.ask.chat && PL.ask.chat === m.k && m.seat !== S.seat) { chatDraw(); PL.chatLog.push([m.seat, String(m.s).slice(0, 60)]); chatDraw(); } return; }
   if (m.t === 'sel' && PL.ask && !PL.ask.solo && PL.ask.id === m.id && m.seat !== S.seat) { PL.mates[m.seat] = m.v; plMates(); }
 }
 // 异地：法官手机播报的每一句，这部手机也显示并念出来
@@ -725,6 +731,20 @@ function plSay(m) {
 document.addEventListener('pointerdown', () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} }, { once: true }); // 手机要先碰一下屏幕才允许出声
 const spLeft = () => { if (!PL.spEnd) return ''; const sec = Math.max(0, Math.ceil((PL.spEnd - Date.now()) / 1000)); return ' · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 setInterval(() => { if (PL.st && PL.st.sp) plGame(); }, 1000);
+// 异地：狼人夜里的文字聊天。只在狼人选人的界面里出现，只有收到这次选人的手机才显示
+function chatDraw() {
+  const el = $('chatLog'), a = PL.ask; if (!el || !a || !a.chat) return;
+  if (PL.chatK !== a.chat) { PL.chatK = a.chat; PL.chatLog = []; }
+  el.textContent = '';
+  for (const [seat, t] of PL.chatLog) { const p = document.createElement('div'), b = document.createElement('b'); b.textContent = seat + ' 号'; p.append(b, t); el.append(p); }
+  el.scrollTop = el.scrollHeight;
+}
+function chatSend() {
+  const el = $('chatIn'), a = PL.ask; if (!el || !a || !a.chat) return;
+  const t = el.value.trim().slice(0, 60); if (!t) return;
+  el.value = ''; PL.chatLog.push([S.seat, t]); chatDraw();
+  Net.send({ t: 'chat', k: a.chat, seat: S.seat, s: t, n: Date.now() });
+}
 function plMates() {
   const el = $('actMates'); if (!el) return;
   const t = Object.keys(PL.mates).map(k => `${k} 号选了 ${PL.mates[k] > 0 ? PL.mates[k] + ' 号' : PL.ask.none || '不选'}`).join('，');
@@ -735,8 +755,8 @@ function plDraw() {
   box.hidden = !a; document.body.classList.toggle('acting', !!a);
   if (!a) { box.innerHTML = ''; return; }
   if (a.kind === 'pick') {
-    box.innerHTML = `<div class="act-in"><div class="narr">${a.title}</div>${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) || (a.noSelf && s === S.seat) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p><div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
-    plMates();
+    box.innerHTML = `<div class="act-in"><div class="narr">${a.title}</div>${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) || (a.noSelf && s === S.seat) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p>${a.chat ? '<div class="chat"><div class="chat-log" id="chatLog"></div><div class="row"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="和狼队友说"><button id="chatSend">发送</button></div></div>' : ''}<div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
+    plMates(); chatDraw();
   } else {
     box.innerHTML = `<div class="act-in">${a.html}<div class="row">${a.options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
   }
@@ -797,6 +817,7 @@ function plDo(k, v) { // 发给主持手机，反复发到它回“办了”为�
 function outEnd() { if (PL.out) clearInterval(PL.out.iv); PL.out = null; }
 $('act').onclick = e => {
   const a = PL.ask, b = e.target.closest('button'); if (!a || !b || b.disabled) return;
+  if (b.id === 'chatSend') return chatSend();
   if (b.dataset.v != null) return plAnswer(b.dataset.v);
   if (b.id === 'actOk') return plAnswer(PL.sel);
   if (b.dataset.s != null) {
@@ -806,6 +827,8 @@ $('act').onclick = e => {
     if (!a.solo && !a.local) Net.send({ t: 'sel', id: a.id, seat: S.seat, v: PL.sel });
   }
 };
+
+$('act').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chatIn' && !e.isComposing) { e.preventDefault(); chatSend(); } });
 
 /* ---------- 这部手机该显示哪一页 ----------
    正在主持、或者自己建了房间 → 法官页；听到别人建的房间 → 选座位 / 身份卡；刚打开先等几秒；一直没有房间 → 法官页 */
@@ -1444,7 +1467,7 @@ const hostWatching = () => Net.on === hostOn;
 const roomOpen = () => G.phase !== 'setup' || (S.role === 'host' && hostStep >= 2);
 function hostOn(m) {
   if (!m) return;
-  if (m.t === 'sel') { if (LOOP()) plOn(m); return; } // 狼队友选了谁：法官手机自己是狼时也要看到
+  if (m.t === 'sel' || m.t === 'chat') { if (LOOP()) plOn(m); return; } // 狼队友选了谁：法官手机自己是狼时也要看到
   if (m.t === 'room') { // 别的手机也建了房间：我还没建、对方已经开局、或者对方排在前面，就让给它，自己去选座位
     if (G.phase === 'setup' && (S.role !== 'host' || m.g || (m.h && m.h < DEVID))) { hostStep = 1; S.role = ''; showStep(1); plRoom(m); }
     return;
@@ -1676,7 +1699,7 @@ async function agreeBy(role, o) {
   let note = '';
   for (;;) {
     let to = seatsOf(role); const on = to.filter(s => hostLive().includes(s)); if (on.length) to = on; // 连不上的手机不等
-    const r = await askTeam(to, { kind: 'pick', title: o.title, text: note || (to.length > 1 ? '选的一样才算数' : ''), none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认' });
+    const r = await askTeam(to, { kind: 'pick', title: o.title, text: note || (to.length > 1 ? '选的一样才算数' : ''), none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认', chat: G.far && to.length > 1 ? G.code + '-' + G.night : '' });
     if (typeof r === 'number') return r;
     note = '刚才没选到一起：' + Object.keys(r).map(k => `${k} 号选了 ${r[k] > 0 ? r[k] + ' 号' : (o.none || '不选')}`).join('，') + '。请商量后重新选。';
   }
