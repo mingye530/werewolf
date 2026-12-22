@@ -142,13 +142,19 @@ main:has(#hostGame:not([hidden])) .ver,main:has(#cardBox:not([hidden])) .ver{dis
 
 /* ---------- 等待、选座位、等大家进来 ---------- */
 .waitline{position:absolute;left:0;right:0;bottom:16%;text-align:center;font:600 19px/1.4 var(--serif);color:var(--ink);text-shadow:0 2px 10px #000}
-.low h2{font-size:min(9.4cqw,44px);line-height:1.2;text-align:center}
+/* 面板上沿那段渐变是透明的，不能挡住后面的塔 */
+.low{pointer-events:none}
+.low>*{pointer-events:auto}
+.low h2{pointer-events:none;font-size:min(9.4cqw,44px);line-height:1.2;text-align:center}
 .low .grid{--gc:5;--bh:54px;gap:8px 7px;margin-top:12px}
 .low .grid:has(>:nth-child(16)){--gc:6}
 .seatok{text-align:center}
 .seatok b{display:block;font:900 min(9.4cqw,44px)/1.25 var(--serif);text-shadow:0 1px 0 #6b4822,0 3px 16px rgba(0,0,0,.8)}
 .seatok b.sm{font-size:19px;font-weight:600;text-shadow:0 2px 8px #000}
 .seatok .hint{margin:4px 0 0!important}
+.seatok .plate{margin-top:14px}
+.seatok input{font:600 20px/1 var(--serif)}
+.seatok button:disabled{opacity:.45}
 .netmsg{margin:6px 0 0;text-align:center}
 
 /* ---------- 身份牌 ---------- */
@@ -274,8 +280,25 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 
 /* ---------- 法官：等大家进来 ---------- */
 .room .low{padding-top:70px}
-.room .cnt{text-align:center;font:900 min(9.4cqw,42px)/1.2 var(--serif);text-shadow:0 1px 0 #6b4822,0 3px 16px rgba(0,0,0,.8)}
+.room .cnt{pointer-events:none;text-align:center;font:900 min(9.4cqw,42px)/1.2 var(--serif);text-shadow:0 1px 0 #6b4822,0 3px 16px rgba(0,0,0,.8)}
 .room .cnt small{display:block;font:400 14px/1.4 var(--sans);color:#ffb59f;text-shadow:none}
+.who{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 6px;margin-top:10px}
+.who button,.pals button{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;min-height:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;letter-spacing:0;font:400 12px/1.25 var(--sans);color:var(--dim)}
+.who button{flex:0 0 calc((100% - (var(--c,5) - 1)*6px)/var(--c,5))}
+.who button span,.pals button span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pals button{font-size:min(12px,3.25vw)}
+.pals{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 4px;margin-top:14px}
+/* 头像：白底的压成羊皮纸色，免得在夜里太亮 */
+.fc{display:grid;place-items:center;width:min(46px,100% - 5px);aspect-ratio:1;border-radius:24%;background:#f1e0bd url(img/faces.webp?v=1) 0 0/500% 200%;background-blend-mode:multiply;box-shadow:0 0 0 1.5px var(--brass-lo),0 3px 9px rgba(0,0,0,.6);font-style:normal}
+.fc.tx{background:linear-gradient(#5d3f1f,#2c1a0d);font:900 21px/1 var(--serif);color:var(--brass-hi)}
+.fc.add,.fc.no0{background:rgba(15,9,5,.55);box-shadow:none;border:1.5px dashed rgba(183,140,80,.5);font:400 24px/1 var(--serif);color:var(--dim)}
+.fc.no0{font-weight:900;font-size:18px;color:var(--faint)}
+.pals .sel .fc,.who .sel .fc{box-shadow:0 0 0 3px var(--brass-hi),0 0 18px rgba(246,213,150,.5)}
+.pals .add,.pals .sel .add{border-color:var(--brass)}
+.pals .sel,.who .in,.who .sel{color:var(--ink);font-weight:600}
+.pals button:disabled{opacity:.26;filter:grayscale(1)}
+.who em{position:absolute;left:calc(50% - 31px);top:-5px;display:grid;place-items:center;width:20px;height:22.4px;padding-bottom:2px;clip-path:var(--shield);background:linear-gradient(#fbe3ab,#d7a24f 60%,#a87431);font:900 12px/1 var(--serif);color:#2a1706}
+.cast.mute .c-no{opacity:0;visibility:hidden}
 .seg{display:flex;margin-top:12px;border-radius:7px;border:1px solid var(--brass-lo);overflow:hidden;background:#140c07}
 .seg button{flex:1;min-height:46px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--dim)}
 .seg button.sel{background:linear-gradient(#5d3f1f,#3c2611);color:#ffedc6}
@@ -458,6 +481,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 <button class="toCard" id="toCard0" type="button" hidden>我的身份</button>
 <div class="low">
 <div class="cnt" id="netNeed" aria-live="polite"></div>
+<div class="who" id="who"></div>
 <div class="seg" id="modeBox"><button data-m="near">面对面</button><button data-m="far">异地</button></div>
 <div id="roomAct"></div>
 <div class="stepnav"><button data-go="1">上一步</button><button class="primary" id="startGame">开始第一晚</button></div>
@@ -492,7 +516,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.22-2</p>
+<p class="ver" id="ver">版本 12.22-4</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -717,6 +741,7 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
   let uc = null;
   const blip = (f = 1400, d = .05, v = .035, type = 'sine', f2) => {
     try {
+      if (window.uiQuiet && uiQuiet()) return;
       if (!uc) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; uc = new C(); }
       if (uc.state === 'suspended') uc.resume();
       const o = uc.createOscillator(), g = uc.createGain(), t = uc.currentTime;
@@ -848,6 +873,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) BOOT
 // 玩法：面对面（法官手机放桌上出声）或异地（每部手机都播报流程，法官手机也能选座位参加）
 function isFar() { try { if (G.phase !== 'setup') return !!G.far; } catch {} return S.mode === 'far' && Net.ready; }
 // 异地时法官手机自己也是一个玩家：它发给玩家的消息同时交给本机的玩家界面，本机玩家发出的操作直接交给本机的法官
+// 面对面时，旁边的人一听就知道谁在操作：坐下的玩家手机不出声也不震动，主持手机夜里不响按键音
+window.uiQuiet = () => S.view === 'host' ? !isFar() && G.phase === 'night' : !!S.seat && !(PL.room && PL.room.far);
 function LOOP() { try { return isFar() && S.hostSeat > 0 && (G.phase !== 'setup' || S.role === 'host'); } catch { return false; } }
 function curCode() {
   try { if (G.phase !== 'setup') return G.code; if (S.role === 'host') return (parseCode(S.roomCode) || {}).code || ''; } catch {}
@@ -858,9 +885,13 @@ function curCode() {
 const PL = { st: null, doing: null, banner: '', seen: 0, heard: 0, ask: null, sel: -1, mates: {}, done: {}, out: null, timer: 0, ever: {}, hostId: '', taken: [], claim: null, note: '' };
 let DEVID = store.get('lrs-dev'); if (!DEVID) { DEVID = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('lrs-dev', DEVID); }
 // 选座位：联网时先向主持手机认领，它同意了才锁定
+const FRIENDS = ['真心', 'RuiZ', '口十日月', '杨景然', '特特', '苏菲', '赵天虎', '全全', '星星', 'Rita']; // 顺序和 img/faces.webp 里的头像一致：每行五个
+const esc = t => t.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const face = nm => { const i = FRIENDS.indexOf(nm); return i < 0 ? `<i class="fc tx">${esc([...nm][0] || '')}</i>` : `<i class="fc" style="background-position:${i % 5 * 25}% ${i > 4 ? 100 : 0}%"></i>`; }; // 名单外的人用名字的第一个字
+const cleanName = t => [...String(t == null ? '' : t).replace(/\s+/g, ' ').trim()].slice(0, 12).join(''), myName = () => cleanName(store.get('lrs-name'));
 function claimSeat(seat) {
   const c = PL.claim = { seat, iv: 0, to: 0 };
-  const go = () => Net.send({ t: 'claim', seat, dev: DEVID });
+  const go = () => Net.send({ t: 'claim', seat, dev: DEVID, nm: myName() });
   c.iv = setInterval(go, 1000); go();
   c.to = setTimeout(() => { if (PL.claim === c) { claimEnd(); PL.note = '没收到回应，请再点一次'; renderMe(); } }, 6000);
 }
@@ -875,7 +906,7 @@ function plSync() { // 不是法官的手机：听房间广播，坐下后定时
   clearInterval(PL.timer);
   const hi = () => {
     if (Net.on !== plOn) return;
-    if (S.seat && parseCode(S.code)) Net.send({ t: 'hi', seat: S.seat, dev: DEVID });
+    if (S.seat && parseCode(S.code)) Net.send({ t: 'hi', seat: S.seat, dev: DEVID, nm: myName() });
     if (Date.now() - PL.heard > 5000) Net.send({ t: 'who' });
     plMsg(); wakeSync(); route();
   };
@@ -896,6 +927,10 @@ function plRoom(m) {
     renderMe(); route(); return;
   }
   PL.heard = Date.now(); if (m.h) PL.hostId = m.h; PL.room = m;
+  if (!S.seat && m.own) { // 主持手机已经登记了我、只是那条回应没收到：直接坐下
+    const k = +Object.keys(m.own).find(k => m.own[k] === DEVID && +k <= np.n) || 0;
+    if (k && (!PL.claim || PL.claim.seat === k)) { claimEnd(); pendingSeat = 0; writeLock(np, k); S.seat = k; revealed = false; PL.note = ''; saveUI(); PL.taken = m.taken || []; PL.ever[np.code] = 1; renderMe(); route(); return; }
+  }
   const first = !PL.ever[np.code]; PL.ever[np.code] = 1;
   const t = (m.taken || []).slice().sort().join();
   if (first || t !== PL.taken.slice().sort().join()) { PL.taken = m.taken || []; if (!S.seat && PL.taken.includes(pendingSeat) && !PL.claim) pendingSeat = 0; renderMe(); } else plMsg();
@@ -1150,11 +1185,18 @@ function renderMe() {
   if (L && L <= p.n) S.seat = L; else if (S.seat && !L) S.seat = 0;
   if (S.seat > p.n) S.seat = 0;
   if (S.seat) pendingSeat = 0;
-  $('seatOk').hidden = !pendingSeat;
-  if (pendingSeat) $('seatOk').innerHTML = `<b>你是 ${pendingSeat} 号吗？</b><p class="hint">确定后不能再换</p><div class="row"><button id="seatNo">重选</button><button id="seatYes" class="primary">确定</button></div>`;
+  // 内容没变就不重画，免得别人坐下时把正在打的名字冲掉
+  const okEl = $('seatOk'), okK = S.seat ? '' : PL.claim ? 'c' + PL.claim.seat : pendingSeat ? 'p' + pendingSeat + PL.note : PL.note ? 'n' + PL.note : '';
+  okEl.hidden = !okK;
+  if (okEl.dataset.k !== okK) {
+    okEl.dataset.k = okK;
+    okEl.innerHTML = okK[0] === 'c' ? `<b class="sm">正在确认 ${PL.claim.seat} 号……</b>`
+      : okK[0] === 'p' ? `<b>${pendingSeat} 号，你是谁？</b><p class="hint">${PL.note || '确定后不能再换'}</p><div class="pals" id="pals">${FRIENDS.map(n => `<button type="button" data-n="${n}">${face(n)}<span>${n}</span></button>`).join('')}<button type="button" data-n=""><i class="fc add">+</i><span>其他人</span></button></div><div class="plate" id="nameRow"><input id="seatName" type="text" maxlength="12" placeholder="你的名字" aria-label="你的名字" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div><div class="row"><button id="seatNo">重选</button><button id="seatYes" class="primary">确定</button></div>`
+      : okK ? `<b class="sm">${PL.note}</b>` : '';
+    if (okK[0] === 'p') { if (PL.who == null) { const m = myName(); PL.other = !!m && !FRIENDS.includes(m); PL.who = m; } if (PL.other) $('seatName').value = PL.who; }
+  }
+  if (okK[0] === 'p') palsDraw();
   $('changeSeat').hidden = !!L;
-  if (!S.seat && !pendingSeat && PL.note) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b class="sm">${PL.note}</b>`; }
-  if (!S.seat && PL.claim) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b class="sm">正在确认 ${PL.claim.seat} 号……</b>`; }
   $('seatTi').hidden = !!pendingSeat || !!PL.claim;
   $('seatBox').hidden = !!S.seat;
   if (!S.seat) { // 有人坐的塔亮着，空着的塔是黑的
@@ -1162,6 +1204,7 @@ function renderMe() {
     seatCast.set({ n: p.n, off: all.filter(s => !lit(s)), tab: true, cls: s => s === me ? 'sel' : PL.taken.includes(s) ? 'taken' : 'free' });
     $('seatMany').hidden = p.n < 13 || !!me; // 人太多时塔挨得太近，另外给一排盾牌点
     $('seatMany').innerHTML = p.n < 13 ? '' : all.map(s => `<button data-s="${s}"${lit(s) ? ' disabled' : ''}>${s}</button>`).join('');
+    clearNo($('seatCast'), okEl);
   } else if (!$('idleArt').src) $('idleArt').src = pic('idle');
   $('cardBox').hidden = !S.seat;
   $('voteGrid').innerHTML = Array.from({ length: p.n }, (_, i) => i + 1).filter(s => s !== S.seat).map(s => `<button data-s="${s}">${s}</button>`).join('');
@@ -1218,7 +1261,7 @@ function holdStart(x, y) {
   holdT = setTimeout(() => {
     revealed = true; drawCard();
     if (window.uiBlip) uiBlip(1320, .12, .03, 'sine', 1760);
-    try { navigator.vibrate && navigator.vibrate(20); } catch {}
+    try { if (!uiQuiet()) navigator.vibrate && navigator.vibrate(20); } catch {}
   }, HOLD_MS);
 }
 function holdEnd() { if ($('card').dataset.s !== 'idle') hideCard(); else holdPtr = null; }
@@ -1286,13 +1329,25 @@ function tiltTick() {
 $('code').oninput = e => { PL.banner = ''; PL.st = null; S.code = e.target.value; S.seat = 0; pendingSeat = 0; revealed = false; saveUI(); renderMe(); };
 $('seatOk').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.n != null) { PL.other = !b.dataset.n; PL.who = b.dataset.n || cleanName($('seatName').value); palsDraw(); if (PL.other) $('seatName').focus(); return; }
   const p = parseCode(S.code);
   if (b.id === 'seatYes' && p && pendingSeat) {
+    if (!PL.who) return;
+    store.set('lrs-name', PL.who); $('seatName').blur(); scrollTo(0, 0);
     if (Net.ready && !plOffline(p)) { claimSeat(pendingSeat); renderMe(); return; }
     writeLock(p, pendingSeat); S.seat = pendingSeat; revealed = false; saveUI();
   }
   pendingSeat = 0; renderMe();
 };
+$('seatOk').addEventListener('input', e => { if (e.target.id === 'seatName') { PL.who = cleanName(e.target.value); palsDraw(); } });
+$('seatOk').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'seatName' && !e.isComposing) { e.preventDefault(); $('seatYes').click(); } });
+// 选中的亮起来，别人已经选走的点不了
+function palsDraw() {
+  const used = PL.room && Array.isArray(PL.room.who) ? PL.room.who : [];
+  if (!PL.other && used.includes(PL.who)) PL.who = '';
+  for (const b of $('pals').children) { const n = b.dataset.n; b.disabled = !!n && used.includes(n); b.classList.toggle('sel', n ? !PL.other && n === PL.who : !!PL.other); }
+  $('nameRow').hidden = !PL.other; $('seatYes').disabled = !PL.who;
+}
 function placard(s) {
   hideCard();
   const el = $('plac');
@@ -1355,11 +1410,11 @@ function showStep(n, scroll) {
 }
 // 换一副新牌：局码换掉，已经坐下的人座位沿用
 function newRound() {
-  let own = {}; try { own = HN.own; } catch {}
+  let own = {}, nm = {}; try { own = HN.own; nm = HN.nm; } catch {}
   S.roomCode = makeCode(S.roomCounts); saveUI();
   const np = parseCode(S.roomCode); if (!np) return;
   const keep = {}; for (const k of Object.keys(own)) if (+k <= np.n) keep[k] = own[k];
-  store.set('lrs-own', { t: np.code, own: keep });
+  store.set('lrs-own', { t: np.code, own: keep, nm });
 }
 $('hostSetup').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && !b.disabled) showStep(+b.dataset.go, true); });
 showStep(S.role === 'host' ? 2 : 1);
@@ -1669,7 +1724,7 @@ function drawAlive() { // 活着的塔亮灯，出局的熄灭
 function stage(html, bind) { HN.idle = false; $('stage').innerHTML = html; if (bind) bind(); }
 
 /* ---------- 主持手机：把夜里的操作发到玩家手机上 ---------- */
-const HN = { sp: 0, kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, wait: null, n: 0, timer: 0, idle: false, hush: false, last: null, did: {}, code: null };
+const HN = { nm: {}, sp: 0, kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, wait: null, n: 0, timer: 0, idle: false, hush: false, last: null, did: {}, code: null };
 // 局势广播：第几天、谁还活着。夜里结算到宣布死讯之间先不更新，免得手机比播报先知道
 function stateMsg() {
   if (HN.hush && HN.last) return HN.last;
@@ -1677,8 +1732,9 @@ function stateMsg() {
 }
 function pushState() { try { if (G.phase !== 'setup' && G.remote && hostWatching()) Net.send(stateMsg()); } catch {} }
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
-const saveOwn = () => store.set('lrs-own', { t: HN.code, own: HN.own });
-const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number), own: HN.own, h: DEVID, g: G.phase !== 'setup', r: !!G.remote, far: isFar() });
+const saveOwn = () => { const d = Object.values(HN.own); for (const k of Object.keys(HN.nm)) if (!d.includes(k)) delete HN.nm[k]; store.set('lrs-own', { t: HN.code, own: HN.own, nm: HN.nm }); };
+const setName = m => { const nm = cleanName(m.nm); if (nm && m.dev && HN.own[m.seat] === m.dev && HN.nm[m.dev] !== nm) { HN.nm[m.dev] = nm; saveOwn(); } }; // 坐下的人叫什么
+const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number), own: HN.own, who: Object.values(HN.own).map(d => HN.nm[d]).filter(Boolean), h: DEVID, g: G.phase !== 'setup', r: !!G.remote, far: isFar() });
 const hostWatching = () => Net.on === hostOn;
 // 房间算“开着”：这部手机建了房间（到了第二步），或者已经开局
 const roomOpen = () => G.phase !== 'setup' || (S.role === 'host' && hostStep >= 2);
@@ -1699,12 +1755,14 @@ function hostOn(m) {
     }
     HN.seen[m.seat] = Date.now();
     if (m.dev && !HN.own[m.seat]) { HN.own[m.seat] = m.dev; saveOwn(); }
+    setName(m);
     hostSeen(); return;
   }
   if (m.t === 'claim') {
     delete HN.kicked[m.dev + ':' + m.seat];
     const ok = !HN.own[m.seat] || HN.own[m.seat] === m.dev;
     if (ok && HN.own[m.seat] !== m.dev) { HN.own[m.seat] = m.dev; saveOwn(); }
+    if (ok) { setName(m); hostSeen(); }
     Net.send({ t: ok ? 'grant' : 'deny', seat: m.seat, dev: m.dev }); Net.send(roomMsg()); return;
   }
   if (m.t === 'do') { hostDo(m); return; }
@@ -1740,12 +1798,14 @@ function selfChanged() {
 }
 $('modeBox').onclick = e => { const b = e.target.closest('button[data-m]'); if (!b || S.mode === b.dataset.m) return; S.mode = b.dataset.m; selfChanged(); };
 /* 等人的城堡：进来一个人就亮一座塔。异地时点空着的塔就是自己坐那里；点别人坐着的塔，可以把座位空出来 */
-const roomCast = new Castle($('roomCast'), s => {
+const roomPick = s => {
   if (G.phase !== 'setup') return;
   if (HN.own[s] && HN.own[s] !== DEVID) { HN.kickAsk = HN.kickAsk === s ? 0 : s; hostSeen(); return; }
   HN.kickAsk = 0;
   if (isFar() && s !== (S.hostSeat || 0)) { S.hostSeat = s; selfChanged(); } else hostSeen();
-});
+};
+const roomCast = new Castle($('roomCast'), roomPick);
+$('who').onclick = e => { const b = e.target.closest('button'); if (b) roomPick(+b.dataset.s); };
 $('roomAct').onclick = e => {
   const b = e.target.closest('button'); if (!b || G.phase !== 'setup') return;
   if (b.dataset.a === 'judge') { S.hostSeat = 0; selfChanged(); return; }
@@ -1758,6 +1818,11 @@ $('roomAct').onclick = e => {
   }
   hostSeen();
 };
+// 下面的面板高到盖住塔上的号码时，号码先收起来
+function clearNo(box, el) {
+  const go = () => { const t = el.getBoundingClientRect().top; box.classList.toggle('mute', t > 0 && Math.max(0, ...[...box.querySelectorAll('.no')].map(x => x.getBoundingClientRect().bottom)) > t - 4); };
+  go(); requestAnimationFrame(go);
+}
 function hostSeen() {
   const el = $('netSeen'); if (!el) return;
   const far0 = isFar(), p0 = parseCode(S.roomCode);
@@ -1772,10 +1837,16 @@ function hostSeen() {
   const say = !p ? '' : (miss.length ? `${p.n - miss.length} / ${p.n} 人` : `${p.n} 人到齐`) + (dup.length ? `<small>${dup.join('、')} 号有第二部手机，已让它重选</small>` : '');
   if (need.innerHTML !== say) need.innerHTML = say;
   if (HN.kickAsk && !(HN.own[HN.kickAsk] && HN.own[HN.kickAsk] !== DEVID)) HN.kickAsk = 0;
-  const act = HN.kickAsk ? `<div class="row"><p class="hint">空出 ${HN.kickAsk} 号？</p><button data-a="no">不用</button><button data-a="kick" class="sel">空出</button></div>`
-    : !far0 ? '' : S.hostSeat ? `<div class="row"><p class="hint">你坐 ${S.hostSeat} 号</p><button data-a="judge">只当法官</button></div>` : '<div class="row"><p class="hint">你也要玩，就点一座塔坐下</p></div>';
+  const act = HN.kickAsk ? `<div class="row"><p class="hint">空出 ${HN.kickAsk} 号${esc(HN.nm[HN.own[HN.kickAsk]] ? ' ' + HN.nm[HN.own[HN.kickAsk]] : '')}？</p><button data-a="no">不用</button><button data-a="kick" class="sel">空出</button></div>`
+    : !far0 ? '' : S.hostSeat ? `<div class="row"><p class="hint">你坐 ${S.hostSeat} 号</p><button data-a="judge">只当法官</button></div>` : '<div class="row"><p class="hint">你也要玩，就点一个空位</p></div>';
   if ($('roomAct').innerHTML !== act) $('roomAct').innerHTML = act;
+  $('modeBox').hidden = !Net.ready || !!HN.kickAsk;
+  // 每个座位一格：来了的是头像和名字，没来的是空位
+  const who = p && Net.ready ? Array.from({ length: p.n }, (_, i) => { const s = i + 1, d = HN.own[s], here = d || HN.seen[s], nm = d === DEVID ? '你' : HN.nm[d] || '';
+    return `<button data-s="${s}" class="${HN.kickAsk === s ? 'sel' : here ? 'in' : ''}">${here ? face(nm || '✓') + `<em>${s}</em>` : `<i class="fc no0">${s}</i>`}<span>${here ? esc(nm || '已进入') : '空位'}</span></button>`; }).join('') : '';
+  if ($('who').dataset.h !== who) { $('who').dataset.h = who; $('who').innerHTML = who; $('who').style.setProperty('--c', p ? p.n < 6 ? p.n : p.n < 11 ? 5 : 6 : 5); }
   if (p && G.phase === 'setup') roomCast.set({ n: p.n, off: miss, tab: true, smoke: true, cls: s => HN.kickAsk === s ? 'sel' : far0 && S.hostSeat === s ? 'me' : HN.own[s] || HN.seen[s] ? '' : 'taken' });
+  clearNo($('roomCast'), need);
   if (!miss.length && /到齐才能开始/.test($('startMsg').textContent)) { $('startMsg').textContent = ''; }
 }
 // 玩家在自己手机上发起的动作：狼人自爆、猎人开枪。只在白天空闲（或正在收票）时受理，别的时候不回，手机会接着重发
@@ -1883,7 +1954,7 @@ function hostSync() { // 法官页：听谁进来了；建了房间后每隔几�
   const p = parseCode(inGame ? G.code : S.roomCode), code = p ? p.code : '';
   if (HN.code !== code) { // 换了一局：座位登记换成那一局的（新一局会带着上一局的座位）
     const o = store.get('lrs-own');
-    HN.code = code; HN.seen = {}; HN.dup = {}; HN.kicked = {}; HN.own = o && o.t === code && o.own ? o.own : {};
+    HN.code = code; HN.seen = {}; HN.dup = {}; HN.kicked = {}; HN.own = o && o.t === code && o.own ? o.own : {}; HN.nm = o && o.t === code && o.nm ? o.nm : {};
   }
   Net.join(TOPIC, hostOn);
   hostSelf();
