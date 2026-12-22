@@ -339,7 +339,7 @@ html.xmas .snow{display:block}
 <div class="row"><button id="endGame">结束这局</button></div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.21-3</p>
+<p class="ver" id="ver">版本 12.21-4</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1574,6 +1574,8 @@ function hostDo(m) {
 const SPEECH_MS = 180000;
 // 女巫、预言家夜里的操作限时：做选择 30 秒，只是看一眼结果的 15 秒。到时间算不操作
 const ACT_MS = 30000, SEE_MS = 15000;
+// 狼人要商量，给 60 秒，没选到一起重选也算在这 60 秒里。到时间：选了的人意见一致就按那个，否则空刀
+const WOLF_MS = 60000;
 function speakTurn(seat, title, say, more) {
   return new Promise(res => {
     const end = Date.now() + SPEECH_MS;
@@ -1691,24 +1693,28 @@ function askTeam(to, spec) {
   return new Promise(res => {
     const id = G.code + '-' + G.night + '-t' + (++HN.n) + '-' + Date.now().toString(36), got = {};
     const msg = Object.assign({ t: 'ask', id, to }, spec);
-    const fin = v => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; res(v); };
+    const fin = v => { if (HN.wait !== w) return; clearInterval(w.iv); clearTimeout(w.out); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; res(v); };
     const w = HN.wait = { id, to, iv: 0, done: (v, seat) => {
       Net.send({ t: 'got', id, seat });
       if (got[seat] != null) return;
       got[seat] = +v || 0;
       if (Object.keys(got).length >= to.length) { const vs = Object.values(got); fin(vs.every(x => x === vs[0]) ? vs[0] : got); }
     } };
-    w.iv = setInterval(() => Net.send(msg), 2500); Net.send(msg);
+    const end = spec.limit ? Date.now() + spec.limit : 0;
+    const send = () => { if (end) msg.left = Math.max(0, end - Date.now()); Net.send(msg); };
+    if (end) w.out = setTimeout(() => { const vs = Object.values(got); fin(vs.length && vs.every(x => x === vs[0]) ? vs[0] : 0); }, spec.limit + 1500);
+    w.iv = setInterval(send, 2500); send();
     stage(`<div class="narr">……</div><p class="hint">请等待</p>${G.far ? '' : '<div class="row"><button id="askLocal" class="ghost">手机没反应？改在这里操作</button></div>'}`, () => {
       ($('askLocal') || {}).onclick = async () => { const v = await pick(spec); fin(+v || 0); };
     });
   });
 }
 async function agreeBy(role, o) {
-  let note = '';
+  let note = ''; const end = o.limit ? Date.now() + o.limit : 0;
   for (;;) {
+    const left = end ? end - Date.now() : 0; if (end && left < 1000) return 0;
     let to = seatsOf(role); const on = to.filter(s => hostLive().includes(s)); if (on.length) to = on; // 连不上的手机不等
-    const r = await askTeam(to, { kind: 'pick', title: o.title, text: note || (to.length > 1 ? '选的一样才算数' : ''), none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认', chat: G.far && to.length > 1 ? G.code + '-' + G.night : '' });
+    const r = await askTeam(to, { kind: 'pick', title: o.title, text: note || (to.length > 1 ? '选的一样才算数' : ''), none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认', chat: G.far && to.length > 1 ? G.code + '-' + G.night : '', limit: left });
     if (typeof r === 'number') return r;
     note = '刚才没选到一起：' + Object.keys(r).map(k => `${k} 号选了 ${r[k] > 0 ? r[k] + ' 号' : (o.none || '不选')}`).join('，') + '。请商量后重新选。';
   }
@@ -1774,7 +1780,7 @@ async function runNight(tk) {
   if (has('guard')) {
     turn('guard'); shimmer();
     await narrate('守卫请睁眼。请选择今晚要守护的人。'); if (!live()) return;
-    if (aliveRole('guard')) { loop('tick'); guardT = await pickBy('guard', { title: '守卫：今晚守护谁？', none: '不守护', disabled: G.lastGuard ? [G.lastGuard] : [], confirmWord: '守护', text: G.lastGuard ? `昨晚守了 ${G.lastGuard} 号` : '' }); loop(''); }
+    if (aliveRole('guard')) { loop('tick'); guardT = await pickBy('guard', { title: '守卫：今晚守护谁？', none: '不守护', disabled: G.lastGuard ? [G.lastGuard] : [], confirmWord: '守护', text: G.lastGuard ? `昨晚守了 ${G.lastGuard} 号` : '', limit: ACT_MS }); loop(''); }
     else await idle();
     if (!live()) return;
     await narrate('守卫请闭眼。'); turn(''); if (!live()) return;
@@ -1785,7 +1791,7 @@ async function runNight(tk) {
   await wait(1200); if (!live()) return;
   await narrate('狼人请睁眼。狼人请互相确认身份，统一意见，选择今晚要袭击的人。'); if (!live()) return;
   loop('beat');
-  wolfT = await pickBy('wolf', { title: '狼人：今晚袭击谁？', none: '空刀（不袭击）', confirmWord: '袭击' }); loop(''); if (!live()) return;
+  wolfT = await pickBy('wolf', { title: '狼人：今晚袭击谁？', none: '空刀（不袭击）', confirmWord: '袭击', limit: WOLF_MS }); loop(''); if (!live()) return;
   await narrate('狼人请闭眼。'); turn(''); if (!live()) return;
   await wait(1500); if (!live()) return;
 
