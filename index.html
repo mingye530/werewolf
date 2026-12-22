@@ -7,345 +7,590 @@
 <meta name="claude:search" content="一个不需要法官的狼人杀网页。每个人在自己手机上选好座位号，按住屏幕查看自己的身份，松手即隐藏，狼人能看到同伴。另一部放在桌子中间的主持手机显示一颗会说话的法官光球，用语音念夜晚流程、记录夜间行动、宣布死亡并帮大家计票放逐。近黑底色、冷白光和超细大字的安静未来风格，适合聚会桌游，也叫 Werewolf 或 Mafia 发牌器。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@200;400;500;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* 版式：单列、左对齐、大留白。近黑底色，只用一种冷白光色，角色色只在身份卡和法官光球上出现。 */
+/* 城堡：冷的月光是法官，暖的烛火是玩家。深色木头、细黄铜、宋体大字。画面都是预先渲好的图，放在 img/ 里。 */
 :root{
   color-scheme:dark;
-  --void:#06070b;                 /* 底色：偏蓝的近黑 */
-  --surface:rgba(214,222,255,.045); /* 面板 */
-  --surface2:rgba(214,222,255,.09); /* 按钮、格子 */
-  --hair:rgba(214,222,255,.16);   /* 细线 */
-  --ink:#eef0f7;                  /* 主文字 */
-  --dim:#8f95ab;                  /* 次要文字 */
-  --light:#cfd8ff;                /* 唯一的光色 */
-  --red:#ff5a48;
-  --good:#6fe39b;
-  --moon:var(--light);            /* 旧名字，脚本里的内联样式还在用 */
-  --display:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --night:#0a0b11; --wood0:#0e0906; --wood:#1a100a; --wood2:#2b1b10;
+  --ink:#f4e4c4; --dim:#b7a283; --faint:#8f7757;
+  --brass:#d9a657; --brass-hi:#f6d596; --brass-lo:#7d5526; --moon:207,217,255; --red:#e2553c;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif; --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --shield:polygon(50% 100%,55.9% 98.7%,61.7% 96.8%,67.2% 94.5%,72.4% 91.7%,77.3% 88.4%,81.8% 84.8%,85.9% 80.7%,89.5% 76.4%,92.7% 71.7%,95.3% 66.8%,97.3% 61.6%,98.8% 56.4%,99.7% 51%,100% 45.5%,100% 7.6%,92.9% 7.6%,85.7% 7.2%,78.6% 6.4%,71.4% 5.3%,64.3% 3.8%,57.1% 2%,50% 0%,42.9% 2%,35.7% 3.8%,28.6% 5.3%,21.4% 6.4%,14.3% 7.2%,7.1% 7.6%,0% 7.6%,0% 45.5%,0.3% 51%,1.2% 56.4%,2.7% 61.6%,4.7% 66.8%,7.3% 71.7%,10.5% 76.4%,14.1% 80.7%,18.2% 84.8%,22.7% 88.4%,27.6% 91.7%,32.8% 94.5%,38.3% 96.8%,44.1% 98.7%);
+  --full:max(100vh,540px);
 }
+@supports(height:100svh){:root{--full:max(100svh,540px)}}
+@property --mc{syntax:'<number>#';inherits:true;initial-value:207,217,255}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.6 var(--display);overflow-x:clip;
-  background:radial-gradient(ellipse 70% 45% at 12% -5%,rgba(207,216,255,.14),transparent 70%),radial-gradient(ellipse 60% 40% at 100% 100%,rgba(207,216,255,.06),transparent 70%),var(--void);background-attachment:fixed}
-button,input,select{font:inherit;color:inherit}
 [hidden]{display:none!important}
-
-/* ---------- 控件 ---------- */
-button{cursor:pointer;min-height:48px;padding:10px 20px;border-radius:999px;border:1px solid var(--hair);background:var(--surface2);font-weight:500;transition:border-color .2s,background .2s,transform .12s}
-button:hover:not(:disabled){border-color:var(--light)}
-button:active:not(:disabled){transform:scale(.97)}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--light);outline-offset:2px}
-button.primary{background:var(--ink);color:var(--void);border-color:transparent}
-button.danger{background:var(--red);color:#1a0503;border-color:transparent}
-button:disabled{opacity:.3;cursor:default}
-input{width:100%;min-height:52px;padding:10px 0;font-size:18px;border:0;border-bottom:1px solid var(--hair);border-radius:0;background:transparent;transition:border-color .2s}
-input:focus{border-bottom-color:var(--light)}
-input:focus-visible{outline:0;box-shadow:0 1px 0 var(--light)}
-input::placeholder{color:#565b6e}
-#code,#hostCode{font:500 28px/1.2 var(--mono);letter-spacing:.2em;text-transform:uppercase}
-select{flex:1;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--hair);background:var(--void)}
-input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;flex:none;accent-color:var(--light)}
-input[type=range]{min-height:36px;padding:0;border:0;accent-color:var(--light)}
-label{display:block;margin:26px 0 6px;font:400 12px/1.4 var(--mono);letter-spacing:.12em;color:var(--dim)}
-.hint{color:var(--dim);font-size:14px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.toggle{display:flex;align-items:center;gap:12px;margin-top:14px}
-.toggle label{font:400 16px/1.5 var(--display);letter-spacing:0;color:var(--ink)}
-
-/* ---------- 顶部与导航 ---------- */
-header{position:relative;max-width:640px;margin:0 auto;padding:88px 20px 22px}
-.kicker{font:400 12px/1 var(--mono);letter-spacing:.3em;color:var(--dim)}
-h1{margin:14px 0 0;font:200 clamp(36px,10vw,56px)/1.1 var(--display);letter-spacing:.02em;text-wrap:balance}
-header p{margin:12px 0 0;color:var(--dim);font-size:15px;max-width:24em}
-h2{margin:0;font:200 26px/1.25 var(--display);letter-spacing:.02em}
-.serif{font-family:var(--display)}
-main{max-width:640px;margin:0 auto;padding:0 20px 72px}
-nav{display:flex;gap:4px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--hair);background:rgba(6,7,11,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-nav button{flex:1;position:relative;min-height:52px;padding:8px 6px;border:0;border-radius:0;background:transparent;color:var(--dim);font-weight:400}
-nav button[aria-selected=true]{color:var(--ink);font-weight:500}
-nav button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--light);box-shadow:0 0 12px var(--light)}
-section{padding-top:8px;animation:secin .4s ease both}
+html{background:var(--wood0);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.55 var(--sans);overflow-x:clip;background:var(--wood0)}
+main{position:relative;width:min(100vw,max(430px,62vh));margin:0 auto}
+section{animation:secin .5s ease}
 @keyframes secin{from{opacity:0}}
+h1,h2,.ti{margin:0;font-family:var(--serif);font-weight:900;color:var(--ink);text-shadow:0 1px 0 #6b4822,0 3px 16px rgba(0,0,0,.8)}
+.hint{color:var(--dim);font-size:15px}
 
-/* ---------- 面板与列表 ---------- */
-.setup,.votebox,details,.vpick,.seatok{margin-top:16px;padding:16px 18px;border-radius:16px;border:1px solid var(--hair);background:var(--surface)}
-.setup{font-size:15px}
-details{margin-top:24px}
-summary{cursor:pointer;font-weight:500}
-.votebox{margin-top:28px}
-.vpick label{margin:14px 0 4px}
-details.vpick{margin-top:14px}
-.vpick label+.row{margin-top:6px}
-.seatok{border-color:var(--light);text-align:center}
-.seatok b{font:200 28px/1.3 var(--display)}
-.seatok .row{justify-content:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:12px}
-.grid button{min-height:60px;padding:6px 0;border-radius:14px;font:500 20px/1 var(--mono)}
-.grid button.sel{background:var(--ink);color:var(--void);border-color:transparent}
-#modeBox button{flex:1}
-.chat{margin-top:14px;text-align:left}
-.chat-log{max-height:9.5em;overflow-y:auto;font-size:14px;line-height:1.6}
-.chat-log b{font-family:var(--mono);font-weight:500;margin-right:.5em;color:var(--dim)}
-.chat .row{margin-top:8px;flex-wrap:nowrap}
-.chat input{flex:1;min-width:0;font-size:16px}
-#modeBox button.sel{background:var(--ink);color:var(--void);border-color:transparent}
-.grid button.dead{text-decoration:line-through;opacity:.3}
-.counter{display:grid;grid-template-columns:1fr auto 3em auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--hair)}
-.counter b{font-size:17px;font-weight:500}
-.counter small{display:block;color:var(--dim);font-weight:400;font-size:13px}
-.counter output,.tally output{text-align:center;font:500 22px/1 var(--mono);font-variant-numeric:tabular-nums}
-.counter button,.tally button{width:48px;padding:0;font-size:22px;font-weight:400}
-.tally button{width:40px;min-height:40px;font-size:20px}
-.code{margin-top:16px;padding:26px 18px;border-radius:20px;border:1px solid var(--hair);background:var(--surface);text-align:center;font:500 clamp(40px,13vw,68px)/1.1 var(--mono);letter-spacing:.16em;text-indent:.16em;overflow-wrap:anywhere}
-.alive{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}
-.alive span{padding:10px 0;border-radius:12px;border:1px solid var(--hair);background:var(--surface);text-align:center;font:500 16px/1.3 var(--mono)}
-.alive span small{font-family:var(--display);font-size:12px}
-.alive span.d{opacity:.3;text-decoration:line-through}
-.alive span.i::after{content:"·白痴";font:400 11px var(--display)}
-.tally{display:grid;grid-template-columns:3.4em 1fr auto 2em auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair)}
-.tally .bar{height:6px;border-radius:3px;background:var(--light);box-shadow:0 0 10px color-mix(in srgb,var(--light) 60%,transparent)}
-.log{margin-top:16px;padding-left:1.6em;font:400 13px/1.6 var(--mono);color:var(--dim)}
-.log li{margin:2px 0}
+/* ---------- 控件：黄铜是主按钮，深木是次按钮 ---------- */
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:50px;padding:8px 20px;border-radius:7px;border:1px solid var(--brass-lo);background:linear-gradient(#3a2616,#24160c);color:var(--ink);font:600 17px/1.2 var(--serif);letter-spacing:.06em;box-shadow:inset 0 1px 0 rgba(255,220,160,.16),0 4px 12px rgba(0,0,0,.45);transition:transform .12s,filter .2s;-webkit-tap-highlight-color:transparent}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.34;cursor:default}
+button.primary{border-color:#f0cd8c;color:#2a1706;font-weight:900;background:linear-gradient(#f3d08d,#cf9a48 46%,#a87431);box-shadow:inset 0 1px 0 #fff0cb,inset 0 -1px 0 #6d451a,0 4px 14px rgba(0,0,0,.55)}
+button.sel{border-color:var(--brass);background:linear-gradient(#5d3f1f,#3c2611);color:#ffedc6}
+button.ghost{min-height:44px;background:none;border-color:rgba(183,162,131,.34);box-shadow:none;color:var(--dim);font:400 14px/1.2 var(--sans);letter-spacing:0}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brass-hi);outline-offset:3px}
+.row{display:flex;gap:12px;margin-top:16px}
+.row>button{flex:1;padding-left:8px;padding-right:8px}
+label{color:var(--dim);font-size:14px}
+input{min-height:50px}
+select{flex:1;min-height:46px;padding:6px 10px;border-radius:7px;border:1px solid var(--brass-lo);background:var(--wood)}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;width:46px;height:27px;min-height:0;margin:0;flex:none;border-radius:14px;border:1px solid var(--brass-lo);background:#130b06;cursor:pointer;transition:background .2s}
+input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#7d6a50;transition:transform .2s,background .2s}
+input[type=checkbox]:checked{background:#5d3f1f}
+input[type=checkbox]:checked::before{transform:translateX(19px);background:radial-gradient(circle at 38% 30%,#ffe9b8,#d9a657 60%,#8a5c28)}
+input[type=range]{width:100%;min-height:36px;accent-color:var(--brass)}
+.plate{border-radius:8px;padding:1px;background:linear-gradient(#f0cd8c,#7d5526 40%,#c08c45);box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.plate:focus-within{background:linear-gradient(#fff0cb,#c08c45 40%,#f0cd8c)}
+.plate input{display:block;width:100%;height:54px;border:0;border-radius:7px;background:linear-gradient(#140c07,#1f130b);box-shadow:inset 0 2px 7px #000;text-align:center;outline:0}
+input::placeholder{color:var(--faint)}
 
-/* ---------- 主持设置：一步一屏 ---------- */
-.steps{display:flex;align-items:center;gap:10px;margin-top:22px;font:400 12px/1 var(--mono);letter-spacing:.12em;color:var(--dim)}
-.steps span{margin-right:4px}
-.steps i{flex:1;height:1px;background:var(--hair);transition:background .3s,box-shadow .3s}
-.steps i.on{background:var(--light);box-shadow:0 0 10px var(--light)}
-.hstep{animation:secin .4s ease both}
-.hstep h2{margin:26px 0 6px;font-size:34px}
-.hstep .code{margin-top:24px;padding:60px 18px;font-size:clamp(48px,16vw,84px)}
-.stepnav{display:flex;gap:10px;margin-top:32px}
-.stepnav .primary{flex:1}
+/* ---------- 盾形号码 ---------- */
+.grid{--gc:3;--bh:clamp(62px,12.4vh,108px);display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:18px}
+.grid:has(>:nth-child(2):last-child){--gc:2}
+.grid:has(>:nth-child(4):last-child),.grid:has(>:nth-child(7):last-child),.grid:has(>:nth-child(8):last-child),.grid:has(>:nth-child(10)),.cast-list:has(>:nth-child(10)){--gc:4}
+.grid:has(>:nth-child(13)),.cast-list:has(>:nth-child(13)){--gc:5}
+.grid:has(>:nth-child(10)){--bh:clamp(56px,11vh,92px);gap:10px 9px}
+.grid button{position:relative;isolation:isolate;flex:0 0 calc((100% - (var(--gc) - 1)*12px)/var(--gc));max-width:calc(var(--bh)*.9);min-height:0;height:var(--bh);padding:0 0 4px;border:0;border-radius:0;clip-path:var(--shield);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%;box-shadow:none;font:900 calc(var(--bh)*.4)/1 var(--serif);letter-spacing:0;color:var(--ink);text-shadow:0 2px 6px #000}
+.grid button.sel{color:#2a1706;text-shadow:none}
+.grid button.sel::before{content:"";position:absolute;z-index:-1;inset:8%;clip-path:var(--shield);background:linear-gradient(#fbe3ab,#d7a24f 60%,#a87431)}
+.grid button:disabled{opacity:.3}
+.grid button:focus-visible{outline:0;filter:brightness(1.35)}
 
-/* ---------- 按住解密身份卡 ---------- */
-.hold{position:relative;isolation:isolate;margin-top:16px;padding:22px 22px 0;border-radius:20px;border:1px solid var(--hair);background:var(--void);overflow:hidden;display:flex;flex-direction:column}
-.hold::before{content:"";position:absolute;z-index:-1;left:-10%;top:-20%;width:70%;height:60%;border-radius:50%;background:color-mix(in srgb,var(--light) 22%,transparent);filter:blur(60px);animation:hdrift 19s ease-in-out infinite alternate;pointer-events:none}
-@keyframes hdrift{to{transform:translate(12%,10%) scale(1.15)}}
-.h-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;font:400 12px/1 var(--mono);letter-spacing:.08em;color:var(--dim)}
-.h-eye,.gate .gm{height:1px;background:linear-gradient(90deg,transparent,var(--light) 20%,var(--light) 80%,transparent);box-shadow:0 0 18px 1px color-mix(in srgb,var(--light) 55%,transparent);animation:hbreathe 4.5s ease-in-out infinite}
-.h-eye{margin-top:64px;transform:scaleX(.42);transform-origin:0 50%;opacity:.8;transition:transform .55s cubic-bezier(.3,0,.2,1)}
-@keyframes hbreathe{50%{opacity:.35}}
-.hold[data-s=scan] .h-eye{transform:scaleX(1);animation:none;opacity:1}
-.h-eyecap{margin-top:14px;font:400 12px/1 var(--mono);letter-spacing:.3em;color:var(--dim)}
-.h-title{margin-top:56px;font:200 clamp(40px,12vw,60px)/1.12 var(--display);letter-spacing:.02em}
-.h-sub{margin:10px 0 0;color:var(--dim);font-size:15px}
-.h-zone{margin:8px -22px 0;height:190px;display:grid;place-items:center;cursor:pointer;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.h-pad{position:relative;width:92px;height:92px;border-radius:50%;border:1px solid var(--hair);background:radial-gradient(circle,color-mix(in srgb,var(--light) 16%,transparent),transparent 70%);transition:opacity .2s}
-.h-pad::before,.h-pad::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--light) 55%,transparent);animation:hripple 3s ease-out infinite}
-.h-pad::after{animation-delay:1.5s}
-@keyframes hripple{from{transform:scale(1);opacity:.7}to{transform:scale(1.9);opacity:0}}
-.h-pad i{position:absolute;inset:34px;border-radius:50%;background:var(--light);box-shadow:0 0 24px var(--light);opacity:.9}
-.h-zone:focus-visible .h-pad{outline:2px solid var(--light);outline-offset:6px}
-.hold[data-s=scan] .h-pad{opacity:.25}
-/* 跟随手指的扫描环与全屏身份层，放在 body 下，用视口坐标定位 */
-.h-ring{position:fixed;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;z-index:96;pointer-events:none;opacity:0}
-.h-ring circle{fill:none;stroke:var(--light);stroke-width:2;stroke-linecap:round;stroke-dasharray:345;stroke-dashoffset:345;filter:drop-shadow(0 0 6px var(--light))}
+/* ---------- 城堡画面（js 里的 Castle 负责摆位置） ---------- */
+.scene{position:relative;height:var(--full);overflow:hidden;background:var(--night);container-type:inline-size}
+.cast{position:absolute;inset:0;overflow:hidden;--lv:0;--mc:207,217,255;--mt:104px;--mw:117px;transition:--mc 1.5s ease}
+.c-pl{position:absolute;pointer-events:none}
+.c-pl img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.c-pl i{position:absolute;opacity:0;transition:opacity .8s ease;background-repeat:no-repeat}
+.c-pl i.on{opacity:1}
+.c-day{position:absolute;inset:0;opacity:0;transition:opacity 2.8s ease}
+.cast.day .c-day{opacity:1}
+.c-day::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse 95% 34% at 8% 42%,rgba(255,158,74,.42),transparent),linear-gradient(transparent 12%,rgba(255,170,96,.16) 40%,transparent 62%)}
+.c-tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.6s;background:radial-gradient(circle at 50% 14%,rgba(var(--mc),.40),rgba(var(--mc),.20) 45%,rgba(var(--mc),.08));mix-blend-mode:soft-light}
+.c-sky{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.6s;background:linear-gradient(rgba(var(--mc),.20),rgba(var(--mc),.03) 60%,transparent)}
+.cast.turn .c-tint{opacity:1}
+.cast.turn .c-sky{opacity:.75}
+.c-halo{position:absolute;left:50%;top:var(--mt);width:calc(var(--mw)*5);height:calc(var(--mw)*5);margin:calc(var(--mw)*-2.5) 0 0 calc(var(--mw)*-2.5);border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(var(--mc),.62) 0,rgba(var(--mc),.34) 20%,rgba(var(--mc),.12) 42%,rgba(var(--mc),.03) 70%,transparent);opacity:calc(.42 + var(--lv)*.58);transform:scale(calc(.82 + var(--lv)*.22))}
+.c-beam{position:absolute;left:50%;top:var(--mt);width:calc(var(--mw)*4);height:52%;margin-left:calc(var(--mw)*-2);pointer-events:none;mix-blend-mode:screen;filter:blur(18px);opacity:calc(.12 + var(--lv)*.62)}
+.c-beam::before{content:"";position:absolute;inset:0;clip-path:polygon(42% 0,58% 0,92% 100%,8% 100%);background:linear-gradient(rgba(var(--mc),.36),rgba(var(--mc),.13) 55%,transparent 96%)}
+.c-moon{position:absolute;left:50%;top:var(--mt);width:var(--mw);height:var(--mw);margin:calc(var(--mw)/-2) 0 0 calc(var(--mw)/-2);border-radius:50%;overflow:hidden;isolation:isolate;pointer-events:none;transition:opacity 2.4s;background:url(img/moon.webp?v=2) 50%/100% 100%;box-shadow:0 0 18px rgba(var(--mc),.5)}
+.c-moon::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 40% 34%,var(--t1,#ff7a52),var(--t2,#c63a22) 66%,var(--t3,#7c160c));mix-blend-mode:multiply;opacity:0;transition:opacity 1.6s}
+.cast.turn .c-moon::after{opacity:1}
+.cast.day .c-moon{opacity:.5;box-shadow:none;mix-blend-mode:screen}
+.cast.day .c-halo,.cast.day .c-beam{opacity:0}
+.c-ring{position:absolute;left:50%;top:var(--mt);width:var(--mw);height:var(--mw);margin:calc(var(--mw)/-2) 0 0 calc(var(--mw)/-2);border-radius:50%;border:2px solid rgb(var(--mc));pointer-events:none;animation:cring 1.5s ease-out both}
+@keyframes cring{from{opacity:.9}to{opacity:0;transform:scale(3.2)}}
+.no,.no.sel{border:0;background:none}
+.no{position:absolute;display:grid;place-items:center;width:40px;height:34px;min-height:0;margin:-17px 0 0 -20px;padding:0;box-shadow:none;letter-spacing:0;font:900 18px/1 var(--serif);color:#ffe2ac;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 2px #000;transition:color .6s,transform .25s;pointer-events:none}
+.many .no{font-size:15px}
+.no.x{color:#b9a88e}
+.no.x::after{content:"";position:absolute;left:21%;right:21%;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:#ff5a3c;box-shadow:0 0 3px #000;transform:rotate(-28deg)}
+.no small{position:absolute;top:82%;font:500 11px/1 var(--sans);white-space:nowrap}
+.pickable{cursor:pointer}
+.pickable .no{color:#fff0cf;pointer-events:auto}
+.pickable .no.taken{color:#a18d6e}
+.no.free{isolation:isolate}
+.no.free::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:29px;height:32.5px;margin:-16px 0 0 -14.5px;clip-path:var(--shield);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%}
+.many .no.free::before{display:none}
+.no.me,.no.sel{color:#2a1706;text-shadow:none;transform:scale(1.14);z-index:2}
+.no.me::before,.no.sel::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:30px;height:34px;margin:-16.5px 0 0 -15px;clip-path:var(--shield);background:linear-gradient(#f7dca0,#cf9a48 60%,#a87431)}
+.smk{position:absolute;width:5.5%;height:3.4%;margin:-3.2% 0 0 -2.7%;border-radius:50%;background:radial-gradient(closest-side,rgba(226,220,214,.62),transparent);filter:blur(4px);transform-origin:50% 100%;opacity:0;animation:smk 3.6s ease-out both}
+.smk+.smk{animation-delay:.5s;width:4%}
+@keyframes smk{0%{opacity:0;transform:scale(.3,.1)}18%{opacity:.95}100%{opacity:0;transform:translate(9px,-52px) scale(1.9,1.35) rotate(9deg)}}
+.low{position:absolute;left:0;right:0;bottom:0;padding:84px 22px max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(9,6,4,.62) 62px,rgba(9,6,4,.93) 170px)}
+canvas#snow{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;-webkit-mask-image:linear-gradient(#000 34%,transparent 56%);mask-image:linear-gradient(#000 34%,transparent 56%);transition:opacity .5s}
+/* 雪只下在城堡的天上：弹出面板、选角色、室内的身份页都不下 */
+body:has(.sheet:not([hidden])) #snow,html:not(.dual) body:has(#v-me:not([hidden]) #cardBox:not([hidden])) #snow,body:has(#v-host:not([hidden]) #hostSetup:not([hidden]) [data-step="1"]:not([hidden])) #snow{opacity:0}
+body:has(#gate:not([hidden])) #snow{z-index:101;opacity:1!important}
+.ver{position:absolute;right:0;left:0;top:0;margin:0;padding-top:max(9px,env(safe-area-inset-top));z-index:3;text-align:center;color:var(--faint);font-size:11px;letter-spacing:.08em;pointer-events:none;opacity:.8}
+main:has(#hostGame:not([hidden])) .ver,main:has(#cardBox:not([hidden])) .ver{display:none}
+
+/* ---------- 城门 ---------- */
+.gate{position:fixed;inset:0;z-index:100;overflow:hidden;background:var(--wood0);display:flex;justify-content:center}
+.g-in{position:relative;width:min(100vw,max(430px,62vh));height:100%;min-height:440px;overflow:hidden;container-type:inline-size;background:var(--night)}
+.ly{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--fy,0%);pointer-events:none}
+.g-lamp{position:absolute;width:30cqw;height:30cqw;margin:-15cqw 0 0 -15cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(255,176,84,.42),transparent);mix-blend-mode:screen;pointer-events:none;animation:flick 3.7s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:.75}18%{opacity:1}31%{opacity:.62}47%{opacity:.95}66%{opacity:.7}82%{opacity:1}}
+.g-low{position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 46%,rgba(9,6,4,.55) 62%,rgba(9,6,4,.92) 84%)}
+.g-box{position:absolute;left:max(24px,9cqw);right:max(24px,9cqw);bottom:max(18px,4%);text-align:center;transition:opacity .45s,transform .45s}
+.g-box h2{font-size:min(14.6cqw,68px);line-height:1.1;letter-spacing:.04em;margin:0 -24px min(5.4cqw,24px);white-space:nowrap}
+.g-box input{font:600 20px/1 var(--serif);letter-spacing:.3em;text-indent:.3em}
+.g-box button{width:100%;margin-top:12px}
+.gate .err{height:24px;margin-top:4px;font-size:15px;color:#ff9f86}
+.gate.shake .plate{animation:no .42s}
+.gate.shake .g-all{animation:thud .3s}
+@keyframes no{20%{transform:translateX(-9px)}45%{transform:translateX(8px)}70%{transform:translateX(-4px)}}
+@keyframes thud{30%{transform:scale(1.012)}}
+.gate.open .g-box,.gate.open .g-lamp{opacity:0;pointer-events:none;animation:none}
+.gate.open .g-box{transform:translateY(24px)}
+.gate.open .g-low{opacity:0;transition:opacity .8s}
+.g-gold{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 46%,#ffd58d,#d98d38 55%,#6d3c12)}
+.gate.gone .g-gold{opacity:1;transition:opacity .6s ease-in}
+.gate.out{opacity:0;transition:opacity .7s;pointer-events:none}
+
+/* ---------- 等待、选座位、等大家进来 ---------- */
+.waitline{position:absolute;left:0;right:0;bottom:16%;text-align:center;font:600 19px/1.4 var(--serif);color:var(--ink);text-shadow:0 2px 10px #000}
+.low h2{font-size:min(9.4cqw,44px);line-height:1.2;text-align:center}
+.low .grid{--gc:5;--bh:54px;gap:8px 7px;margin-top:12px}
+.low .grid:has(>:nth-child(16)){--gc:6}
+.seatok{text-align:center}
+.seatok b{display:block;font:900 min(9.4cqw,44px)/1.25 var(--serif);text-shadow:0 1px 0 #6b4822,0 3px 16px rgba(0,0,0,.8)}
+.seatok b.sm{font-size:19px;font-weight:600;text-shadow:0 2px 8px #000}
+.seatok .hint{margin:4px 0 0!important}
+.netmsg{margin:6px 0 0;text-align:center}
+
+/* ---------- 身份牌 ---------- */
+.hold{--fy:44%;background:#070504}
+.hold .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(7,6,8,.86),rgba(7,6,8,.5) 20%,transparent 34%,transparent 64%,rgba(7,5,4,.84) 86%)}
+.hold .ly{transition:filter 1.2s}
+.hold.out .ly{filter:grayscale(.85) brightness(.5)}
+.h-top{position:absolute;left:18px;right:18px;top:max(14px,env(safe-area-inset-top));text-align:center;font:600 15px/1.4 var(--serif);letter-spacing:.06em;color:#e3d2b2;text-shadow:0 1px 5px #000;pointer-events:none}
+.h-seat{margin-top:min(5vh,34px);pointer-events:none}
+.h-seat b{display:inline-block;text-shadow:none;font:900 min(35cqw,17vh)/.95 var(--serif);letter-spacing:0;background:linear-gradient(#ffe9bd 12%,#d9a657 48%,#8a5c28 82%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #3b230d) drop-shadow(0 5px 14px #000)}
+.h-seat i{margin-left:7px;font:600 min(6cqw,26px)/1 var(--serif);color:var(--brass)}
+.h-sub{margin-top:8px;font:600 18px/1.4 var(--serif);color:var(--ink)}
+.h-say{margin:8px auto 0;max-width:20em;font:600 17px/1.5 var(--serif);color:#dfe6ff}
+.h-turn{pointer-events:auto;margin-top:min(5vh,34px)}
+.h-turn b{display:block;font:900 min(11cqw,50px)/1.2 var(--serif);color:var(--ink);text-shadow:0 1px 0 #6b4822,0 3px 16px #000}
+.h-turn output{display:block;margin:2px 0 10px;font:900 min(17cqw,76px)/1.1 var(--serif);font-variant-numeric:tabular-nums;color:var(--brass-hi);text-shadow:0 3px 16px #000}
+.h-turn button{min-width:58%}
+.h-zone{position:absolute;left:50%;bottom:max(3vh,14px);width:176px;height:min(24vh,188px);margin-left:-88px;display:grid;place-items:center;cursor:pointer;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.h-pad{position:relative;width:98px;height:98px;border-radius:50%;background:radial-gradient(circle at 38% 28%,#ffe9b8,#e0ad5c 30%,#a87431 62%,#5d3a16 88%);box-shadow:0 6px 20px #000,inset 0 0 0 2px rgba(255,235,190,.34),inset 0 0 0 10px rgba(74,42,12,.34),inset 0 -4px 8px rgba(50,26,6,.7);transition:transform .16s,filter .2s}
+.h-pad svg{position:absolute;inset:26%;width:48%;height:48%;fill:#573312;filter:drop-shadow(0 1.5px 0 rgba(255,236,190,.55))}
+.h-pad::after{content:"";position:absolute;inset:-7%;border-radius:50%;border:1px solid rgba(246,213,150,.55);animation:hwait 3.2s ease-out infinite}
+@keyframes hwait{from{transform:scale(1);opacity:.8}to{transform:scale(1.45);opacity:0}}
+.h-zone:focus-visible .h-pad{outline:2px solid var(--brass-hi);outline-offset:6px}
+.h-tip{position:absolute;left:0;right:0;bottom:calc(max(3vh,14px) + min(24vh,188px) - 24px);text-align:center;font:600 19px/1.2 var(--serif);letter-spacing:.12em;color:var(--ink);text-shadow:0 2px 8px #000;pointer-events:none}
+.hold[data-s=scan] .h-pad,.hold[data-s=open] .h-pad{transform:scale(.94);filter:brightness(.8)}
+.hold[data-s=scan] .h-pad::after,.hold[data-s=open] .h-pad::after{animation:none;opacity:0}
+.h-side{position:absolute;bottom:calc(max(3vh,14px) + min(12vh,94px) - 25px);min-height:50px;padding:6px 12px;font-size:15px}
+#skillBtn{left:16px}#voteOpen,#changeSeat{right:16px}
+.netdot{position:absolute;left:0;right:0;bottom:5px;margin:0;text-align:center;font-size:12px;color:var(--dim);pointer-events:none}
+.netdot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:var(--red);vertical-align:1px}
+.netdot.ok::before{background:#e6b765;box-shadow:0 0 7px #e6b765}
+#tiltBtn{position:absolute;left:14px;top:max(10px,env(safe-area-inset-top));min-height:36px;padding:4px 10px;font-size:12px;white-space:nowrap}
+.hold.run #tiltBtn,.hold[data-s=scan] #tiltBtn,.hold[data-s=open] #tiltBtn{visibility:hidden}
+html.dual{scroll-snap-type:y proximity}
+html.dual .scene,html.dual .theater{scroll-snap-align:start}
+.toCard{position:absolute;right:62px;top:max(12px,env(safe-area-inset-top));min-height:40px;padding:4px 12px;font-size:14px;z-index:3}
+#toHost{right:14px}
+/* 翻开时盖在牌上面的一层：画面和文字只在按住时才存在 */
+.h-ring{position:fixed;left:0;top:0;width:132px;height:132px;margin:-66px 0 0 -66px;z-index:97;pointer-events:none;opacity:0}
+.h-ring circle{fill:none;stroke:rgb(var(--moon));stroke-width:2.4;stroke-linecap:round;stroke-dasharray:345;stroke-dashoffset:345}
 body[data-hold=scan] .h-ring{opacity:1}
 body[data-hold=scan] .h-ring circle{stroke-dashoffset:0;transition:stroke-dashoffset .55s linear}
-.h-reveal{--rc:#cfd8ff;--tx:0;--ty:0;position:fixed;inset:0;z-index:95;pointer-events:none;clip-path:circle(0px at 50% 80%);transition:clip-path .14s ease-in;background:radial-gradient(ellipse 120% 70% at 20% 0%,color-mix(in srgb,var(--rc) 34%,var(--void)),var(--void) 70%)}
-body[data-hold=open] .h-reveal{transition:clip-path .6s cubic-bezier(.2,.7,.2,1)}
-.h-card{position:absolute;inset:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:64px 24px 120px;transform:perspective(900px) rotateY(calc(var(--tx)*7deg)) rotateX(calc(var(--ty)*-7deg))}
-.h-seat{position:absolute;left:24px;top:22px;font:400 12px/1 var(--mono);letter-spacing:.08em;color:var(--dim)}
-.h-art{width:112px;height:112px;color:var(--rc);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--rc) 70%,transparent));transform:translate(calc(var(--tx)*10px),calc(var(--ty)*10px))}
-.h-art *{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.h-art .f{fill:currentColor}
-.h-team{font:400 12px/1 var(--mono);letter-spacing:.3em;color:var(--rc);margin-top:14px}
-.h-name{font:900 clamp(76px,24vw,128px)/1.02 var(--display);letter-spacing:.02em;background:linear-gradient(100deg,#fff 0%,var(--rc) 22%,#aee9ff 40%,#fff 50%,#ffc2ea 60%,var(--rc) 78%,#fff 100%) calc(50% + var(--tx)*50%) 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
-.h-desc{margin:6px 0 0;max-width:22em;font-size:17px}
-.h-mates{align-self:flex-start;margin-top:10px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--rc) 60%,transparent);border-radius:10px;background:color-mix(in srgb,var(--rc) 10%,transparent);font-weight:900}
-.h-foil{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.15;background:linear-gradient(115deg,transparent 22%,var(--rc) 38%,#9ff0ff 46%,#ffb3f0 54%,#fff3a6 62%,transparent 78%) calc(50% + var(--tx)*45%) calc(50% + var(--ty)*45%)/300% 300%}
-.h-release{position:absolute;left:24px;bottom:40px;font:400 12px/1 var(--mono);letter-spacing:.2em;color:var(--dim)}
+.h-reveal{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden;opacity:0;visibility:hidden;background:#070504}
+body[data-hold=scan] .h-reveal,body[data-hold=open] .h-reveal{opacity:1;visibility:visible;transition:opacity .1s}
+.h-in{position:absolute;overflow:hidden;container-type:inline-size;--fy:44%}
+.h-art{position:absolute;inset:-3%;transform:translate(calc(var(--tx,0)*-1.3%),calc(var(--ty,0)*-1%))}
+body[data-hold=scan] .h-art{inset:0}
+.h-art canvas,.h-art img{inset:0}
+.h-in .shade{position:absolute;inset:0;background:linear-gradient(rgba(7,6,8,.86),rgba(7,6,8,.5) 20%,transparent 34%,transparent 64%,rgba(7,5,4,.84) 86%)}
+.h-who{position:absolute;left:0;right:0;top:max(3.6%,12px);text-align:center;animation:who .5s .55s both}
+@keyframes who{from{opacity:0}}
+.h-name{font:900 min(21cqw,11vh)/1.06 var(--serif);letter-spacing:.05em;text-indent:.05em;color:var(--ink);text-shadow:0 1.5px 0 #6b4822,0 5px 22px rgba(0,0,0,.85)}
+.h-team{margin-top:2px;font:600 17px/1.3 var(--serif);letter-spacing:.2em;text-indent:.2em;color:#eadab8;text-shadow:0 1px 6px #000}
+.h-mates{position:absolute;left:0;right:0;bottom:calc(max(3vh,14px) + min(24vh,188px) - 6px);display:flex;justify-content:center;align-items:center;gap:9px;font:600 18px/1 var(--serif);text-shadow:0 2px 8px #000;animation:who .5s .55s both}
+.h-mates span{display:grid;place-items:center;width:48px;height:54px;padding-bottom:3px;clip-path:var(--shield);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%;font:900 24px/1 var(--serif)}
+@media(max-aspect-ratio:1/1) and (min-aspect-ratio:53/100){.hold,.h-in{--fy:16%}}
 
-/* ---------- 主持端：法官光球 ---------- */
-.theater{position:relative;isolation:isolate;margin-top:16px;min-height:520px;border-radius:20px;border:1px solid var(--hair);background:var(--void);overflow:hidden;display:flex;flex-direction:column}
-.theater>*{position:absolute}
-.o-day{inset:0;opacity:0;transition:opacity 3.5s ease;background:radial-gradient(ellipse 110% 300px at 50% 150px,#8a93c4 0,#39426b 55%,transparent 100%),linear-gradient(#1c2340,#0b0e1a)}
-.theater.day .o-day{opacity:1}
-.orb{left:0;top:0;width:100%;height:300px;pointer-events:none}
-.o-meta{left:22px;right:22px;top:20px;z-index:2;display:flex;justify-content:space-between;gap:12px;font:400 12px/1 var(--mono);letter-spacing:.08em;color:var(--dim);transition:color 3s}
-.theater.day .o-meta{color:#dfe4f7}
-.stage{position:relative!important;z-index:3;margin:288px 12px 12px;min-height:200px;padding:20px;border-radius:16px;border:1px solid var(--hair);background:rgba(6,7,11,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.narr{font:200 clamp(26px,6.4vw,38px)/1.25 var(--display);letter-spacing:.02em;animation:rise .9s ease both}
-@keyframes rise{from{opacity:0;transform:translateY(12px)}}
-.big{margin:10px 0;font:900 64px/1.1 var(--display);letter-spacing:.04em}
-.big.wolf{color:var(--red);text-shadow:0 0 40px color-mix(in srgb,var(--red) 60%,transparent)}
-.big.good{color:var(--good);text-shadow:0 0 40px color-mix(in srgb,var(--good) 60%,transparent)}
-.fx{inset:0 0 auto 0;height:300px;z-index:6;pointer-events:none;display:flex;align-items:center;justify-content:center}
-.rv{padding:30px 50px;text-align:center;background:radial-gradient(closest-side,rgba(6,7,11,.8),transparent);animation:rvIn 3.4s ease both}
-.rvn{font:900 clamp(72px,22vw,120px)/1 var(--display);color:#fff;text-shadow:0 0 40px var(--rvc)}
-.rvs{margin-top:2px;font:900 24px/1.3 var(--display);letter-spacing:.1em;color:var(--rvc)}
-.rv.red{--rvc:#ff5a48}.rv.gold{--rvc:#ffc65a}.rv.green{--rvc:#6fe39b}
-@keyframes rvIn{0%{opacity:0;transform:scale(2.6)}12%{opacity:1;transform:scale(.94)}18%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.06)}}
-.flash{inset:0;z-index:5;pointer-events:none;background:radial-gradient(circle at 50% 150px,#ff3b2a,transparent 75%);animation:flash 1.1s ease-out both}
-@keyframes flash{0%{opacity:.75}100%{opacity:0}}
-@media(prefers-reduced-motion:no-preference){.theater.shake{animation:shake .55s}}
-@keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
-.deaths{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:16px 0}
-.deaths span{width:88px;height:108px;display:flex;align-items:center;justify-content:center;border-radius:16px;border:1px solid var(--red);background:color-mix(in srgb,var(--red) 12%,transparent);color:#ffd7d2;font:900 44px/1 var(--display);box-shadow:0 0 30px color-mix(in srgb,var(--red) 35%,transparent);animation:drop .8s cubic-bezier(.3,1.5,.5,1) both}
-@keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-8deg)}}
-.peace{margin:10px 0;text-align:center;font:200 54px/1.2 var(--display);letter-spacing:.1em;text-shadow:0 0 30px var(--light);animation:rise 1.2s ease both}
-.spark{z-index:4;width:5px;height:5px;border-radius:50%;background:var(--light);box-shadow:0 0 10px var(--light);animation:spark 2.8s ease-out forwards}
-@keyframes spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
-
-/* ---------- 玩家手机：夜间操作 ---------- */
-.act{position:fixed;inset:0;z-index:96;overflow:auto;display:flex;align-items:center;justify-content:center;padding:28px 20px;background:var(--void);animation:secin .35s ease both}
-.act[hidden]{display:none}
-.act-in{width:100%;max-width:420px}
-.act .narr{font:200 30px/1.3 var(--display);margin-bottom:10px}
-.act .big{font:900 72px/1.1 var(--display);margin:6px 0 18px}
-.act .big.wolf{color:var(--red)}.act .big.good{color:var(--good)}
-.act .row{margin-top:22px}
-body.acting{overflow:hidden}
-.netmsg{margin-top:14px}
-.ver{margin:28px 0 0;text-align:center;color:var(--dim);font:11px var(--mono);letter-spacing:.12em;opacity:.7}
-.gamebox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--hair);border-radius:10px;background:var(--surface)}
-.gamebox b{font-family:var(--display);font-weight:500;letter-spacing:.04em}
-.gamebox .hint{flex:1;min-width:8em;margin:0}
-.gamebox button{font-size:13px;min-height:36px;padding:0 14px}
-.netmsg::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:var(--dim);vertical-align:middle}
-.netmsg.ok::before{background:var(--good);box-shadow:0 0 8px var(--good)}
-button.ghost{background:none;border-color:var(--hair);color:var(--dim);font-size:13px}
-
-/* ---------- 投票号码牌 ---------- */
-.plac{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;cursor:pointer;background:radial-gradient(ellipse 80% 55% at 50% 45%,rgba(207,216,255,.16),transparent 70%),var(--void)}
-.plac .pl1{font:200 clamp(26px,8vw,40px)/1.2 var(--display);letter-spacing:.06em;color:var(--dim)}
-.plac .pln{font:900 min(62vw,52vh)/1 var(--display);color:#fff;text-shadow:0 0 60px color-mix(in srgb,var(--light) 70%,transparent)}
-.plac.abs .pln{font-size:min(24vw,22vh)}
-.plac .plh{margin-top:14px;font:400 12px/1 var(--mono);letter-spacing:.2em;color:var(--dim)}
-@media(prefers-reduced-motion:no-preference){.plac .pln{animation:plIn .5s cubic-bezier(.3,1.6,.5,1)}}
+/* ---------- 举牌（法官手机计票时用） ---------- */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;width:min(100vw,max(430px,62vh));max-height:88vh;overflow:auto;margin:0 auto;padding:22px 22px max(22px,env(safe-area-inset-bottom));border-top:1px solid var(--brass-lo);border-radius:16px 16px 0 0;background:linear-gradient(#24160c,#120a06);box-shadow:0 -18px 60px #000;animation:up .35s ease}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+.sheet h2{font-size:26px;text-align:center}
+.plac{position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:20px;text-align:center;cursor:pointer;background:radial-gradient(ellipse 90% 60% at 50% 45%,#2b1b10,#0b0604)}
+.plac .pl1{font:900 min(9vw,5vh)/1.2 var(--serif);color:var(--dim)}
+.plac .pln{display:grid;place-items:center;width:min(92vw,66vh);aspect-ratio:10/11.2;padding-bottom:5%;clip-path:var(--shield);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%;font:900 min(60vw,43vh)/1 var(--serif);color:#fff3d6;text-shadow:0 4px 18px #000}
+.plac.abs .pln{font-size:min(28vw,20vh)}
+.plac .plh{font-size:14px;color:var(--faint)}
+@media(prefers-reduced-motion:no-preference){.plac .pln{animation:plIn .5s cubic-bezier(.3,1.5,.5,1)}}
 @keyframes plIn{from{transform:scale(.4);opacity:0}}
 
-/* ---------- 暗号页 ---------- */
-.gate{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(ellipse 80% 50% at 50% 30%,rgba(207,216,255,.14),transparent 70%),var(--void)}
-.gate .gm{width:min(200px,50vw);margin-bottom:18px}
-.gate h2{font-size:34px}
-.gate p{margin:0;font:400 12px/1.4 var(--mono);letter-spacing:.2em;color:var(--dim)}
-.gate input{width:min(280px,80vw);text-align:center;font:500 22px/1.2 var(--mono);letter-spacing:.3em}
-.gate button{width:min(280px,80vw);background:var(--ink);color:var(--void);border-color:transparent}
-.gate .err{min-height:1.4em;color:var(--red);font-size:14px}
-.gate.shake input{animation:gshake .4s}
-@keyframes gshake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
-.gate.out{opacity:0;transition:opacity .5s}
+/* ---------- 轮到自己操作 ---------- */
+.act{position:fixed;inset:0;z-index:96;overflow:auto;display:flex;justify-content:center;background:radial-gradient(ellipse 100% 46% at 50% 0,#22170f,transparent),linear-gradient(#120b07,#0a0604);animation:secin .35s ease}
+.act-in{display:flex;flex-direction:column;width:min(100%,470px);min-height:100%;padding:max(26px,env(safe-area-inset-top)) 24px max(20px,env(safe-area-inset-bottom))}
+.act-in>.sp{flex:1}
+.act-in>.sp~.sp{flex:.42}
+.act-in:not(:has(.grid))>.sp~.sp{flex:.72}
+.act-in>.sp:not(.sp~.sp){position:relative;container-type:size}
+.a-moon{position:absolute;left:50%;bottom:26px;width:min(116px,70cqh);aspect-ratio:1;border-radius:50%;translate:-50% 0;opacity:.72;background:url(img/moon.webp?v=2) 50%/100% 100%;box-shadow:0 0 50px 8px rgba(var(--moon),.16)}
+.a-moon::after{content:"";position:absolute;inset:-1px;border-radius:50%;background:radial-gradient(circle at 34% 30%,transparent 30%,rgba(8,6,12,.55) 74%,rgba(8,6,12,.86))}
+@container(max-height:104px){.a-moon{display:none}}
+.act.day .a-moon{display:none}
+.act.day{--w:max(min(100vw,max(430px,62vh)),52vh);background:linear-gradient(rgba(10,6,4,0),rgba(10,6,4,.08) 26%,rgba(10,6,4,.84) 45%,#0a0604 58%),var(--pic) 50% calc(10vh - var(--w)*.617)/var(--w) auto no-repeat #0a0604}
+.act .narr,.act .narr.mid{margin-top:14px;font-size:clamp(27px,8.4vw,38px)}
+.act p{margin:8px 0 0;text-align:center;font-size:17px}
+.act .big,.act .big.wolf,.act .big.good{margin:14px 0 0;text-align:center;font-size:58px;color:var(--ink);text-shadow:none}
+.act .row{position:sticky;bottom:0;margin-top:22px;padding:14px 0 4px;background:linear-gradient(transparent,#0a0604 34%)}
+.act .row button{min-height:56px}
+.act .row.solo button{flex:1}
+body.acting{overflow:hidden}
+.wick{position:relative;height:5px;margin:16px 14px 0;border-radius:3px;background:#2b1b10;box-shadow:inset 0 0 0 1px #5a3c1d}
+.wick i{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#8a5c28,#f3d08d);transform-origin:0 50%;transform:scaleX(var(--w,1))}
+.wick b{position:absolute;top:50%;left:calc(var(--w,1)*100%);width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:radial-gradient(closest-side,#fff3cf 8%,rgba(255,184,92,.75) 26%,rgba(255,140,50,.25) 55%,transparent);animation:flick 1.9s ease-in-out infinite}
+.sec{margin:12px 0 0!important;text-align:center;font:600 19px/1 var(--serif)!important;font-variant-numeric:tabular-nums;color:var(--ink)}
+.chat{margin-top:16px}
+.chat-log{max-height:8.4em;overflow-y:auto;font-size:15px;line-height:1.55}
+.chat-log b{margin-right:.6em;font:900 15px var(--serif);color:var(--brass)}
+.act .chat .row{position:static;margin-top:8px;padding:0;background:none}
+.act .chat .row button{flex:none;min-height:48px}
+.chat input{flex:1;min-height:48px;padding:6px 14px;border-radius:7px;border:1px solid var(--brass-lo);background:#140c07;font-size:16px}
 
-/* ---------- 圣诞主题：顶部彩灯和雪花，可在左上角开关 ---------- */
-.themeBtn{position:absolute;left:20px;top:34px;z-index:3;min-height:30px;padding:2px 12px;font-size:12px;font-weight:400;color:var(--dim);background:transparent}
-.lights{display:none;position:absolute;left:0;right:0;top:0;height:34px;pointer-events:none;z-index:2}
-html.xmas .lights{display:block}
-.lights svg{position:absolute;inset:0;width:100%;height:34px}
-.lights i{position:absolute;top:14px;width:8px;height:12px;border-radius:50% 50% 45% 45%;transform:translateX(-50%);animation:xblink 1.6s ease-in-out infinite}
-.lights i:nth-child(4n+1){background:#ff5a48;box-shadow:0 0 10px #ff5a48}
-.lights i:nth-child(4n+2){background:#6fe39b;box-shadow:0 0 10px #6fe39b;animation-delay:.4s}
-.lights i:nth-child(4n+3){background:#ffc65a;box-shadow:0 0 10px #ffc65a;animation-delay:.8s}
-.lights i:nth-child(4n){background:#73bcff;box-shadow:0 0 10px #73bcff;animation-delay:1.2s}
-@keyframes xblink{50%{opacity:.35;box-shadow:none}}
-.snow{display:none;position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
-html.xmas .snow{display:block}
-.snow b{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:fall linear infinite}
-@keyframes fall{to{transform:translate(var(--dx),105vh)}}
+/* ---------- 法官：选角色 ---------- */
+.setup1{min-height:var(--full);padding:max(40px,calc(env(safe-area-inset-top) + 28px)) 20px 20px;display:flex;flex-direction:column;background:radial-gradient(ellipse 120% 44% at 50% 0,#24180f,transparent),var(--wood0);container-type:inline-size}
+.setup1 h2{font-size:min(10.6cqw,48px);line-height:1.15;text-align:center}
+#counters{flex:1;display:flex;flex-direction:column}
+.camps{flex:1.75;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:max(14px,2.2vh)}
+.gods{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:max(10px,1.6vh)}
+.piece{position:relative;display:flex;flex-direction:column;overflow:hidden;border-radius:10px;border:1px solid #4a3118;background:#0b0c12;text-align:center}
+.camps .piece:first-child{--px:18%}
+.piece img{display:block;width:100%;flex:1 1 0;min-height:clamp(140px,26vh,320px);object-fit:cover;object-position:var(--px,50%) 38%}
+.piece b{position:absolute;left:12px;top:9px;font:900 21px/1.2 var(--serif);text-shadow:0 1px 6px #000}
+.stepr{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;border-top:1px solid #4a3118;background:var(--wood)}
+.stepr button{min-height:52px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font:600 27px/1 var(--serif);color:var(--brass-hi)}
+.stepr output{font:900 29px/1 var(--serif);font-variant-numeric:tabular-nums}
+button.piece{padding:0;min-height:0;box-shadow:none;letter-spacing:0;transition:border-color .2s}
+button.piece img{min-height:clamp(86px,14vh,170px);object-position:50% 42%;filter:grayscale(.9) brightness(.42);transition:filter .25s}
+button.piece span{position:absolute;left:0;right:0;bottom:0;padding:18px 0 7px;font:600 14px/1 var(--serif);color:var(--faint);background:linear-gradient(transparent,#090705 60%)}
+button.piece[aria-pressed=true]{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass-lo)}
+button.piece[aria-pressed=true] img{filter:none}
+button.piece[aria-pressed=true] span{color:var(--ink)}
+#totalLine{padding:max(12px,1.8vh) 0;min-height:1.3em;text-align:center;font:900 24px/1.3 var(--serif)}
+#totalLine.bad{font:400 15px/1.5 var(--sans);color:#ff9f86}
+.stepnav{display:flex;gap:12px}
+.stepnav .primary{flex:1;min-height:56px;font-size:19px}
 
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
-  .hold::before,.h-eye,.gate .gm,.h-pad::before,.h-pad::after,.snow b,.lights i{animation:none}
-  .h-card,.h-art{transform:none}
-  .snow{display:none!important}
+/* ---------- 法官：等大家进来 ---------- */
+.room .low{padding-top:70px}
+.room .cnt{text-align:center;font:900 min(9.4cqw,42px)/1.2 var(--serif);text-shadow:0 1px 0 #6b4822,0 3px 16px rgba(0,0,0,.8)}
+.room .cnt small{display:block;font:400 14px/1.4 var(--sans);color:#ffb59f;text-shadow:none}
+.seg{display:flex;margin-top:12px;border-radius:7px;border:1px solid var(--brass-lo);overflow:hidden;background:#140c07}
+.seg button{flex:1;min-height:46px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--dim)}
+.seg button.sel{background:linear-gradient(#5d3f1f,#3c2611);color:#ffedc6}
+#roomAct{min-height:0}
+#roomAct .row{margin-top:10px;align-items:center}
+#roomAct .hint{flex:2;margin:0}
+.room .stepnav{margin-top:12px}
+.room .stepnav button:not(.primary){min-height:56px;padding:0 16px}
+#startMsg{margin:8px 0 0;text-align:center;color:#ff9f86}
+#startMsg:empty{display:none}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid rgba(125,85,38,.34)}
+.opt label{flex:1;font:600 17px/1.3 var(--serif);color:var(--ink);padding:14px 0}
+.vpick{padding:4px 0 12px;border-bottom:1px solid rgba(125,85,38,.34)}
+.vpick summary{min-height:50px;display:flex;align-items:center;cursor:pointer;font:600 17px/1.3 var(--serif);list-style:none}
+.vpick summary::-webkit-details-marker{display:none}
+.vpick summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--brass);border-bottom:2px solid var(--brass);transform:rotate(45deg);transition:transform .2s}
+.vpick[open] summary::after{transform:rotate(-135deg)}
+.vpick .row{margin:4px 0 10px}
+.vpick .row button{flex:none;min-height:46px}
+
+/* ---------- 法官：主持画面 ---------- */
+.theater{position:relative;min-height:var(--full);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:var(--night);container-type:inline-size}
+.theater>.cast{inset:0 0 auto;height:var(--full)}
+.o-meta{position:absolute;left:18px;top:max(20px,calc(env(safe-area-inset-top) + 6px));z-index:3;font:600 16px/1.4 var(--serif);letter-spacing:.05em;color:#e8ddc8;text-shadow:0 1px 6px #000}
+.menuBtn{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));z-index:3;width:44px;min-height:44px;padding:0;border-color:transparent;background:none;box-shadow:none}
+.menuBtn i,.menuBtn i::before,.menuBtn i::after{content:"";position:absolute;left:11px;width:22px;height:2px;border-radius:1px;background:#e8ddc8;box-shadow:0 1px 4px #000}
+.menuBtn i{top:21px}.menuBtn i::before{left:0;top:-7px}.menuBtn i::after{left:0;top:7px}
+.stage{position:relative;z-index:3;max-height:84vh;overflow-y:auto;overscroll-behavior:contain;padding:92px 22px max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(9,6,4,.6) 66px,rgba(9,6,4,.93) 160px)}
+.stage:empty{padding-bottom:0}
+.narr{font:900 min(11.2cqw,54px)/1.25 var(--serif);text-align:center;letter-spacing:.02em;color:var(--ink);text-shadow:0 1px 0 #6b4822,0 3px 16px rgba(0,0,0,.8);text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;animation:rise .8s ease}
+.narr.mid{font-size:min(8.7cqw,42px)}
+.act .narr{font-family:var(--serif)}
+.pu{margin-right:-.5em}
+.narr.long{font-size:min(6.9cqw,32px);line-height:1.45;text-shadow:0 1px 0 #6b4822,0 3px 12px rgba(0,0,0,.8)}
+.act .narr.long{font-size:clamp(23px,6.6vw,30px)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.stage p{margin:8px 0 0;text-align:center}
+.stage .hint{font-size:16px;color:#d3c1a2;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.stage .row{flex-wrap:wrap}
+.stage .row>button{flex:1 1 42%}
+.stage .stick{flex-wrap:nowrap}
+.stage .stick>button{flex:1 1 0;padding-left:4px;padding-right:4px}
+.stage .row:last-child{position:sticky;bottom:0}
+.stage .grid{--bh:clamp(56px,9.6vh,88px);margin-top:14px;gap:10px}
+.stage .grid:has(>:nth-child(10)){--bh:clamp(48px,8vh,72px)}
+.big{margin:6px 0 0;text-align:center;font:900 min(15cqw,70px)/1.15 var(--serif);font-variant-numeric:tabular-nums;color:var(--brass-hi);text-shadow:0 3px 16px #000}
+.big.wolf{color:#ff7a5c}
+.c-no{transition:opacity .35s}
+.fx{position:absolute;left:0;right:0;top:30%;z-index:6;pointer-events:none;display:flex;justify-content:center}
+.rv{width:100%;padding:min(17cqw,76px) 0;text-align:center;background:linear-gradient(transparent,rgba(9,5,4,.8) 27%,rgba(9,5,4,.8) 73%,transparent);animation:rvIn 3.4s ease both}
+.rv>*{animation:rvPop 3.4s ease both}
+.theater:has(.rv) .c-no,.theater:has(.ballot.two,.tally) .c-no{opacity:0}
+.rvn{font:900 min(26cqw,124px)/1.05 var(--serif);color:#fff3d6;white-space:nowrap;text-shadow:0 1.5px 0 #6b4822,0 0 34px var(--rvc)}
+.rvs{margin-top:2px;font:900 min(7.4cqw,34px)/1.3 var(--serif);letter-spacing:.1em;color:var(--rvc);text-shadow:0 2px 10px #000}
+.rv.red{--rvc:#ff6a4c}.rv.gold{--rvc:#ffc65a}.rv.green{--rvc:#9fe0a8}
+@keyframes rvIn{0%{opacity:0}10%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes rvPop{0%{transform:scale(2.2)}12%{transform:scale(.95)}18%{transform:scale(1)}100%{transform:scale(1.04)}}
+.flash{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(255,59,42,.8),transparent 75%);animation:flash 1.1s ease-out both}
+@keyframes flash{0%{opacity:.7}100%{opacity:0}}
+@media(prefers-reduced-motion:no-preference){.theater.shake .cast{animation:shake .55s}}
+@keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+.deaths{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:14px 0 4px}
+.deaths span{position:relative;isolation:isolate;display:grid;place-items:center;width:104px;height:116px;padding-bottom:6px;clip-path:var(--shield);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%;font:900 54px/1 var(--serif);color:#fff0dc;text-shadow:0 2px 10px #000;animation:drop .8s cubic-bezier(.3,1.5,.5,1) both}
+.deaths span::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle at 50% 45%,#e4432a,#8c1d10);mix-blend-mode:hard-light;opacity:.62}
+.act .deaths{margin:20px 0 6px}
+.act .deaths span{width:min(38vw,20vh);height:min(42.5vw,22.4vh);font-size:min(21vw,11vh);animation:none}
+@keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-8deg)}}
+.peace{text-align:center;font:900 min(15cqw,70px)/1.2 var(--serif);letter-spacing:.06em;color:#eaf0ff;text-shadow:0 0 26px rgba(var(--moon),.8);animation:rise 1.2s ease}
+.spark{position:absolute;z-index:4;width:5px;height:5px;border-radius:50%;background:#ffd58d;box-shadow:0 0 10px #ffb154;pointer-events:none;animation:spark 2.8s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.ballot{display:grid;gap:7px 12px;margin:12px 0 4px}
+.ballot.two{grid-template-columns:1fr 1fr}
+.ballot>div{display:flex;align-items:center;gap:9px;min-height:38px;padding:4px 10px 4px 4px;border:1px solid rgba(125,85,38,.4);border-radius:6px;background:rgba(28,17,9,.72);animation:rise .5s ease calc(var(--i)*70ms) backwards}
+.ballot b{flex:none;display:grid;place-items:center;width:30px;height:33px;padding-bottom:3px;clip-path:var(--shield);background:linear-gradient(#7d5526,#4b2f13);font:900 17px/1 var(--serif);color:var(--ink)}
+.ballot span{flex:1;display:flex;flex-wrap:wrap;gap:3px 8px}
+.ballot i{font:700 15px/1.2 var(--serif);color:var(--dim)}
+.ballot u{height:8px;border-radius:4px;background:linear-gradient(90deg,#8a5c28,#c99a55)}
+.ballot em{flex:none;font:900 16px/1 var(--serif);color:var(--dim)}
+.ballot .top{border-color:rgba(243,208,141,.75);background:linear-gradient(90deg,rgba(140,92,38,.5),rgba(28,17,9,.72))}
+.ballot .top b{background:linear-gradient(#fbe3ab,#c8924a);color:#3a1f08}
+.ballot .top em,.ballot .top i{color:var(--brass-hi)}
+.tally{display:grid;grid-template-columns:3em 1fr 46px 1.6em 46px;gap:8px;align-items:center;min-height:54px;border-bottom:1px solid rgba(125,85,38,.34)}
+.tally b{font:900 19px/1 var(--serif)}
+.tally .bar{height:8px;border-radius:4px;background:linear-gradient(90deg,#8a5c28,#f3d08d);transition:width .25s}
+.tally button{min-height:44px;padding:0;font-size:23px}
+.tally output{text-align:center;font:900 22px/1 var(--serif);font-variant-numeric:tabular-nums}
+.stage .row.stick:last-child{position:sticky;bottom:calc(-1*max(24px,env(safe-area-inset-bottom)));margin:0 -22px calc(-1*max(24px,env(safe-area-inset-bottom)));padding:16px 22px max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#090604 26%)}
+.cast-list{--gc:3;display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:4px 0 14px}
+.cast-list span{flex:0 0 calc((100% - (var(--gc) - 1)*9px)/var(--gc));position:relative;overflow:hidden;border-radius:9px;border:1px solid #4a3118;background:#0b0c12}
+.cast-list img{display:block;width:100%;aspect-ratio:1/1.08;object-fit:cover;object-position:50% 24%}
+.cast-list b{position:absolute;left:8px;top:6px;font:900 21px/1 var(--serif);color:var(--brass-hi);text-shadow:0 1px 5px #000}
+.cast-list small{position:absolute;left:0;right:0;bottom:0;padding:16px 0 6px;text-align:center;font:600 14px/1 var(--serif);background:linear-gradient(transparent,#090705 62%)}
+.cast-list .d img{filter:grayscale(.85) brightness(.55)}
+.menu .log{max-height:46vh;overflow:auto;margin:12px 0 18px;padding:0;list-style:none;font-size:15px;color:#d3c1a2}
+.menu .log:empty{display:none}
+.menu .log li{margin:0;padding:9px 0;border-bottom:1px solid rgba(125,85,38,.3)}
+.menu .log li b{display:block;font:600 14px/1.3 var(--serif);color:var(--brass)}
+.menu>button{width:100%;margin-top:10px}
+
+/* 电脑上：两侧是同一座城堡虚化后的光，中间一列的边缘化进去 */
+@media(min-width:560px) and (min-aspect-ratio:63/100){
+  body{background:none}
+  body::before{content:"";position:fixed;z-index:-1;inset:-60px;background:url(img/c09n.webp?v=2) 50% 30%/cover;filter:blur(38px) brightness(.9)}
+  body:has(.theater.day)::before{background:url(img/c09d.webp?v=2) 50% 0/100% 104%;filter:blur(30px) brightness(.74)}
+  .scene,.theater,.hold,.g-in,.setup1{background:none}
+  .gate::before{content:"";position:absolute;inset:-60px;background:url(img/gate.webp?v=2) 50% 22%/cover;filter:blur(70px) brightness(.36)}
+  .gate.open::before{opacity:0;transition:opacity 1.6s}
+  .g-in{overflow:visible}
+  .g-gold{inset:0 -100vw}
+  .cast,.h-in,.h-art,#idleArt,.hold .shade,.g-all,.g-low{-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+  .low,.stage{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+  .act.day{background:linear-gradient(90deg,#0a0604 calc(50% - var(--w)/2),transparent calc(50% - var(--w)*.36),transparent calc(50% + var(--w)*.36),#0a0604 calc(50% + var(--w)/2)),linear-gradient(rgba(10,6,4,0),rgba(10,6,4,.08) 26%,rgba(10,6,4,.84) 45%,#0a0604 58%),var(--pic) 50% calc(10vh - var(--w)*.617)/var(--w) auto no-repeat #0a0604}
 }
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.smk,#snow{display:none!important}}
 </style>
 </head>
 <body>
-<script>try{if(localStorage.getItem('lrs-theme')!=='plain')document.documentElement.classList.add('xmas')}catch(e){document.documentElement.classList.add('xmas')}</script>
-<div class="snow" id="snow" aria-hidden="true"></div>
-<form class="gate" id="gate" hidden autocomplete="off">
-<div class="gm"></div>
-<h2 class="serif">天黑请闭眼</h2>
-<input id="gatePw" type="password" placeholder="暗号" aria-label="暗号" autocomplete="off">
-<button type="submit">进入</button>
-<div class="err" id="gateErr"></div>
-</form>
-<header>
-<div class="lights" id="lights" aria-hidden="true"><svg viewBox="0 0 800 34" preserveAspectRatio="none"><path d="M0 8 Q50 26 100 10 T200 10 T300 10 T400 10 T500 10 T600 10 T700 10 T800 10" fill="none" stroke="#1a3a28" stroke-width="2"/></svg></div>
-<button class="themeBtn" id="themeBtn" type="button"></button>
-<div class="t"><h1>天黑请闭眼</h1></div>
-</header>
+<canvas id="snow" aria-hidden="true"></canvas>
+<form class="gate" id="gate" hidden autocomplete="off"><div class="g-in">
+<div class="g-all ly"><img class="ly" id="gArt" alt=""><canvas class="ly" id="gSeq" width="540" height="1170" hidden></canvas></div>
+<i class="g-lamp" style="left:9.2%;top:18.6%"></i><i class="g-lamp" style="left:91.4%;top:18.6%;animation-delay:-1.9s"></i>
+<div class="g-low"></div>
+<div class="g-box">
+<h2>天黑请闭眼</h2>
+<div class="plate"><input id="gatePw" type="password" placeholder="暗号" aria-label="暗号" autocomplete="off"></div>
+<button class="primary" type="submit">进城</button>
+<div class="err" id="gateErr" aria-live="polite"></div>
+</div>
+<div class="g-gold"></div>
+</div></form>
 <main>
-<nav role="tablist" hidden>
-<button role="tab" id="tab-me" aria-selected="true" data-v="me">我的身份</button>
-<button role="tab" id="tab-host" aria-selected="false" data-v="host">主持人</button>
-</nav>
-
-<section id="v-wait"><p class="hint" style="text-align:center;margin-top:48px">正在连接……</p></section>
+<h1 hidden>天黑请闭眼</h1>
+<section id="v-wait"><div class="scene"><div class="cast" id="waitCast"></div><p class="waitline">正在连接……</p></div></section>
 <section id="v-me" hidden>
 <div hidden><input id="code" autocomplete="off"><p id="codeMsg"></p><div id="offBox"><button id="offGo"></button></div></div>
-<div id="seatBox" hidden>
-<label>座位号</label>
-<div class="grid" id="seatGrid"></div>
-<div class="seatok" id="seatOk" hidden></div>
+<div class="scene" id="seatBox" hidden>
+<div class="cast" id="seatCast"></div>
+<div class="low"><h2 id="seatTi">选座位</h2><div class="grid" id="seatMany" hidden></div><div class="seatok" id="seatOk" aria-live="polite" hidden></div></div>
 </div>
 <div id="cardBox" hidden>
-<div class="gamebox" id="gameBox" hidden><b id="gameLine"></b><span class="hint" id="gameSub"></span><span id="gameSay" style="flex-basis:100%;order:9" hidden></span><button id="spDone" class="primary" hidden>发言完毕</button><button id="skillBtn" hidden>使用技能</button></div>
-<div class="hold" id="card" data-s="idle"><div class="h-meta"><span id="hMeta"></span></div><div class="h-eye" aria-hidden="true"></div><div class="h-title">按住下方<br>查看身份</div><div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住查看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><i></i></div></div></div>
-<p class="hint" id="lockNote" style="margin:12px 0 0"></p>
-<div class="row"><button id="changeSeat">换座位号</button><button id="tiltBtn" type="button" hidden>开启倾斜感应</button></div>
-<p class="hint netmsg" id="netMsg" hidden></p>
-<div class="votebox" id="voteBox">
-<h2>投票举牌</h2>
+<div class="scene hold" id="card" data-s="idle">
+<img class="ly" id="idleArt" alt="">
+<div class="shade"></div>
+<div class="h-top"><span id="gameLine"></span>
+<div class="h-seat" id="hSeat"><b id="hMeta"></b><i>号</i></div>
+<div class="h-sub" id="gameSub"></div>
+<div class="h-turn" id="spTurn" hidden><b>轮到你发言</b><output id="spLeft"></output><button id="spDone" class="primary">发言完毕</button></div>
+<div class="h-say" id="gameSay" hidden></div>
+</div>
+<div class="h-tip" aria-hidden="true">按住看身份</div>
+<div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.5 2.2A10 10 0 1 0 21.8 15.6 8.6 8.6 0 0 1 15.5 2.2Z"/></svg></div></div>
+<button class="h-side" id="skillBtn" hidden>使用技能</button>
+<button class="h-side" id="voteOpen" hidden>举牌</button>
+<button class="h-side" id="changeSeat" hidden>换座位</button>
+<button id="tiltBtn" class="ghost" type="button" hidden>开启倾斜感应</button>
+<button id="toHost" class="toCard" type="button" hidden>法官</button>
+<p class="netdot" id="netMsg" hidden></p>
+</div>
+<div class="sheet" id="voteBox" hidden>
+<h2>举牌</h2>
 <div class="grid" id="voteGrid"></div>
-<div class="row"><button id="voteAbs">弃票</button></div>
+<div class="row"><button id="voteAbs">弃票</button><button id="voteClose" class="ghost">收起</button></div>
 </div>
 </div>
-<p class="hint" id="setupLine" hidden></p>
 </section>
-
 
 <section id="v-host" hidden>
 <div id="hostSetup">
-<div class="steps" aria-hidden="true"><span id="stepNum">1 / 2</span><i></i><i></i></div>
-<div class="hstep" data-step="1">
+<div class="hstep setup1" data-step="1">
 <h2>选角色</h2>
 <div id="counters"></div>
-<div class="setup" id="totalLine"></div>
+<div id="totalLine" aria-live="polite"></div>
 <div class="stepnav"><button class="primary" id="toStep2" data-go="2">建房间</button></div>
 </div>
 <div hidden><div id="newCode"></div><button id="regen"></button><button id="copyCode"></button><span id="copyMsg"></span><p id="roomLine"></p><input id="hostCode"><p id="hostMsg"></p><p id="netSeen"></p></div>
-<div class="hstep" data-step="2" hidden>
-<h2>等大家进来</h2>
-<div class="row" id="modeBox" style="margin:14px 0 12px"><button data-m="near">面对面</button><button data-m="far">异地</button></div>
-<p class="hint netmsg" id="netNeed" aria-live="polite"></p>
-<div id="selfBox" hidden><label>我的座位</label><div class="grid" id="selfGrid"></div></div>
-<div id="remoteBox" hidden><div id="ownBox" hidden><p class="hint">点两下空出座位</p><div class="grid" id="ownGrid"></div></div></div>
-<div class="toggle"><input type="checkbox" id="voice" checked><label for="voice" style="margin:0">语音播报</label></div>
-<details class="vpick" id="vpick"><summary>声音设置</summary><label for="voiceSel">播报的声音</label><div class="row" style="margin-top:6px"><select id="voiceSel"></select><button id="voiceTry" type="button">试听</button></div>
-<label for="voiceRate" style="margin-top:10px">语速</label><input type="range" id="voiceRate" min="0.6" max="1.2" step="0.05" value="0.95">
-<p class="hint" id="voiceHint"></p></details>
-<div class="toggle"><input type="checkbox" id="sfx" checked><label for="sfx" style="margin:0">环境音效</label></div>
-<div class="toggle" id="remoteRow" hidden><input type="checkbox" id="remote" checked><label for="remote" style="margin:0">在各自手机上操作</label></div>
-<div class="toggle"><input type="checkbox" id="ruleAll"><label for="ruleAll" style="margin:0">屠城模式</label></div>
+<div class="hstep room" data-step="2" hidden>
+<div class="scene">
+<div class="cast" id="roomCast"></div>
+<button class="menuBtn" id="setBtn" type="button" aria-label="设置"><i></i></button>
+<button class="toCard" id="toCard0" type="button" hidden>我的身份</button>
+<div class="low">
+<div class="cnt" id="netNeed" aria-live="polite"></div>
+<div class="seg" id="modeBox"><button data-m="near">面对面</button><button data-m="far">异地</button></div>
+<div id="roomAct"></div>
 <div class="stepnav"><button data-go="1">上一步</button><button class="primary" id="startGame">开始第一晚</button></div>
-<p class="hint" id="startMsg" style="color:var(--red)"></p>
+<p id="startMsg" role="alert"></p>
+</div>
+</div>
+<div class="sheet" id="setBox" hidden>
+<div class="opt"><label for="voice">语音播报</label><input type="checkbox" id="voice" checked></div>
+<details class="vpick" id="vpick"><summary>播报的声音</summary><div class="row"><select id="voiceSel" aria-label="播报的声音"></select><button id="voiceTry" type="button">试听</button></div>
+<label for="voiceRate">语速</label><input type="range" id="voiceRate" min="0.6" max="1.2" step="0.05" value="0.95"></details>
+<div class="opt"><label for="sfx">环境音效</label><input type="checkbox" id="sfx" checked></div>
+<div class="opt" id="remoteRow" hidden><label for="remote">在各自手机上操作</label><input type="checkbox" id="remote" checked></div>
+<div class="opt"><label for="ruleAll">屠城模式</label><input type="checkbox" id="ruleAll"></div>
+<div class="row"><button id="setClose">好了</button></div>
+</div>
 <div id="offStart" hidden><button id="offStartGo"></button></div>
 </div>
 </div>
 <div id="hostGame" hidden>
-<div class="theater night" id="theater">
-<div class="o-day" aria-hidden="true"></div>
-<canvas class="orb" id="orb" aria-hidden="true"></canvas>
-<div class="o-meta" aria-hidden="true"><span>法官</span><span id="orbLabel">夜晚</span></div>
+<div class="theater" id="theater">
+<div class="cast" id="gameCast"></div>
+<div class="o-meta" id="orbLabel"></div>
+<button class="toCard" id="toCard1" type="button" hidden>我的身份</button>
+<button class="menuBtn" id="menuBtn" type="button" aria-label="记录"><i></i></button>
 <div class="fx" id="fx"></div>
 <div class="stage" id="stage"></div>
 </div>
-<div id="aliveBox" style="margin-top:14px"><div class="alive" id="alive"></div></div>
+<div class="sheet menu" id="menuBox" hidden>
+<h2>记录</h2>
 <ol class="log" id="log"></ol>
-<div class="row"><button id="endGame">结束这局</button></div>
+<button id="endGame">结束这局</button><button id="menuClose" class="ghost">收起</button>
+</div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.21-4</p>
+<p class="ver" id="ver">版本 12.22-2</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
 <div class="act" id="act" hidden aria-live="polite"></div>
 <div class="plac" id="plac" hidden role="button" tabindex="0" aria-label="点一下收起号码牌"></div>
 
+<script>
+const CAST = {"4":{"t":[[316,1045,6.8],[189,966,6.2],[711,966,6.2],[584,1045,6.8]],"n":[1462,[[149,810,327,710,317,0],[39,809,328,663,646,0],[462,723,438,660,0,802],[429,723,315,800,0,0]]],"d":[1352,[[142,724,336,721,254,0],[0,714,414,673,592,0],[464,721,436,622,0,730],[455,721,252,728,0,0]]]},"5":{"t":[[450,1059,6.9],[221,1011,6.6],[219,924,5.9],[681,924,5.9],[679,1011,6.6]],"n":[1219,[[286,853,300,636,0,0],[1,936,348,552,815,638],[2,660,468,604,302,0],[456,661,444,581,0,638],[533,911,367,572,446,638]]],"d":[1109,[[320,856,256,596,0,0],[3,992,336,437,364,598],[5,716,434,547,258,0],[463,716,427,536,694,0],[538,925,362,511,0,598]]]},"6":{"t":[[324,1047,6.8],[190,976,6.3],[264,902,5.8],[636,902,5.8],[710,976,6.3],[576,1047,6.8]],"n":[1099,[[165,953,312,530,290,0],[0,915,272,488,0,611],[200,664,276,516,888,0],[451,657,249,486,274,611],[618,915,282,517,604,0],[428,915,288,609,0,0]]],"d":[920,[[165,948,276,500,251,0],[50,968,198,430,773,0],[219,716,249,404,0,516],[454,670,242,456,529,0],[638,970,261,380,251,516],[457,936,249,514,0,0]]]},"7":{"t":[[450,1059,6.9],[257,1028,6.7],[189,962,6.2],[264,902,5.8],[636,902,5.8],[711,962,6.2],[643,1028,6.7]],"n":[1118,[[265,933,375,594,0,0],[56,968,325,542,670,0],[0,908,251,429,780,596],[199,719,273,450,505,596],[450,658,251,522,0,596],[650,909,250,461,253,596],[515,966,291,545,377,0]]],"d":[956,[[341,916,267,536,0,0],[53,1007,308,418,0,538],[17,951,231,394,310,538],[219,658,235,506,772,0],[446,658,248,518,522,0],[653,955,241,378,543,538],[520,977,251,519,269,0]]]},"8":{"t":[[358,1053,6.9],[222,1011,6.6],[192,952,6.1],[264,902,5.8],[636,902,5.8],[708,952,6.1],[678,1011,6.6],[542,1053,6.9]],"n":[1098,[[225,908,256,620,0,0],[4,946,313,468,322,622],[3,904,250,401,891,622],[201,657,250,533,543,0],[443,663,256,497,795,0],[648,905,252,431,637,622],[580,945,320,476,0,622],[420,917,283,546,258,0]]],"d":[986,[[223,913,247,539,0,0],[4,966,298,445,0,541],[3,955,247,345,761,541],[218,715,207,441,300,541],[454,687,233,464,766,0],[650,945,250,392,509,541],[587,963,313,481,451,0],[450,940,200,518,249,0]]]},"9":{"t":[[450,1059,6.9],[297,1041,6.8],[204,997,6.5],[196,945,6.1],[264,902,5.8],[636,902,5.8],[704,945,6.1],[696,997,6.5],[603,1041,6.8]],"n":[1509,[[304,905,310,616,0,0],[177,951,226,570,537,0],[0,935,270,537,765,0],[0,900,256,385,785,618],[203,666,269,503,241,618],[459,660,239,512,0,618],[645,901,255,377,0,1132],[629,935,271,467,512,618],[497,918,223,604,312,0]]],"d":[1301,[[310,941,239,510,227,0],[138,1017,257,424,540,516],[0,953,265,427,273,516],[0,919,255,353,0,948],[225,712,251,447,699,0],[462,663,229,498,468,0],[647,918,253,363,799,516],[629,951,271,430,0,516],[498,928,225,514,0,0]]]},"10":{"t":[[375,1059,6.9],[249,1031,6.7],[185,986,6.4],[193,938,6],[260,899,5.8],[640,899,5.8],[707,938,6],[715,986,6.4],[651,1031,6.7],[525,1059,6.9]],"n":[1499,[[192,906,327,596,0,0],[113,992,231,460,753,598],[4,928,241,519,889,0],[21,895,232,385,0,1114],[199,660,271,513,248,598],[456,661,246,514,0,598],[648,897,251,376,234,1114],[656,925,244,520,643,0],[550,983,230,466,521,598],[395,928,312,573,329,0]]],"d":[958,[[257,941,238,516,219,0],[71,1008,262,432,917,0],[6,947,239,420,460,532],[24,913,227,313,953,532],[214,716,224,451,459,0],[465,716,230,449,685,0],[650,915,250,334,701,532],[656,944,244,424,214,532],[569,1008,212,426,0,532],[399,927,217,530,0,0]]]},"11":{"t":[[450,1067,7],[314,1054,6.9],[214,1020,6.6],[172,976,6.3],[190,932,6],[255,897,5.8],[645,897,5.8],[710,932,6],[728,976,6.3],[686,1020,6.6],[586,1054,6.9]],"n":[1469,[[328,934,271,543,219,0],[150,951,264,516,492,0],[14,997,284,464,283,556],[1,920,231,419,0,1050],[4,891,246,306,481,1050],[194,665,281,492,0,556],[451,657,255,498,758,0],[651,892,246,337,233,1050],[669,916,231,434,831,556],[594,987,260,459,569,556],[487,915,217,554,0,0]]],"d":[1252,[[330,946,265,508,203,0],[174,950,241,506,470,0],[17,997,259,414,244,518],[0,943,231,376,966,518],[7,910,240,289,242,954],[203,715,242,434,0,518],[454,671,244,480,713,0],[654,914,240,298,0,954],[670,939,230,410,505,518],[625,997,227,398,737,518],[497,944,201,516,0,0]]]},"12":{"t":[[383,1072,6.9],[265,1051,6.7],[187,1014,6.5],[162,971,6.2],[187,931,5.9],[252,898,5.6],[648,898,5.6],[713,931,5.9],[738,971,6.2],[713,1014,6.5],[635,1051,6.7],[517,1072,6.9]],"n":[1482,[[213,935,280,562,0,0],[145,983,227,495,279,564],[0,945,259,527,282,0],[0,918,221,420,0,1062],[0,890,247,287,693,1062],[191,722,281,456,702,564],[450,658,258,522,807,0],[654,892,246,306,445,1062],[680,919,220,404,223,1062],[638,945,262,523,543,0],[537,978,192,493,508,564],[413,972,277,496,0,564]]],"d":[1351,[[279,917,212,552,0,0],[114,1000,255,462,922,0],[0,987,248,385,652,554],[0,937,219,430,182,554],[0,911,243,339,0,1012],[200,659,243,514,214,0],[456,658,245,506,459,0],[658,934,187,136,245,1012],[680,941,220,383,902,554],[653,991,247,387,403,554],[548,990,180,456,0,554],[431,968,214,473,706,0]]]},"13":{"t":[[450,1092,6.5],[326,1082,6.5],[226,1055,6.3],[167,1017,6.1],[155,975,5.8],[185,937,5.5],[248,906,5.3],[652,906,5.3],[715,937,5.5],[745,975,5.8],[733,1017,6.1],[674,1055,6.3],[574,1082,6.5]],"n":[1406,[[339,950,245,526,0,0],[197,949,225,519,510,0],[135,1002,180,430,713,528],[0,946,224,434,487,528],[0,925,211,399,895,528],[38,899,206,268,212,1032],[189,658,261,522,247,0],[452,661,260,491,225,528],[657,901,235,221,420,1032],[690,926,210,374,0,1032],[677,946,223,502,0,528],[573,993,198,513,999,0],[466,989,260,518,737,0]]],"d":[1077,[[343,920,238,542,0,0],[219,950,197,509,418,0],[137,1008,169,419,1012,0],[0,986,222,392,0,544],[0,946,210,374,687,544],[50,940,188,139,0,938],[197,715,228,460,782,0],[454,723,250,392,224,544],[663,940,108,125,190,938],[691,947,201,352,899,544],[677,977,209,389,476,544],[597,1033,163,462,617,0],[495,982,176,515,240,0]]]},"14":{"t":[[389,1105,6.3],[277,1087,6.2],[195,1056,6],[151,1018,5.7],[149,978,5.5],[182,942,5.3],[245,913,5.1],[655,913,5.1],[718,942,5.3],[751,978,5.5],[749,1018,5.7],[705,1056,6],[623,1087,6.2],[511,1105,6.3]],"n":[1364,[[249,949,238,524,0,0],[189,995,194,475,749,0],[21,1035,255,437,424,526],[6,948,199,397,912,526],[6,928,202,372,0,992],[46,906,196,233,414,992],[184,665,250,497,497,0],[459,660,255,500,240,0],[659,908,184,207,612,992],[692,931,208,342,204,992],[696,949,204,455,218,526],[619,1035,229,415,681,526],[524,992,216,464,0,526],[423,1005,214,467,945,0]]],"d":[1304,[[295,951,173,517,0,0],[154,1009,225,454,426,0],[25,1035,250,396,407,519],[4,983,200,394,659,519],[4,950,198,348,0,956],[130,923,106,160,627,956],[193,713,284,439,850,0],[458,664,249,456,175,0],[665,925,217,184,408,956],[694,951,206,321,200,956],[696,978,204,422,201,519],[644,1035,202,371,861,519],[534,1000,195,449,653,0],[433,1011,199,435,0,519]]]},"15":{"t":[[450,1120,6],[335,1112,6],[237,1090,5.9],[169,1056,5.7],[138,1018,5.4],[144,980,5.2],[180,946,5],[242,918,4.9],[658,918,4.9],[720,946,5],[756,980,5.2],[762,1018,5.4],[731,1056,5.7],[663,1090,5.9],[565,1112,6]],"n":[1370,[[349,948,221,518,0,0],[194,950,237,518,223,0],[126,1009,193,449,285,520],[1,1012,222,441,480,520],[0,951,191,397,704,520],[0,934,207,342,400,1006],[47,912,192,201,609,1006],[186,660,283,484,0,520],[456,660,261,486,836,0],[662,914,207,199,803,1006],[694,934,206,364,0,1006],[710,953,190,364,208,1006],[678,1005,222,376,897,520],[572,1010,171,500,663,0],[459,1008,199,502,462,0]]],"d":[1245,[[352,951,211,508,0,0],[242,953,196,508,213,0],[129,1015,188,410,0,510],[2,1036,221,326,962,510],[0,984,191,365,353,510],[1,951,198,323,0,922],[127,928,106,185,406,922],[189,716,250,427,859,0],[462,704,248,442,411,0],[672,947,106,166,514,922],[696,954,204,290,200,922],[710,978,190,339,770,510],[678,1036,222,346,546,510],[588,1030,161,376,190,510],[461,1015,196,438,661,0]]]},"16":{"t":[[393,1131,5.8],[287,1116,5.7],[202,1090,5.6],[148,1055,5.4],[128,1017,5.2],[139,981,5],[178,948,4.8],[239,922,4.7],[661,922,4.7],[722,948,4.8],[761,981,5],[772,1017,5.2],[752,1055,5.4],[698,1090,5.6],[613,1116,5.7],[507,1131,5.8]],"n":[1350,[[284,954,216,521,0,0],[161,1015,228,457,489,0],[114,1048,180,410,687,523],[0,991,200,399,0,951],[0,955,178,371,202,951],[2,936,203,288,588,951],[104,916,160,228,793,951],[182,723,293,422,208,523],[451,657,269,488,218,0],[638,917,150,227,955,951],[696,938,204,290,382,951],[723,960,177,401,869,523],[694,995,206,426,0,523],[600,1039,182,418,503,523],[526,1010,190,452,974,0],[373,1016,253,454,719,0]]],"d":[1278,[[304,949,169,522,0,0],[163,1031,222,435,430,0],[129,1070,147,352,784,524],[0,1034,199,358,583,524],[0,984,178,337,0,941],[0,953,196,303,180,941],[138,932,126,212,579,941],[186,717,279,428,654,0],[455,671,257,473,171,0],[676,950,104,162,707,941],[701,955,199,240,378,941],[723,978,177,362,404,524],[702,1033,198,339,933,524],[610,1055,207,374,195,524],[531,1029,179,426,935,0],[427,1035,193,415,0,524]]]},"17":{"t":[[450,1144,5.7],[341,1137,5.6],[246,1118,5.5],[173,1088,5.4],[131,1053,5.2],[119,1016,5],[135,981,4.8],[176,950,4.6],[236,926,4.5],[664,926,4.5],[724,950,4.6],[765,981,4.8],[781,1016,5],[769,1053,5.2],[727,1088,5.4],[654,1118,5.5],[559,1137,5.6]],"n":[1503,[[366,1017,178,457,272,0],[239,1017,217,447,452,0],[140,1027,185,430,0,501],[25,1069,214,313,339,933],[0,984,180,383,694,501],[0,957,168,345,169,933],[3,939,200,271,759,933],[105,919,138,222,961,933],[182,722,291,425,187,501],[451,658,270,499,0,0],[657,921,130,220,0,1283],[698,940,202,295,555,933],[733,959,167,348,0,933],[721,990,179,433,862,0],[662,1069,181,358,876,501],[555,1020,212,407,480,501],[447,1026,189,440,671,0]]],"d":[1167,[[374,952,169,475,738,0],[238,952,191,476,545,0],[131,1059,191,355,348,490],[93,1069,142,310,1044,490],[0,1025,180,350,541,490],[0,983,168,322,874,490],[20,955,174,248,169,868],[119,934,118,206,345,868],[183,658,270,488,0,0],[446,658,271,488,272,0],[664,951,117,190,465,868],[707,957,191,186,584,868],[733,976,167,299,0,868],[721,1024,179,376,0,490],[666,1069,149,335,723,490],[581,1036,165,374,181,490],[456,1024,179,403,909,0]]]},"18":{"t":[[396,1153,5.5],[294,1140,5.4],[209,1117,5.3],[149,1086,5.2],[116,1051,5],[111,1015,4.8],[132,981,4.6],[174,952,4.5],[233,928,4.3],[667,928,4.3],[726,952,4.5],[768,981,4.6],[789,1015,4.8],[784,1051,5],[751,1086,5.2],[691,1117,5.3],[606,1140,5.4],[504,1153,5.5]],"n":[1303,[[314,1017,188,461,765,0],[198,1034,195,451,212,512],[107,1052,192,379,409,512],[14,1047,186,347,767,512],[2,981,162,373,603,512],[3,960,157,322,326,967],[6,941,195,247,485,967],[105,922,158,227,885,967],[179,658,272,510,0,0],[452,665,274,503,274,0],[637,923,151,222,1045,967],[699,941,201,233,682,967],[741,958,159,336,0,967],[737,988,163,324,161,967],[701,1044,197,338,955,512],[591,1043,168,455,955,0],[479,1023,213,475,550,0],[376,1020,210,453,0,512]]],"d":[1213,[[317,952,152,520,0,0],[205,1070,185,399,0,522],[110,1098,174,337,353,522],[12,1067,188,290,0,923],[0,990,164,361,187,522],[0,981,157,301,694,522],[62,958,130,217,190,923],[116,938,145,209,496,923],[181,714,252,452,421,0],[455,687,265,458,154,0],[650,938,118,205,643,923],[723,955,172,217,322,923],[742,984,158,300,853,522],[737,1008,163,315,529,522],[702,1067,158,295,1013,522],[617,1058,122,431,854,0],[510,1040,177,451,675,0],[378,1040,203,425,978,0]]]}};
+/* ---------- 画面：图片都在 img/ 里，缺了图页面照样能用 ---------- */
+const IMG = 'img/', IMG_V = '?v=2', STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const pic = n => IMG + n + '.webp' + IMG_V;
+/* 连续画面：每段是一个脚本文件，里面是一帧帧的图。用到时才下载，下好先解码再播 */
+const Film = {
+  all: {},
+  load(n) {
+    return this.all[n] || (this.all[n] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = IMG + n + '.js' + IMG_V; s.onload = ok; s.onerror = no; document.head.append(s); })
+      .then(() => Promise.all(window.FILM[n].map(b => { const im = new Image(); im.src = 'data:image/webp;base64,' + b; return im.decode().then(() => im); })))
+      .then(f => { this.all[n].f = f; delete window.FILM[n]; return f; })
+      .catch(() => { delete this.all[n]; return null; }));
+  },
+  ready(n) { return this.all[n] && this.all[n].f || null; },
+  drop(n) { delete this.all[n]; },
+  draw(cv, im) { if (im) cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); },
+  // 从头播到尾；live() 变假就停。播完返回 true
+  play(cv, f, fps, live) {
+    return new Promise(ok => { const t0 = performance.now(); let last = -1; const go = now => { if (!live()) return ok(false); const i = Math.min(f.length - 1, Math.max(0, Math.floor((now - t0) / 1000 * fps))); if (i !== last) this.draw(cv, f[last = i]); i === f.length - 1 ? ok(true) : requestAnimationFrame(go); }; requestAnimationFrame(go); });
+  }
+};
+/* 城堡：n 个人就是 n 座塔。每种人数有夜里和清晨两张图（塔全亮着），再加一张“熄灯”的小图拼版，哪座塔该灭就盖上它那一块。
+   CAST[n] = { t: 每座塔顶在图上的位置, n / d: [拼版高, 每座塔那一块的位置] }，图的尺寸都是 900×1950 */
+const PW = 900, PH = 1950, SW = 1200;
+class Castle {
+  constructor(el, pick) {
+    this.el = el; this.n = 0; this.off = new Set(); this.first = true;
+    el.innerHTML = '<div class="c-pl c-n"></div><div class="c-day"><div class="c-pl c-d"></div></div><div class="c-sky"></div><div class="c-beam"></div><div class="c-halo"></div><div class="c-moon"></div><div class="c-tint"></div><div class="c-pl c-no"></div>';
+    this.pn = el.querySelector('.c-n'); this.pd = el.querySelector('.c-d'); this.no = el.querySelector('.c-no');
+    new ResizeObserver(() => this.place()).observe(el);
+    if (pick) { // 点塔身任何地方都算点到那座塔
+      el.classList.add('pickable');
+      el.addEventListener('click', e => { const b = e.target.closest('.no'); const s = b ? +b.dataset.s : this.at(e.clientX, e.clientY); if (s) pick(s); });
+    }
+  }
+  at(x, y) {
+    if (!this.n) return 0;
+    const r = this.no.getBoundingClientRect(), k = r.width / PW, px = (x - r.left) / k, py = (y - r.top) / k; let best = 0, bd = 1e9;
+    CAST[this.n].t.forEach(([tx, ty, u], i) => { const dx = Math.abs(px - tx), dy = py < ty ? ty - py : Math.max(0, py - ty - 30 * u) * 1.5, d = dx + dy * .8; if (d < bd && dx < Math.max(11 * u, 24 / k) && dy < Math.max(22 * u, 40 / k)) { bd = d; best = i + 1; } });
+    return best;
+  }
+  // o: { n 人数, off 熄灯的座位, day, turn 颜色, cls(座位) 号码的样式, note(座位) 号码下的小字 }
+  set(o) {
+    const el = this.el; if (!CAST[o.n]) return;
+    if (o.n !== this.n) { this.n = o.n; this.drawn = 0; this.first = true; this.off = new Set(); this.pn.innerHTML = this.pd.innerHTML = ''; el.classList.toggle('many', o.n > 12); this.no.innerHTML = CAST[o.n].t.map((p, i) => `<button type="button" class="no" data-s="${i + 1}" aria-label="${i + 1} 号">${i + 1}</button>`).join(''); this.labels(); }
+    const off = new Set(o.off || []), fresh = [...off].filter(s => !this.off.has(s)); this.off = off;
+    if (!this.first && o.smoke && !STILL) for (const s of fresh) this.smoke(s);
+    this.first = false;
+    if (o.day != null) el.classList.toggle('day', !!o.day);
+    for (const b of this.no.children) if (b.dataset.s) { const s = +b.dataset.s; b.className = 'no ' + (o.cls ? o.cls(s) : off.has(s) ? 'x' : ''); b.tabIndex = o.tab ? 0 : -1; b.innerHTML = s + (o.note && o.note(s) ? `<small>${o.note(s)}</small>` : ''); }
+    this.place();
+  }
+  labels() { // 前面的塔号码在灯上方；侧面和后面的放在灯的外侧，一侧里上下至少隔开一点，免得挤成一串
+    const t = CAST[this.n].t, low = Math.max(...t.map(p => p[1])), far = Math.max(...t.map(p => Math.abs(p[0] - PW / 2)));
+    const at = t.map(([x, y, u]) => { const d = x - PW / 2, sd = y < low - 60 || Math.abs(d) > far * .7 ? Math.sign(d) : 0; return { sd, x: x + sd * 8.6 * u, y: sd ? y + 3.4 * u : y - 6.4 * u }; });
+    for (const sd of [-1, 1]) {
+      const l = at.filter(p => p.sd === sd).sort((a, b) => a.y - b.y), gap = this.n > 12 ? 47 : this.n > 9 ? 68 : 82;
+      for (let k = 0; k < 80; k++) for (let i = 1; i < l.length; i++) { const m = (gap - l[i].y + l[i - 1].y) / 2; if (m > 0) { l[i - 1].y -= m; l[i].y += m; } }
+    }
+    [...this.no.children].forEach((b, i) => { b.style.left = at[i].x / PW * 100 + '%'; b.style.top = at[i].y / PH * 100 + '%'; });
+  }
+  place() {
+    const el = this.el, W = el.clientWidth, H = el.clientHeight; if (!W || !H || !this.n) return;
+    const k = Math.max(W / PW, H / PH), top = Math.min(0, H - PH * k) * .34, L = (W - PW * k) / 2;
+    for (const p of [this.pn, this.pd, this.no]) p.style.cssText = `left:${L}px;top:${top}px;width:${PW * k}px;height:${PH * k}px`;
+    const tip = 500 * k + top; el.style.setProperty('--mt', tip * .475 + 'px'); el.style.setProperty('--mw', Math.min(W * .3, tip * .56) + 'px');
+    const need = el.classList.contains('day') ? 2 : 1; // 清晨的图等要用时再下
+    for (const [bit, box, key] of [[1, this.pn, 'n'], [2, this.pd, 'd']]) if (need & bit && !(this.drawn & bit)) {
+      this.drawn |= bit; const id = String(this.n).padStart(2, '0') + key, [sh, a] = CAST[this.n][key], pc = (v, all) => (all ? v / all * 100 : 0).toFixed(3) + '%';
+      box.innerHTML = `<img src="${pic('c' + id)}" alt="">` + a.map((q, i) => `<i data-s="${i + 1}" style="left:${pc(q[0], PW)};top:${pc(q[1], PH)};width:${pc(q[2], PW)};height:${pc(q[3], PH)};background-image:url(${pic('p' + id)});background-size:${pc(SW, q[2])} ${pc(sh, q[3])};background-position:${pc(q[4], SW - q[2])} ${pc(q[5], sh - q[3])}"></i>`).join('');
+    }
+    for (const x of el.querySelectorAll('.c-pl i[data-s]')) x.classList.toggle('on', this.off.has(+x.dataset.s));
+  }
+  preload() { if (this.n && !(this.drawn & 2)) for (const c of 'cp') new Image().src = pic(c + String(this.n).padStart(2, '0') + 'd'); }
+  smoke(s) { const [x, y] = CAST[this.n].t[s - 1]; for (let i = 0; i < 2; i++) { const e = document.createElement('i'); e.className = 'smk'; e.style.left = x / PW * 100 + '%'; e.style.top = y / PH * 100 + '%'; this.no.append(e); setTimeout(() => e.remove(), 4600); } }
+  color(rgb, tint) { const el = this.el; el.classList.toggle('turn', !!tint); el.style.setProperty('--mc', rgb.join()); if (tint) tint.forEach((c, i) => el.style.setProperty('--t' + (i + 1), c)); }
+  ring(i, rgb) { if (STILL) return; const e = document.createElement('i'); e.className = 'c-ring'; e.style.animationDelay = i * .18 + 's'; e.style.borderColor = `rgb(${rgb.join()})`; this.el.append(e); setTimeout(() => e.remove(), 2300); }
+}
+/* 雪：整页一张画布 */
+if (!STILL) {
+  const cv = document.getElementById('snow'), c = cv.getContext('2d'); let W = 0, H = 0, d = 1, last = 0;
+  const f = Array.from({ length: 54 }, () => ({ x: Math.random(), y: Math.random(), z: .35 + Math.random() * .65, p: Math.random() * 6.3 }));
+  const fit = () => { d = Math.min(2, devicePixelRatio || 1); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; }; fit(); addEventListener('resize', fit);
+  requestAnimationFrame(function go(now) {
+    requestAnimationFrame(go); if (document.hidden || now - last < 32) return;
+    const dt = Math.min(.1, (now - last) / 1000); last = now; c.clearRect(0, 0, W, H); c.fillStyle = '#e9efff';
+    for (const q of f) { q.y += dt * .035 * (.5 + q.z); if (q.y > 1) { q.y = -.02; q.x = Math.random(); } c.globalAlpha = .5 * q.z * Math.min(1, (1 - q.y) * 4); c.beginPath(); c.arc((q.x + .012 * Math.sin(now / 1400 + q.p)) * W, q.y * H, 1.7 * d * q.z, 0, 6.3); c.fill(); }
+  });
+}
+for (const [t, v] of [['error', 'hidden'], ['load', '']]) addEventListener(t, e => { if (e.target.tagName === 'IMG') e.target.style.visibility = v; }, true); // 图没下载下来就不显示裂图标志
+</script>
 <script>
 // 狼人杀核心逻辑：房间码解析、确定性发牌、夜晚结算、胜负判定
 const ROLES = [
@@ -481,7 +726,7 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
     } catch {}
   };
   window.uiBlip = blip;
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button,.flip,.grid button'); if (b && !b.disabled) blip(b.classList.contains('primary') ? 880 : 1500, .06, .03, 'triangle', b.classList.contains('primary') ? 1760 : 1100); }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled) blip(b.classList.contains('primary') ? 880 : 1500, .06, .03, 'triangle', b.classList.contains('primary') ? 1760 : 1100); }, true);
 }
 </script>
 <script>
@@ -493,17 +738,24 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
   try { ok = localStorage.getItem('lrs-pass') === PW_HASH; } catch {}
   if (!ok) {
     g.hidden = false;
+    const el = id => document.getElementById(id); el('gArt').src = pic('gate');
+    const fit = () => { const b = g.firstElementChild, w = b.clientWidth, h = b.clientHeight, y = h / w < 1.92 ? .07 : 0, k = Math.max(w / 900, h / 1950); g.style.setProperty('--fy', y * 100 + '%'); g.querySelectorAll('.g-lamp').forEach((l, i) => { l.style.left = (w - 900 * k) / 2 + [83, 823][i] * k + 'px'; l.style.top = (h - 1950 * k) * y + 363 * k + 'px'; }); }; fit(); addEventListener('resize', fit);
+    const film = STILL ? null : Film.load('gate');
     document.documentElement.style.overflow = 'hidden';
     const inp = document.getElementById('gatePw');
-    setTimeout(() => inp.focus(), 50);
-    g.onsubmit = e => {
-      e.preventDefault();
+    if (matchMedia('(pointer:fine)').matches) setTimeout(() => inp.focus(), 50);
+    let busy = false;
+    g.onsubmit = async e => {
+      e.preventDefault(); if (busy) return;
       if (h(inp.value) === PW_HASH) {
         try { localStorage.setItem('lrs-pass', PW_HASH); } catch {}
         inp.blur();
-        g.classList.add('out');
+        busy = true; el('gateErr').textContent = ''; g.classList.add('open');
+        const f = film && await Promise.race([film, new Promise(r => setTimeout(r, 900))]);
+        if (f) { Film.draw(el('gSeq'), f[0]); el('gSeq').hidden = false; setTimeout(() => g.classList.add('gone'), 1350); await Film.play(el('gSeq'), f, 24, () => true); }
+        else { g.classList.add('gone'); await new Promise(r => setTimeout(r, 400)); }
         document.documentElement.style.overflow = '';
-        setTimeout(() => { g.hidden = true; }, 500);
+        g.classList.add('out'); setTimeout(() => { g.hidden = true; el('gSeq').hidden = true; Film.drop('gate'); }, 700);
       } else {
         document.getElementById('gateErr').textContent = '暗号不对，再试一次';
         g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
@@ -511,22 +763,6 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
       }
     };
   }
-}
-</script>
-<script>
-{
-  const root = document.documentElement, btn = document.getElementById('themeBtn');
-  const lights = document.getElementById('lights');
-  for (let i = 0; i < 16; i++) { const e = document.createElement('i'); e.style.left = (3 + i * 6.25) + '%'; lights.appendChild(e); }
-  const snow = document.getElementById('snow');
-  for (let i = 0; i < 45; i++) {
-    const f = document.createElement('b'), z = 2 + Math.random() * 5;
-    f.style.cssText = `left:${Math.random() * 100}%;width:${z}px;height:${z}px;animation-duration:${7 + Math.random() * 9}s;animation-delay:${-Math.random() * 16}s;--dx:${Math.random() * 80 - 40}px;opacity:${0.35 + Math.random() * 0.55}`;
-    snow.appendChild(f);
-  }
-  const label = () => { btn.textContent = root.classList.contains('xmas') ? '节日装饰 · 开' : '节日装饰 · 关'; };
-  btn.onclick = () => { root.classList.toggle('xmas'); try { localStorage.setItem('lrs-theme', root.classList.contains('xmas') ? 'xmas' : 'plain'); } catch {} label(); };
-  label();
 }
 </script>
 <script>
@@ -668,14 +904,11 @@ function plRoom(m) {
 const plLive = () => Date.now() - PL.seen < 12000;
 // 选好座位、并且还听得到主持手机时就保持亮屏，不用等开局
 const plAwake = () => !!S.seat && Date.now() - PL.heard < 15000;
-function plMsg() {
+function plMsg() { // 最底下一行：连得上就写本局有哪些角色，连不上才说连接的事
   const el = $('netMsg'); if (!el) return;
-  el.hidden = !Net.ready || !S.seat || LOOP();
-  const heard = Date.now() - PL.heard < 15000, rm = PL.room || {};
-  el.textContent = plLive() ? '已连上主持手机'
-    : heard ? (rm.g && !rm.r ? '夜里在主持手机上操作' : '已进入房间，等待开局')
-    : plOffline(parseCode(S.code)) ? '离线模式' : '连不上主持手机，正在重试……';
-  el.classList.toggle('ok', plLive() || heard);
+  const p = parseCode(S.code), ok = !Net.ready || LOOP() || plLive() || Date.now() - PL.heard < 15000;
+  el.hidden = !S.seat || !p; el.classList.toggle('ok', ok);
+  el.textContent = !ok ? '连不上主持手机，正在重试……' : p ? countsText(p.counts) : '';
   plGame();
 }
 function plFind() {}
@@ -730,7 +963,7 @@ function plSay(m) {
   if (m.v) try { const u = new SpeechSynthesisUtterance(m.s); u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; u.rate = vRate(); speechSynthesis.speak(u); } catch {}
 }
 document.addEventListener('pointerdown', () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} }, { once: true }); // 手机要先碰一下屏幕才允许出声
-const spLeft = () => { if (!PL.spEnd) return ''; const sec = Math.max(0, Math.ceil((PL.spEnd - Date.now()) / 1000)); return ' · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+const spLeft = () => { if (!PL.spEnd) return ''; const sec = Math.max(0, Math.ceil((PL.spEnd - Date.now()) / 1000)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 setInterval(() => { if (PL.st && PL.st.sp) plGame(); }, 1000);
 // 异地：狼人夜里的文字聊天。只在狼人选人的界面里出现，只有收到这次选人的手机才显示
 function chatDraw() {
@@ -754,15 +987,23 @@ function plMates() {
 function plDraw() {
   const box = $('act'), a = PL.ask;
   box.hidden = !a; document.body.classList.toggle('acting', !!a);
+  const lit = !!a && !!PL.st && PL.st.ph === 'day', pn = lit && PL.st.alive.length; // 白天投票时身后是晨光里的城堡，夜里保持黑
+  box.classList.toggle('day', lit); if (lit) box.style.setProperty('--pic', `url("${pic('c' + String(pn).padStart(2, '0') + 'd')}")`);
   if (!a) { box.innerHTML = ''; return; }
   if (a.kind === 'pick') {
-    box.innerHTML = `<div class="act-in">${a.limit ? '<p class="hint" id="actT"></p>' : ''}<div class="narr">${a.title}</div>${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) || (a.noSelf && s === S.seat) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p>${a.chat ? '<div class="chat"><div class="chat-log" id="chatLog"></div><div class="row"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="和狼队友说"><button id="chatSend">发送</button></div></div>' : ''}<div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
+    box.innerHTML = `<div class="act-in">${a.limit ? '<div class="wick" id="actW"><i></i><b></b></div><p class="sec" id="actT"></p>' : ''}<div class="sp"><i class="a-moon"></i></div>${nar(a.title)}${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) || (a.noSelf && s === S.seat) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p><div class="sp"></div>${a.chat ? '<div class="chat"><div class="chat-log" id="chatLog"></div><div class="row"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="和狼队友说" aria-label="和狼队友说"><button id="chatSend">发送</button></div></div>' : ''}<div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
     plMates(); chatDraw();
   } else {
-    box.innerHTML = `<div class="act-in">${a.limit ? '<p class="hint" id="actT"></p>' : ''}${a.html}<div class="row">${a.options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="act-in">${a.limit ? '<div class="wick" id="actW"><i></i><b></b></div><p class="sec" id="actT"></p>' : ''}<div class="sp"><i class="a-moon"></i></div>${a.html}<div class="sp"></div><div class="row">${a.options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
   }
 }
-function actTick() { const el = $('actT'); if (el && PL.askEnd) el.textContent = Math.max(0, Math.ceil((PL.askEnd - Date.now()) / 1000)) + ' 秒'; }
+function actTick() {
+  const el = $('actT'), a = PL.ask; if (!el || !a || !PL.askEnd) return;
+  const left = Math.max(0, PL.askEnd - Date.now()); el.textContent = Math.ceil(left / 1000); burn($('actW'), left / (a.limit || left || 1));
+}
+const burn = (w, r) => { if (w) w.style.setProperty('--w', Math.max(0, Math.min(1, r)).toFixed(4)); }; // 计时的蜡烛芯
+// 大字标题：太长就用小一号
+const nar = (t, st) => `<div class="narr${t.replace(/<[^>]*>/g, '').length > 13 ? ' long' : t.length > 7 ? ' mid' : ''}"${st ? ` style="${st}"` : ''}>${t.replace(/(\d) (?=[号票人])/g, '$1\u00a0').replace(/[？！，。]$/, '<span class="pu">$&</span>')}</div>`;
 setInterval(actTick, 250);
 function plAnswer(v) {
   const a = PL.ask; if (!a) return;
@@ -789,26 +1030,26 @@ function plSkillKind() {
   return '';
 }
 function plGame() {
-  const box = $('gameBox'); if (!box) return;
-  const st = plLive() ? PL.st : null;
-  $('voteBox').hidden = !!st || !!(PL.room && PL.room.far);
-  const say = st && st.ph !== 'over' && PL.say || '';
+  const box = $('card'); if (!box) return;
+  const st = plLive() ? PL.st : null, rm = PL.room || {}, heard = Date.now() - PL.heard < 15000;
+  const cards = !st && !rm.far && (!Net.ready || (rm.g && !rm.r)); // 只有在法官手机上计票时才要举牌
+  $('voteOpen').hidden = !cards; if (!cards) $('voteBox').hidden = true;
+  const say = st && st.ph !== 'over' && !(st.ph === 'day' && st.sp === S.seat) && PL.say || ''; // 轮到自己时大字已经写了
   $('gameSay').hidden = !say; $('gameSay').textContent = say;
-  if (!st && !PL.banner) { box.hidden = true; return; }
-  box.hidden = false;
-  if (!st) { $('gameLine').textContent = '新的一局'; $('gameSub').textContent = PL.banner; $('skillBtn').hidden = true; $('spDone').hidden = true; return; }
-  const dead = !st.alive[S.seat - 1];
-  $('gameLine').textContent = st.ph === 'over' ? '游戏结束 · ' + (st.win === 'good' ? '好人获胜' : '狼人获胜') : st.ph === 'day' ? `第 ${st.n} 天 · 白天` : `第 ${st.n + 1} 晚 · 天黑请闭眼`;
-  const mine = st.ph === 'day' && st.sp === S.seat;
-  $('spDone').hidden = !mine;
-  $('gameSub').textContent = st.ph === 'over' ? '' : mine ? '轮到你发言' + spLeft() : st.ph === 'day' && st.sp ? st.sp + ' 号发言中' + spLeft() + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '已翻牌，不能投票' : '';
-  $('skillBtn').hidden = st.ph !== 'day';
+  $('skillBtn').hidden = !st || st.ph !== 'day'; box.classList.toggle('run', !!st);
+  const dead = !!st && st.ph !== 'over' && !st.alive[S.seat - 1], mine = !!st && st.ph === 'day' && st.sp === S.seat;
+  box.classList.toggle('out', dead);
+  $('spTurn').hidden = !mine; $('hSeat').hidden = $('gameSub').hidden = mine; if (mine) { $('spDone').hidden = false; $('spLeft').textContent = spLeft(); }
+  $('gameLine').textContent = !st ? (PL.banner ? '新的一局' : '') : st.ph === 'over' ? '游戏结束' : st.ph === 'day' ? `第 ${st.n} 天` : `第 ${st.n + 1} 晚`;
+  $('gameSub').textContent = !st ? PL.banner || (rm.g && !rm.r ? '夜里在主持手机上操作' : heard || LOOP() ? '等待开局' : '')
+    : st.ph === 'over' ? (st.win === 'good' ? '好人获胜' : '狼人获胜')
+    : st.ph === 'day' && st.sp ? st.sp + ' 号发言中 ' + spLeft() + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '已翻牌，不能投票' : st.ph === 'day' ? '' : '天黑请闭眼';
 }
 function plSkill() {
   const k = plSkillKind(), st = PL.st; if (!st || PL.ask) return;
-  if (k === 'boom') PL.ask = { id: 'local', local: 'boom', kind: 'choose', html: '<div class="narr">狼人自爆</div>', options: [['确定自爆', 'yes', 'primary'], ['返回', 'no']] };
+  if (k === 'boom') PL.ask = { id: 'local', local: 'boom', kind: 'choose', html: nar('狼人自爆'), options: [['确定自爆', 'yes', 'primary'], ['返回', 'no']] };
   else if (k === 'shoot') PL.ask = { id: 'local', local: 'shoot', kind: 'pick', title: '猎人开枪，带走谁？', text: '', none: '返回', disabled: [S.seat], seats: st.alive.map((a, i) => a ? i + 1 : 0).filter(Boolean), confirmWord: '带走' };
-  else PL.ask = { id: 'local', local: 'none', kind: 'choose', html: '<div class="narr">现在没有可以用的技能</div>', options: [['返回', 'no']] };
+  else PL.ask = { id: 'local', local: 'none', kind: 'choose', html: nar('现在没有可以用的技能'), options: [['返回', 'no']] };
   PL.sel = -1; PL.mates = {}; hideCard(); plDraw();
 }
 function plDo(k, v) { // 发给主持手机，反复发到它回“办了”为止
@@ -835,6 +1076,11 @@ $('act').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id
 
 /* ---------- 这部手机该显示哪一页 ----------
    正在主持、或者自己建了房间 → 法官页；听到别人建的房间 → 选座位 / 身份卡；刚打开先等几秒；一直没有房间 → 法官页 */
+const pickSeat = s => { if (PL.claim || PL.taken.includes(s)) return; PL.note = ''; pendingSeat = s; renderMe(); };
+const waitCast = new Castle($('waitCast')), seatCast = new Castle($('seatCast'), pickSeat);
+$('seatMany').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) pickSeat(+b.dataset.s); };
+$('toCard0').onclick = $('toCard1').onclick = () => $('card').scrollIntoView({ behavior: STILL ? 'auto' : 'smooth' });
+$('toHost').onclick = () => $('v-host').scrollIntoView({ behavior: STILL ? 'auto' : 'smooth' });
 function wantView() {
   let inGame = false; try { inGame = G.phase !== 'setup'; } catch {}
   if (inGame || S.role === 'host' || !Net.ready) return 'host';
@@ -851,6 +1097,8 @@ function show() {
   S.view = v; S.dual = v === 'host' && LOOP(); // 异地时法官手机下面再接着显示自己的身份卡
   for (const k of ['me', 'host', 'wait']) $('v-' + k).hidden = k !== v && !(k === 'me' && S.dual);
   if (S.dual) $('v-host').after($('v-me')); else $('v-host').before($('v-me'));
+  for (const k of ['toCard0', 'toCard1', 'toHost']) $(k).hidden = !S.dual; document.documentElement.classList.toggle('dual', S.dual);
+  if (v === 'wait') waitCast.set({ n: 9, off: [1, 2, 3, 4, 5, 6, 7, 8, 9], cls: () => 'gone' });
   hideCard();
   try { if (v === 'host') hostSync(); else plSync(); } catch {}
 }
@@ -883,7 +1131,7 @@ const hostedHere = p => isHosted(p) || !!memHosted[lockKey(p)];
 function renderMe() {
   const p = parseCode(S.code);
   $('code').value = S.code;
-  $('seatBox').hidden = !p; $('setupLine').hidden = !p; $('offBox').hidden = true;
+  $('seatBox').hidden = !p || !!S.seat; $('offBox').hidden = true;
   if (!p) {
     $('codeMsg').textContent = S.code.trim() ? '房间码不对' : '';
     $('cardBox').hidden = true; syncTabs(); plSync(); return;
@@ -894,77 +1142,78 @@ function renderMe() {
   }
   const L0 = lockedSeat(p);
   if (!L0 && !roomFound(p)) { // 联网时要先确认主持手机开了这个房间
-    $('seatBox').hidden = true; $('cardBox').hidden = true; $('setupLine').hidden = true; S.seat = 0; pendingSeat = 0;
+    $('seatBox').hidden = true; $('cardBox').hidden = true; S.seat = 0; pendingSeat = 0;
     syncTabs(); plSync(); plFind(); return;
   }
   $('codeMsg').textContent = plOffline(p) && !L0 ? '离线进入' : '';
-  $('setupLine').textContent = '本局：' + countsText(p.counts);
   const L = lockedSeat(p);
   if (L && L <= p.n) S.seat = L; else if (S.seat && !L) S.seat = 0;
   if (S.seat > p.n) S.seat = 0;
   if (S.seat) pendingSeat = 0;
   $('seatOk').hidden = !pendingSeat;
-  if (pendingSeat) $('seatOk').innerHTML = `<b>你是 ${pendingSeat} 号吗？</b><p class="hint" style="margin:6px 0 0">确定后不能再换</p><div class="row"><button id="seatYes" class="primary">确定，我是 ${pendingSeat} 号</button><button id="seatNo">重选</button></div>`;
+  if (pendingSeat) $('seatOk').innerHTML = `<b>你是 ${pendingSeat} 号吗？</b><p class="hint">确定后不能再换</p><div class="row"><button id="seatNo">重选</button><button id="seatYes" class="primary">确定</button></div>`;
   $('changeSeat').hidden = !!L;
-  $('lockNote').textContent = '';
-  $('seatGrid').innerHTML = Array.from({ length: p.n }, (_, i) => `<button data-s="${i + 1}" class="${S.seat === i + 1 || pendingSeat === i + 1 ? 'sel' : ''}" ${!S.seat && PL.taken.includes(i + 1) ? 'disabled title="已有人"' : ''}>${i + 1}</button>`).join('');
-  if (!S.seat && !pendingSeat && PL.note) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b>${PL.note}</b>`; }
-  if (!S.seat && PL.claim) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b>正在向主持手机确认 ${PL.claim.seat} 号……</b>`; }
-  $('seatGrid').parentElement.querySelector('label').hidden = !!S.seat;
-  $('seatGrid').hidden = !!S.seat;
+  if (!S.seat && !pendingSeat && PL.note) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b class="sm">${PL.note}</b>`; }
+  if (!S.seat && PL.claim) { $('seatOk').hidden = false; $('seatOk').innerHTML = `<b class="sm">正在确认 ${PL.claim.seat} 号……</b>`; }
+  $('seatTi').hidden = !!pendingSeat || !!PL.claim;
+  $('seatBox').hidden = !!S.seat;
+  if (!S.seat) { // 有人坐的塔亮着，空着的塔是黑的
+    const me = pendingSeat || (PL.claim && PL.claim.seat) || 0, all = Array.from({ length: p.n }, (_, i) => i + 1), lit = s => PL.taken.includes(s) || s === me;
+    seatCast.set({ n: p.n, off: all.filter(s => !lit(s)), tab: true, cls: s => s === me ? 'sel' : PL.taken.includes(s) ? 'taken' : 'free' });
+    $('seatMany').hidden = p.n < 13 || !!me; // 人太多时塔挨得太近，另外给一排盾牌点
+    $('seatMany').innerHTML = p.n < 13 ? '' : all.map(s => `<button data-s="${s}"${lit(s) ? ' disabled' : ''}>${s}</button>`).join('');
+  } else if (!$('idleArt').src) $('idleArt').src = pic('idle');
   $('cardBox').hidden = !S.seat;
   $('voteGrid').innerHTML = Array.from({ length: p.n }, (_, i) => i + 1).filter(s => s !== S.seat).map(s => `<button data-s="${s}">${s}</button>`).join('');
-  drawCard();
+  drawCard(); warmCard();
   syncTabs();
   plSync();
 }
-const COLORS = { wolf: '#ff5a48', seer: '#b49bff', witch: '#6fe39b', hunter: '#ffab52', guard: '#73bcff', idiot: '#f6d860', villager: '#e3cf9f' };
-const ART = {
-  wolf: '<path d="M18 30 L34 10 L46 34 H74 L86 10 L102 30 L97 64 Q60 116 23 64 Z"/><path d="M40 58 l14 5 M80 58 l-14 5"/><path class="f" d="M53 84 h14 l-7 8z"/><path d="M46 98 l6 -4 l8 6 l8 -6 l6 4"/>',
-  seer: '<path d="M8 60 Q60 8 112 60 Q60 112 8 60Z"/><circle cx="60" cy="60" r="20"/><circle class="f" cx="60" cy="60" r="8"/><path d="M60 8v-4 M24 22l-4-4 M96 22l4-4"/>',
-  witch: '<path d="M46 12h28 M52 12v26 L28 84 Q22 106 44 108 H76 Q98 106 92 84 L68 38V12"/><path d="M33 76 Q60 66 87 76"/><circle cx="50" cy="92" r="4"/><circle cx="68" cy="86" r="3"/><circle cx="62" cy="98" r="2.5"/>',
-  hunter: '<circle cx="60" cy="60" r="36"/><circle class="f" cx="60" cy="60" r="7"/><path d="M60 6v28 M60 86v28 M6 60h28 M86 60h28"/>',
-  guard: '<path d="M60 10 L100 24 V58 Q100 94 60 110 Q20 94 20 58 V24Z"/><path d="M60 30v60 M40 54h40"/>',
-  idiot: '<path d="M22 88 Q30 44 60 34 Q90 44 98 88Z"/><path d="M60 34 Q40 18 20 34 M60 34 Q80 18 100 34 M60 34 V12"/><circle class="f" cx="20" cy="36" r="6"/><circle class="f" cx="100" cy="36" r="6"/><circle class="f" cx="60" cy="10" r="6"/><path d="M18 88h84v14H18z"/>',
-  villager: '<path d="M14 58 L60 18 L106 58 M26 48 V106 H94 V48"/><path d="M52 106V78h16v28"/><path d="M34 64h12v10H34z M74 64h12v10H74z"/>'
-};
 const HOLD_MS = 550;
 const TEAM = { wolf: '狼人阵营', god: '神职', villager: '平民' };
 let holdT = 0, holdPtr = null, hx = 0, hy = 0;
 function setHold(st) {
   $('card').dataset.s = st; document.body.dataset.hold = st;
 }
-function clipCard(r) { $('cardFront').style.clipPath = `circle(${r} at ${hx}px ${hy}px)`; }
 function drawCard() {
   const p = parseCode(S.code); if (!p || !S.seat) return;
-  $('hMeta').textContent = `${S.seat} 号座位`;
-  const f = $('cardFront');
-  clearTimeout(drawCard.t);
-  if (!revealed) {
-    setHold('idle'); clipCard('0px');
-    // 收起后把身份内容从页面里清掉
-    drawCard.t = setTimeout(() => { if (!revealed) f.innerHTML = ''; }, 180);
-    return;
-  }
-  const roles = deal(p), k = roles[S.seat - 1], info = roleInfo(k);
+  $('hMeta').textContent = S.seat;
+  if (!revealed) { setHold('idle'); $('cardFront').innerHTML = ''; return; } // 收起后把身份内容从页面里清掉
+  const roles = deal(p), k = roles[S.seat - 1], info = roleInfo(k), box = $('cardFront').firstElementChild; if (!box) return;
   let mates = '';
   if (k === 'wolf') {
     const m = roles.map((r, i) => r === 'wolf' && i + 1 !== S.seat ? i + 1 : 0).filter(Boolean);
-    mates = `<div class="h-mates">${m.length ? '狼队友：' + m.map(x => x + ' 号').join('、') : '你是唯一的狼'}</div>`;
+    mates = `<div class="h-mates">${m.length ? '队友' + m.map(x => `<span>${x}</span>`).join('') : '你是唯一的狼'}</div>`;
   }
-  f.style.setProperty('--rc', COLORS[k]);
-  f.innerHTML = `<div class="h-card"><div class="h-seat">${S.seat} 号座位</div><svg class="h-art" viewBox="0 0 120 120" aria-hidden="true">${ART[k]}</svg><div class="h-team">${TEAM[info.team]}</div><div class="h-name">${info.n}</div>${mates}</div><div class="h-foil" aria-hidden="true"></div><div class="h-release" aria-hidden="true">松手隐藏</div>`;
-  void f.offsetWidth;
-  setHold('open'); clipCard('160vmax');
+  box.insertAdjacentHTML('beforeend', `<div class="h-who"><div class="h-name">${info.n}</div><div class="h-team">${TEAM[info.team]}</div></div>${mates}`);
+  setHold('open'); filmRole(k, box);
   if (!tilt.on && !tilt.still) { tilt.on = true; requestAnimationFrame(tiltTick); }
+}
+// 兜帽翻开：先播连续画面，播完换成最清楚的一张。画面没下载完就直接上那一张
+async function filmRole(k, box) {
+  const live = () => revealed && box.isConnected, f = STILL ? null : Film.ready(k), end = new Image(); end.className = 'ly'; end.alt = ''; end.src = pic(k);
+  const ok = end.decode().then(() => true, () => false);
+  if (f && !await Film.play(box.querySelector('canvas'), f, 26, live)) return;
+  if (await ok && live()) box.querySelector('.h-art').append(end);
+}
+// 坐下后先把自己要用的画面下载好
+function warmCard() {
+  const p = parseCode(S.code); if (!p || !S.seat) return;
+  const k = deal(p)[S.seat - 1]; new Image().src = pic(k);
+  if (!STILL) Film.load('scan').then(() => Film.load(k));
 }
 function hideCard() { revealed = false; clearTimeout(holdT); clearTimeout(hideTimer); holdPtr = null; drawCard(); }
 function holdStart(x, y) {
   if (!S.seat || !parseCode(S.code)) return;
   hx = x; hy = y;
   $('hRing').style.transform = `translate(${x}px,${y}px) rotate(-90deg)`;
-  clearTimeout(holdT); clearTimeout(drawCard.t);
-  revealed = false; clipCard('0px'); setHold('scan');
+  clearTimeout(holdT); revealed = false;
+  // 盖一层和身份牌一样大的画面。前半秒七种身份的画面完全一样，只有月光扫过
+  const r = $('card').getBoundingClientRect(), t0 = performance.now(), sc = STILL ? null : Film.ready('scan');
+  $('cardFront').innerHTML = `<div class="h-in" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px"><div class="h-art"><canvas class="ly" width="540" height="1170"></canvas></div><div class="shade"></div></div>`;
+  const cv = $('cardFront').querySelector('canvas'), im = $('idleArt'); try { Film.draw(cv, sc ? sc[0] : im.complete && im.naturalWidth ? im : null); } catch {}
+  setHold('scan');
+  if (sc) requestAnimationFrame(function go(now) { if ($('card').dataset.s !== 'scan' || !cv.isConnected) return; Film.draw(cv, sc[Math.min(sc.length - 1, Math.max(0, Math.floor((now - t0) / HOLD_MS * sc.length)))]); requestAnimationFrame(go); });
   if (window.uiBlip) uiBlip(220, .55, .03, 'sine', 880);
   holdT = setTimeout(() => {
     revealed = true; drawCard();
@@ -1035,7 +1284,6 @@ function tiltTick() {
   }
 }
 $('code').oninput = e => { PL.banner = ''; PL.st = null; S.code = e.target.value; S.seat = 0; pendingSeat = 0; revealed = false; saveUI(); renderMe(); };
-$('seatGrid').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || PL.claim) return; PL.note = ''; pendingSeat = +b.dataset.s; renderMe(); };
 $('seatOk').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const p = parseCode(S.code);
@@ -1049,7 +1297,7 @@ function placard(s) {
   hideCard();
   const el = $('plac');
   el.className = 'plac' + (s ? '' : ' abs');
-  el.innerHTML = s ? `<div class="pl1">${S.seat} 号投</div><div class="pln">${s}</div><div class="plh">点一下收起</div>` : `<div class="pl1">${S.seat} 号</div><div class="pln">弃票</div><div class="plh">点一下收起</div>`;
+  el.innerHTML = `<div class="pl1">${S.seat} 号投</div><div class="pln">${s || '弃票'}</div><div class="plh">点一下收起</div>`;
   el.hidden = false; el.focus();
   try { navigator.vibrate && navigator.vibrate(30); } catch {}
   try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch {}
@@ -1058,6 +1306,8 @@ function closePlac() { $('plac').hidden = true; try { document.fullscreenElement
 $('voteGrid').onclick = e => { const b = e.target.closest('button'); if (b) placard(+b.dataset.s); };
 $('voteAbs').onclick = () => placard(0);
 $('plac').onclick = closePlac;
+$('voteOpen').onclick = () => { $('voteBox').hidden = false; };
+$('voteClose').onclick = () => { $('voteBox').hidden = true; };
 $('plac').onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closePlac(); } };
 $('skillBtn').onclick = plSkill;
 $('spDone').onclick = () => { $('spDone').hidden = true; plDo('spoke', 0); };
@@ -1065,11 +1315,24 @@ $('changeSeat').onclick = () => { const p = parseCode(S.code); if (p && lockedSe
 document.addEventListener('visibilitychange', () => { if (document.hidden) hideCard(); });
 
 /* ---------- 开房间 ---------- */
+// 狼人和村民用加减，五个神职点一下就是选上
+function drawCounters() {
+  const c = S.roomCounts, box = $('counters');
+  if (!box.firstChild) {
+    const at = k => ROLES.findIndex(r => r.k === k), img = k => `<img src="${pic('pt-' + k)}" alt="">`;
+    box.innerHTML = `<div class="camps">${['wolf', 'villager'].map(at).map(i => { const r = ROLES[i]; return `<div class="piece">${img(r.k)}<b>${r.n}</b><div class="stepr"><button data-i="${i}" data-d="-1" aria-label="减少${r.n}">−</button><output></output><button data-i="${i}" data-d="1" aria-label="增加${r.n}">+</button></div></div>`; }).join('')}</div><div class="gods">${['seer', 'witch', 'hunter', 'guard', 'idiot'].map(at).map(i => `<button type="button" class="piece" data-i="${i}">${img(ROLES[i].k)}<span>${ROLES[i].n}</span></button>`).join('')}</div>`;
+  }
+  for (const b of box.querySelectorAll('button')) {
+    const i = +b.dataset.i;
+    if (b.classList.contains('piece')) { b.setAttribute('aria-pressed', c[i] > 0); b.dataset.d = c[i] > 0 ? -1 : 1; }
+    else { b.disabled = +b.dataset.d < 0 ? c[i] <= 0 : c[i] >= ROLES[i].max; b.parentElement.querySelector('output').textContent = c[i]; }
+  }
+}
 function renderRoom() {
   const c = S.roomCounts;
-  $('counters').innerHTML = ROLES.map((r, i) => `<div class="counter"><b>${r.n}<small>${r.team === 'wolf' ? '狼人阵营' : r.team === 'god' ? '神职' : '平民'}</small></b><button data-i="${i}" data-d="-1" aria-label="减少${r.n}" ${c[i] <= 0 ? 'disabled' : ''}>−</button><output>${c[i]}</output><button data-i="${i}" data-d="1" aria-label="增加${r.n}" ${c[i] >= r.max ? 'disabled' : ''}>+</button></div>`).join('');
+  drawCounters();
   const ok = validCounts(c);
-  $('totalLine').textContent = ok ? countsText(c) : '至少 4 人、最多 18 人，至少 1 个狼人和 1 个好人。现在是 ' + sum(c) + ' 人。';
+  $('totalLine').textContent = ok ? '共 ' + sum(c) + ' 人' : sum(c) < MIN_PLAYERS ? `现在 ${sum(c)} 人，至少要 ${MIN_PLAYERS} 人` : sum(c) > MAX_PLAYERS ? `现在 ${sum(c)} 人，最多 ${MAX_PLAYERS} 人` : c[0] ? '至少要有一个好人' : '至少要有一个狼人'; $('totalLine').classList.toggle('bad', !ok);
   const cur = parseCode(S.roomCode);
   if (ok && (!cur || cur.counts.join('') !== c.join(''))) newRound();
   $('newCode').textContent = ok ? S.roomCode : '—';
@@ -1085,8 +1348,7 @@ function showStep(n, scroll) {
   try { if (hostStep >= 2 && G.phase === 'setup') { const p0 = parseCode(S.roomCode); if (p0 && isHosted(p0)) newRound(); } } catch {} // 玩过的局码不再用，免得牌一样
   saveUI();
   for (const el of document.querySelectorAll('#hostSetup .hstep')) el.hidden = +el.dataset.step !== hostStep;
-  $('stepNum').textContent = hostStep + ' / 2';
-  document.querySelectorAll('#hostSetup .steps i').forEach((el, i) => el.classList.toggle('on', i < hostStep));
+  $('setBox').hidden = true;
   $('copyMsg').textContent = '';
   if (scroll) document.querySelector('main').scrollIntoView({ block: 'start' });
   try { hostSync(); if (roomOpen()) Net.send(roomMsg()); } catch {}
@@ -1106,6 +1368,7 @@ $('counters').onclick = e => {
   const i = +b.dataset.i; S.roomCounts[i] = Math.max(0, Math.min(ROLES[i].max, S.roomCounts[i] + +b.dataset.d));
   renderRoom();
 };
+$('setBtn').onclick = () => { $('setBox').hidden = !$('setBox').hidden; }; $('setClose').onclick = () => { $('setBox').hidden = true; };
 $('regen').onclick = () => { S.roomCode = makeCode(S.roomCounts); saveUI(); renderRoom(); };
 $('copyCode').onclick = () => {
   const t = S.roomCode;
@@ -1282,7 +1545,8 @@ const seatOf = k => R().indexOf(k) + 1;
 const has = k => R().includes(k);
 const aliveRole = k => R().some((x, i) => x === k && G.alive[i]);
 const aliveSeats = () => G.alive.map((a, i) => a ? i + 1 : 0).filter(Boolean);
-const addLog = t => { G.log.push(t); saveG(); $('log').innerHTML = G.log.map(x => `<li>${x}</li>`).join(''); };
+const logHtml = () => G.log.map(t => { const m = /^(第 \d+ [晚天])：(.*)$/.exec(t); return m ? `<li><b>${m[1]}</b>${m[2].replace(/（((?:[^（）]|（[^（）]*）)*)）$/, '<br>$1')}</li>` : `<li>${t}</li>`; }).join('');
+const addLog = t => { G.log.push(t); saveG(); $('log').innerHTML = logHtml(); };
 
 $('hostCode').oninput = () => {
   const p = parseCode($('hostCode').value);
@@ -1311,7 +1575,8 @@ $('startGame').onclick = () => {
 };
 let startOffline = false;
 $('offStartGo').onclick = () => { startOffline = true; $('startGame').click(); startOffline = false; };
-$('endGame').onclick = () => { token++; if (HN.wait) { clearInterval(HN.wait.iv); HN.wait = null; } Net.send({ t: 'state', on: false }); try { speechSynthesis.cancel(); } catch {} loop(''); scene('off'); newRound(); G.phase = 'setup'; saveG(); renderHost(); show(); showStep(2); };
+$('menuBtn').onclick = () => { $('menuBox').hidden = !$('menuBox').hidden; }; $('menuClose').onclick = () => { $('menuBox').hidden = true; };
+$('endGame').onclick = () => { $('menuBox').hidden = true; token++; if (HN.wait) { clearInterval(HN.wait.iv); HN.wait = null; } Net.send({ t: 'state', on: false }); try { speechSynthesis.cancel(); } catch {} loop(''); scene('off'); newRound(); G.phase = 'setup'; saveG(); renderHost(); show(); showStep(2); };
 $('voice').onchange = e => { G.voice = e.target.checked; saveG(); };
 $('voiceSel').onchange = e => { const v = allZh[+e.target.value]; if (!v) return; zhVoice = v; try { localStorage.setItem(VKEY, v.voiceURI); } catch {} };
 $('voiceRate').value = vRate();
@@ -1319,89 +1584,37 @@ $('voiceRate').oninput = e => { try { localStorage.setItem('lrs-rate', e.target.
 $('voiceTry').onclick = () => { speak(''); try { speechSynthesis.cancel(); } catch {} const v = G.voice; G.voice = true; speak('天黑请闭眼。狼人请睁眼。'); G.voice = v; };
 loadVoice();
 $('sfx').onchange = e => { G.sfx = e.target.checked; saveG(); };
+const gameCast = new Castle($('gameCast'));
 function sky(s) { const th = $('theater'); th.classList.toggle('day', s === 'day'); th.classList.toggle('night', s !== 'day'); orbSync(); }
 function turn(k) { const th = $('theater'); if (k) th.dataset.turn = k; else delete th.dataset.turn; orbSync(); }
-/* ---------- 法官光球 ----------
-   一团流动的光：平时缓慢呼吸，播报时起伏，颜色跟随回合，天亮时变暖。
+/* ---------- 法官是城堡上空的月亮 ----------
+   播报时月晕和月光跟着起伏，颜色跟随回合，天亮时退去。
    浏览器的朗读功能不提供音量数据，所以起伏是按语速模拟的，朗读到词边界时会额外跳动一下。 */
-var ORB = { talk: false, level: 0, kick: 0, rgb: [207, 216, 255], to: [207, 216, 255], rings: [], last: 0, W: 0, H: 0, cx: null, on: false };
-const ORB_COL = { night: [207, 216, 255], day: [255, 222, 170], wolf: [255, 90, 72], witch: [111, 227, 155], seer: [180, 155, 255], guard: [115, 188, 255], dead: [255, 59, 42] };
-const ORB_TURN = { wolf: '狼人回合', witch: '女巫回合', seer: '预言家回合', guard: '守卫回合' };
+var ORB = { talk: false, level: 0, kick: 0, last: 0 };
+// 月光的颜色，以及月亮由亮到暗的三个色
+const ORB_COL = { night: [[207, 217, 255]], wolf: [[255, 96, 62], ['#ff7a52', '#c63a22', '#7c160c']], witch: [[122, 226, 150], ['#a6f0b4', '#3fa566', '#14502d']], seer: [[176, 158, 255], ['#cdbfff', '#7d66d8', '#372a7c']], guard: [[126, 188, 255], ['#b5daff', '#4f8fd6', '#1c4680']], dead: [[255, 74, 48], ['#ff7a52', '#c63a22', '#7c160c']] };
+const ORB_TURN = { wolf: '狼人', witch: '女巫', seer: '预言家', guard: '守卫' };
 function orbTalk(v) { ORB.talk = !!v; if (v) ORB.kick = 1; }
 function orbKick() { ORB.kick = 1; }
 function orbBurst(tone) {
-  const c = tone === 'red' ? ORB_COL.dead : tone === 'green' ? ORB_COL.witch : tone === 'gold' ? [255, 198, 90] : ORB.to;
-  const t = performance.now();
-  for (let i = 0; i < 3; i++) ORB.rings.push({ t0: t + i * 180, c, life: 1600, big: 1 });
+  const c = tone === 'red' ? ORB_COL.dead[0] : tone === 'gold' ? [255, 198, 90] : ORB_COL.night[0];
+  for (let i = 0; i < 3; i++) gameCast.ring(i, c);
   ORB.kick = 1.6;
 }
 function orbSync() {
   const th = $('theater'), k = th.dataset.turn, day = th.classList.contains('day');
-  ORB.to = ORB_COL[k] || (day ? ORB_COL.day : ORB_COL.night);
-  $('orbLabel').textContent = (day ? '白天' : '夜晚') + (ORB_TURN[k] ? ' · ' + ORB_TURN[k] : '');
-}
-function orbSize() {
-  const cv = $('orb'), dpr = Math.min(2, window.devicePixelRatio || 1), b = cv.getBoundingClientRect();
-  if (!b.width) return false;
-  ORB.W = b.width; ORB.H = b.height; cv.width = Math.round(b.width * dpr); cv.height = Math.round(b.height * dpr);
-  ORB.cx = cv.getContext('2d'); ORB.cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return true;
-}
-function orbBlob(c, x, y, r, amp, t, seed, rgb, a) {
-  c.beginPath();
-  for (let i = 0; i <= 72; i++) {
-    const g = i / 72 * Math.PI * 2;
-    const k = 1 + amp * (Math.sin(g * 3 + t * 1.3 + seed) * .5 + Math.sin(g * 5 - t * 1.7 + seed * 2) * .3 + Math.sin(g * 2 + t * .7 + seed * 3) * .2);
-    const px = x + Math.cos(g) * r * k, py = y + Math.sin(g) * r * k;
-    i ? c.lineTo(px, py) : c.moveTo(px, py);
-  }
-  c.closePath();
-  const gr = c.createRadialGradient(x, y, 0, x, y, r * 1.25);
-  gr.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`); gr.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
-  c.fillStyle = gr; c.fill();
+  gameCast.color(...(ORB_COL[k] || ORB_COL.night));
+  $('orbLabel').textContent = (day ? `第 ${G.night} 天` : `第 ${G.night + 1} 晚`) + (ORB_TURN[k] && !day ? ' · ' + ORB_TURN[k] : '');
+  drawAlive();
 }
 function orbDraw(now) {
   requestAnimationFrame(orbDraw);
-  if (document.hidden || $('hostGame').hidden) return;
-  const still = orbDraw.still, gap = still ? 250 : 33;
-  if (now - ORB.last < gap) return;
-  ORB.last = now;
-  const cv = $('orb');
-  if (!ORB.cx || Math.abs(cv.getBoundingClientRect().width - ORB.W) > 1) { if (!orbSize()) return; }
-  const c = ORB.cx, W = ORB.W, H = ORB.H, t = still ? 0 : now / 1000, x = W / 2, y = H / 2 + 6;
-  // 颜色与音量包络
-  for (let i = 0; i < 3; i++) ORB.rgb[i] += (ORB.to[i] - ORB.rgb[i]) * (still ? 1 : .07);
-  const rgb = ORB.rgb.map(Math.round), pale = rgb.map(v => Math.round(v + (255 - v) * .6));
-  const voice = ORB.talk ? .3 + .7 * Math.abs(Math.sin(t * 8.3) * Math.sin(t * 5.1 + 1.3) + .35 * Math.sin(t * 13.7)) : 0;
-  const want = Math.min(1.4, voice + ORB.kick * .5);
-  ORB.level += (want - ORB.level) * (want > ORB.level ? .35 : .09);
-  ORB.kick *= .86;
-  if (ORB.talk && !still && now - (ORB.ringAt || 0) > 650 && ORB.level > .75) { ORB.ringAt = now; ORB.rings.push({ t0: now, c: ORB.to, life: 1300, big: 0 }); }
-  const L = still ? 0 : ORB.level, base = Math.min(64, W * .17);
-  const r = base * (1 + .05 * Math.sin(t * 1.1) + .2 * L), amp = .05 + .15 * L;
-  c.clearRect(0, 0, W, H);
-  c.globalCompositeOperation = 'lighter';
-  // 外层光晕
-  const g0 = c.createRadialGradient(x, y, r * .4, x, y, r * (2.5 + .5 * L));
-  g0.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${.3 + .15 * L})`); g0.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
-  c.fillStyle = g0; c.fillRect(0, 0, W, H);
-  // 向外扩散的光环
-  ORB.rings = ORB.rings.filter(k => now - k.t0 < k.life);
-  for (const k of ORB.rings) {
-    const p = (now - k.t0) / k.life; if (p < 0) continue;
-    c.beginPath(); c.arc(x, y, r * (1 + p * (k.big ? 2.2 : 1.5)), 0, Math.PI * 2);
-    c.strokeStyle = `rgba(${k.c[0]},${k.c[1]},${k.c[2]},${(1 - p) * (k.big ? .8 : .45)})`; c.lineWidth = k.big ? 2 : 1.2; c.stroke();
-  }
-  // 三层流动的光团 + 亮核
-  orbBlob(c, x, y, r * 1.18, amp * 1.3, t * .8, 0, rgb, .34);
-  orbBlob(c, x, y, r, amp, t, 2.1, rgb, .55);
-  orbBlob(c, x, y, r * .78, amp * .8, t * 1.25, 4.4, pale, .6);
-  const g1 = c.createRadialGradient(x, y, 0, x, y, r * .5);
-  g1.addColorStop(0, `rgba(255,255,255,${.75 + .2 * L})`); g1.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = g1; c.beginPath(); c.arc(x, y, r * .5, 0, Math.PI * 2); c.fill();
-  c.globalCompositeOperation = 'source-over';
+  if (document.hidden || STILL || now - ORB.last < 33) return;
+  ORB.last = now; const t = now / 1000, inGame = !$('hostGame').hidden;
+  const voice = ORB.talk ? .35 + .65 * Math.abs(Math.sin(t * 7.1) * Math.sin(t * 4.3 + 1.1)) : .16 + .1 * Math.sin(t * 1.1);
+  const want = Math.min(1.3, voice + ORB.kick * .4); ORB.level += (want - ORB.level) * (want > ORB.level ? .3 : .09); ORB.kick *= .86;
+  for (const c of inGame ? [gameCast] : [waitCast, seatCast, roomCast]) if (c.el.clientWidth) c.el.style.setProperty('--lv', (inGame ? ORB.level : .2 + .1 * Math.sin(t * 1.1)).toFixed(3));
 }
-orbDraw.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 requestAnimationFrame(orbDraw);
 function reveal(main, sub, tone, shake) { // 大字特效，约 3.4 秒
   const fx = $('fx'); fx.innerHTML = `<div class="rv ${tone}"><div class="rvn">${main}</div><div class="rvs">${sub}</div></div>`;
@@ -1439,18 +1652,19 @@ document.addEventListener('visibilitychange', wakeSync);
 function renderHost() {
   const inGame = G.phase !== 'setup';
   wakeSync(); hostSync();
-  $('hostSetup').hidden = inGame; $('hostGame').hidden = !inGame;
+  $('hostSetup').hidden = inGame; $('hostGame').hidden = !inGame; if (!inGame) $('menuBox').hidden = true;
   if (!inGame) { renderRoom(); return; }
   sky(G.phase === 'day' || G.phase === 'over' ? 'day' : 'night');
   drawAlive();
-  $('log').innerHTML = G.log.map(t => `<li>${t}</li>`).join('');
+  $('log').innerHTML = logHtml();
   if (G.phase === 'day') drawDay();
-  if (G.phase === 'resume') stage(`<div class="narr">第 ${G.night + 1} 晚被打断了</div><div class="row"><button class="primary" id="resumeBtn">重新开始这一晚</button></div>`, () => { $('resumeBtn').onclick = () => { G.phase = 'night'; saveG(); speak(''); token++; runNight(token); }; });
+  if (G.phase === 'resume') stage(`${nar(`第 ${G.night + 1} 晚被打断了`)}<div class="row"><button class="primary" id="resumeBtn">重新开始这一晚</button></div>`, () => { $('resumeBtn').onclick = () => { G.phase = 'night'; saveG(); speak(''); token++; runNight(token); }; });
   if (G.phase === 'over') drawOver();
 }
-function drawAlive() {
-  const n = G.alive.length;
-  $('alive').innerHTML = Array.from({ length: n }, (_, i) => `<span class="${G.alive[i] ? '' : 'd'} ${G.idiot === i + 1 ? 'i' : ''}">${i + 1}</span>`).join('');
+function drawAlive() { // 活着的塔亮灯，出局的熄灭
+  if (G.phase === 'setup' || !G.alive.length) return;
+  gameCast.set({ n: G.alive.length, off: G.alive.map((a, i) => a ? 0 : i + 1).filter(Boolean), day: $('theater').classList.contains('day'), smoke: true, note: s => G.idiot === s ? '白痴' : '' });
+  if (!$('hostGame').hidden) setTimeout(() => gameCast.preload(), 4000);
 }
 function stage(html, bind) { HN.idle = false; $('stage').innerHTML = html; if (bind) bind(); }
 
@@ -1525,26 +1739,43 @@ function selfChanged() {
   saveUI(); hostSync(); show(); Net.send(roomMsg());
 }
 $('modeBox').onclick = e => { const b = e.target.closest('button[data-m]'); if (!b || S.mode === b.dataset.m) return; S.mode = b.dataset.m; selfChanged(); };
-$('selfGrid').onclick = e => { const b = e.target.closest('button[data-s]'); if (!b || b.disabled || +b.dataset.s === (S.hostSeat || 0)) return; S.hostSeat = +b.dataset.s; selfChanged(); };
+/* 等人的城堡：进来一个人就亮一座塔。异地时点空着的塔就是自己坐那里；点别人坐着的塔，可以把座位空出来 */
+const roomCast = new Castle($('roomCast'), s => {
+  if (G.phase !== 'setup') return;
+  if (HN.own[s] && HN.own[s] !== DEVID) { HN.kickAsk = HN.kickAsk === s ? 0 : s; hostSeen(); return; }
+  HN.kickAsk = 0;
+  if (isFar() && s !== (S.hostSeat || 0)) { S.hostSeat = s; selfChanged(); } else hostSeen();
+});
+$('roomAct').onclick = e => {
+  const b = e.target.closest('button'); if (!b || G.phase !== 'setup') return;
+  if (b.dataset.a === 'judge') { S.hostSeat = 0; selfChanged(); return; }
+  const k = HN.kickAsk; HN.kickAsk = 0;
+  if (b.dataset.a === 'kick' && k) {
+    const dev = HN.own[k];
+    delete HN.own[k]; delete HN.seen[k]; delete HN.dup[k]; saveOwn();
+    if (dev) { HN.kicked[dev + ':' + k] = 1; Net.send({ t: 'kick', seat: k, dev }); }
+    Net.send(roomMsg());
+  }
+  hostSeen();
+};
 function hostSeen() {
   const el = $('netSeen'); if (!el) return;
   const far0 = isFar(), p0 = parseCode(S.roomCode);
   $('modeBox').hidden = !Net.ready;
   for (const b of $('modeBox').querySelectorAll('button')) b.classList.toggle('sel', (b.dataset.m === 'far') === (S.mode === 'far'));
-  $('selfBox').hidden = !far0 || !p0 || G.phase !== 'setup';
-  if (p0) $('selfGrid').innerHTML = Array.from({ length: p0.n }, (_, i) => `<button data-s="${i + 1}" class="${S.hostSeat === i + 1 ? 'sel' : ''}" ${HN.own[i + 1] && HN.own[i + 1] !== DEVID ? 'disabled' : ''}>${i + 1}</button>`).join('') + `<button data-s="0" class="${S.hostSeat ? '' : 'sel'}" style="grid-column:span 2">只当法官</button>`;
   $('remoteRow').hidden = !Net.ready || far0;
-  const p = parseCode(S.roomCode), on = hostLive();
+  const p = parseCode(S.roomCode);
   const dup = Object.keys(HN.dup).filter(k => Date.now() - HN.dup[k] < 12000);
   el.textContent = '';
-  const own = Object.keys(HN.own).filter(k => HN.own[k] !== DEVID).map(Number).sort((a, b) => a - b);
-  $('ownBox').hidden = !own.length || G.phase !== 'setup';
-  $('ownGrid').innerHTML = own.map(k => `<button data-s="${k}" class="${HN.kickAsk === k ? 'sel' : ''}">${HN.kickAsk === k ? '空出 ' + k + ' 号？' : k}</button>`).join('');
-  $('remoteBox').hidden = !Net.ready;
   const miss = hostMissing(p), need = $('netNeed');
   need.hidden = !Net.ready || !p;
-  need.textContent = !p ? '' : (miss.length ? `已进 ${p.n - miss.length} / ${p.n} 人，还差 ${miss.join('、')} 号` : `${p.n} 人到齐`) + (dup.length ? `　${dup.join('、')} 号有第二部手机，已让它重选` : '');
-  need.classList.toggle('ok', !!p && !miss.length);
+  const say = !p ? '' : (miss.length ? `${p.n - miss.length} / ${p.n} 人` : `${p.n} 人到齐`) + (dup.length ? `<small>${dup.join('、')} 号有第二部手机，已让它重选</small>` : '');
+  if (need.innerHTML !== say) need.innerHTML = say;
+  if (HN.kickAsk && !(HN.own[HN.kickAsk] && HN.own[HN.kickAsk] !== DEVID)) HN.kickAsk = 0;
+  const act = HN.kickAsk ? `<div class="row"><p class="hint">空出 ${HN.kickAsk} 号？</p><button data-a="no">不用</button><button data-a="kick" class="sel">空出</button></div>`
+    : !far0 ? '' : S.hostSeat ? `<div class="row"><p class="hint">你坐 ${S.hostSeat} 号</p><button data-a="judge">只当法官</button></div>` : '<div class="row"><p class="hint">你也要玩，就点一座塔坐下</p></div>';
+  if ($('roomAct').innerHTML !== act) $('roomAct').innerHTML = act;
+  if (p && G.phase === 'setup') roomCast.set({ n: p.n, off: miss, tab: true, smoke: true, cls: s => HN.kickAsk === s ? 'sel' : far0 && S.hostSeat === s ? 'me' : HN.own[s] || HN.seen[s] ? '' : 'taken' });
   if (!miss.length && /到齐才能开始/.test($('startMsg').textContent)) { $('startMsg').textContent = ''; }
 }
 // 玩家在自己手机上发起的动作：狼人自爆、猎人开枪。只在白天空闲（或正在收票）时受理，别的时候不回，手机会接着重发
@@ -1581,7 +1812,7 @@ function speakTurn(seat, title, say, more) {
     const end = Date.now() + SPEECH_MS;
     const fin = r => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; HN.sp = 0; $('stage').onclick = null; pushState(); res(r); };
     const w = HN.wait = { speech: true, seat, end, to: [], id: '', iv: 0, fin, cancel: () => fin('cancel'), done() {} };
-    stage(`<div class="narr">${title}</div><div class="big" id="spT"></div><div class="row"><button class="primary" id="spNext">结束发言</button>${more ? `<button id="spStop">${more}</button>` : ''}</div>`, () => {
+    stage(`${nar(title)}<div class="big" id="spT"></div><div class="row"><button class="primary" id="spNext">结束发言</button>${more ? `<button id="spStop">${more}</button>` : ''}</div>`, () => {
       $('stage').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'spNext') fin('next'); else if (b.id === 'spStop') fin('stop'); };
     });
     const draw = () => {
@@ -1630,7 +1861,7 @@ function askAll(to, spec, title) {
     const fin = r => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; loop(''); res(r); };
     const draw = () => {
       const k = Object.keys(got).length;
-      stage(`<div class="narr" style="animation:none">${title}</div><div class="big">${k} / ${to.length}</div><div class="row"><button class="primary" id="vEnd" ${k ? '' : 'disabled'}>${k < to.length ? '不等了，公布结果' : '公布结果'}</button>${G.far ? '' : '<button id="vManual">改用举牌计票</button>'}<button id="vBack">返回</button></div>`, () => {
+      stage(`${nar(title, 'animation:none')}<div class="big">${k} / ${to.length}</div><div class="row"><button class="primary" id="vEnd" ${k ? '' : 'disabled'}>${k < to.length ? '不等了，公布结果' : '公布结果'}</button>${G.far ? '' : '<button id="vManual">改用举牌计票</button>'}<button id="vBack">返回</button></div>`, () => {
         $('stage').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'vEnd') fin(got); else if (b.id === 'vManual') fin('manual'); else if (b.id === 'vBack') fin('back'); };
       });
     };
@@ -1644,15 +1875,6 @@ function askAll(to, spec, title) {
     draw(); loop('tick');
   });
 }
-$('ownGrid').onclick = e => {
-  const b = e.target.closest('button'); if (!b || G.phase !== 'setup') return;
-  const k = +b.dataset.s;
-  if (HN.kickAsk !== k) { HN.kickAsk = k; hostSeen(); return; }
-  const dev = HN.own[k]; HN.kickAsk = 0;
-  delete HN.own[k]; delete HN.seen[k]; delete HN.dup[k]; saveOwn();
-  if (dev) { HN.kicked[dev + ':' + k] = 1; Net.send({ t: 'kick', seat: k, dev }); }
-  Net.send(roomMsg()); hostSeen();
-};
 function hostSync() { // 法官页：听谁进来了；建了房间后每隔几秒广播一次
   clearInterval(HN.timer);
   if (!Net.ready) { hostSeen(); return; }
@@ -1679,7 +1901,7 @@ function ask(to, spec) {
     const send = () => { if (end) msg.left = Math.max(0, end - Date.now()); Net.send(msg); };
     if (end) w.out = setTimeout(() => w.done(spec.def), spec.limit + 1500);
     w.iv = setInterval(send, 2500); send();
-    stage(`<div class="narr">……</div><p class="hint">请等待</p>${G.far ? '' : '<div class="row"><button id="askLocal" class="ghost">手机没反应？改在这里操作</button></div>'}`, () => {
+    stage(`${nar('请等待')}${G.far ? '' : '<div class="row"><button id="askLocal" class="ghost">手机没反应？改在这里操作</button></div>'}`, () => {
       ($('askLocal') || {}).onclick = async () => {
         const v = spec.kind === 'pick' ? await pick(spec) : await choose(spec.html, spec.options);
         w.done(spec.kind === 'pick' ? v : v);
@@ -1704,7 +1926,7 @@ function askTeam(to, spec) {
     const send = () => { if (end) msg.left = Math.max(0, end - Date.now()); Net.send(msg); };
     if (end) w.out = setTimeout(() => { const vs = Object.values(got); fin(vs.length && vs.every(x => x === vs[0]) ? vs[0] : 0); }, spec.limit + 1500);
     w.iv = setInterval(send, 2500); send();
-    stage(`<div class="narr">……</div><p class="hint">请等待</p>${G.far ? '' : '<div class="row"><button id="askLocal" class="ghost">手机没反应？改在这里操作</button></div>'}`, () => {
+    stage(`${nar('请等待')}${G.far ? '' : '<div class="row"><button id="askLocal" class="ghost">手机没反应？改在这里操作</button></div>'}`, () => {
       ($('askLocal') || {}).onclick = async () => { const v = await pick(spec); fin(+v || 0); };
     });
   });
@@ -1723,8 +1945,8 @@ async function agreeBy(role, o) {
 function timed(p, limit, def) {
   if (!limit) return p;
   return new Promise(res => {
-    const end = Date.now() + limit, el = document.createElement('p'); el.className = 'hint'; $('stage').append(el);
-    const draw = () => { const sec = Math.ceil((end - Date.now()) / 1000); el.textContent = Math.max(0, sec) + ' 秒'; if (sec <= 0) { clearInterval(iv); $('stage').onclick = null; res(def); } };
+    const end = Date.now() + limit, el = document.createElement('p'), w = document.createElement('div'); el.className = 'sec'; w.className = 'wick'; w.innerHTML = '<i></i><b></b>'; $('stage').prepend(w, el);
+    const draw = () => { const sec = Math.ceil((end - Date.now()) / 1000); el.textContent = Math.max(0, sec); burn(w, (end - Date.now()) / limit); if (sec <= 0) { clearInterval(iv); $('stage').onclick = null; res(def); } };
     const iv = setInterval(draw, 250); draw();
     p.then(v => { clearInterval(iv); res(v); });
   });
@@ -1743,7 +1965,7 @@ function chooseBy(role, html, options, limit, def) {
 function pick({ title, text = '', none = '', disabled = [], seats = aliveSeats(), confirmWord = '确认' }) {
   return new Promise(res => {
     let sel = -1;
-    stage(`<div class="narr">${title}</div>${text ? `<p>${text}</p>` : ''}<div class="grid">${seats.map(s => `<button data-s="${s}" ${disabled.includes(s) ? 'disabled' : ''}>${s}</button>`).join('')}</div><div class="row">${none ? `<button data-s="0">${none}</button>` : ''}<button class="primary" id="ok" disabled>${confirmWord}</button></div>`, () => {
+    stage(`${nar(title)}${text ? `<p class="hint">${text}</p>` : ''}<div class="grid">${seats.map(s => `<button data-s="${s}" ${disabled.includes(s) ? 'disabled' : ''}>${s}</button>`).join('')}</div><div class="row">${none ? `<button data-s="0">${none}</button>` : ''}<button class="primary" id="ok" disabled>${confirmWord}</button></div>`, () => {
       $('stage').onclick = e => {
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         if (b.id === 'ok') { $('stage').onclick = null; res(sel); return; }
@@ -1763,8 +1985,9 @@ function choose(html, options) {
     });
   });
 }
-async function narrate(t, sub = '') { stage(`<div class="narr">${t}</div>${sub ? `<p class="hint">${sub}</p>` : ''}`); await speak(t); }
-async function idle() { stage(`<div class="narr">……</div><p class="hint">请等待</p>`); loop('tick'); await wait(6000 + Math.random() * 4000); loop(''); }
+// 第一句当大字，后面的话小一号
+async function narrate(t, sub = '') { const [a, ...b] = t.split(/(?<=。)/); stage(nar(a.replace(/。$/, '')) + [b.join(''), sub].filter(Boolean).map(x => `<p class="hint">${x}</p>`).join('')); await speak(t); }
+async function idle() { stage(nar('请等待')); loop('tick'); await wait(6000 + Math.random() * 4000); loop(''); }
 
 async function runNight(tk) {
   if (tk !== token) return;
@@ -1773,7 +1996,7 @@ async function runNight(tk) {
   HN.hush = false; G.hunterCan = 0; saveG();
   drawAlive(); turn(''); loop('');
   sky('night'); scene('night'); whoosh();
-  await narrate('天黑请闭眼。', '第 ' + night + ' 晚'); if (!live()) return;
+  await narrate('天黑请闭眼。'); if (!live()) return;
   await wait(3000); if (!live()) return;
   let guardT = 0, wolfT = 0, saved = false, poisonT = 0;
 
@@ -1805,7 +2028,7 @@ async function runNight(tk) {
       if (G.potions.save) {
         if (wolfT) {
           const canSave = wolfT !== w || night === 1;
-          const v = await chooseBy('witch', `<div class="narr">今晚 ${wolfT} 号被袭击</div><p>${canSave ? '要用解药救这位玩家吗？' : '这是你自己，不能自救'}</p>`, canSave ? [['用解药救', 'save', 'primary'], ['不救', 'no']] : [['知道了', 'no']], canSave ? ACT_MS : SEE_MS, 'no');
+          const v = await chooseBy('witch', `<div class="narr">今晚被袭击的是</div><div class="deaths"><span>${wolfT}</span></div><p>${canSave ? '要用解药救这位玩家吗？' : '这是你自己，不能自救'}</p>`, canSave ? [['用解药救', 'save', 'primary'], ['不救', 'no']] : [['知道了', 'no']], canSave ? ACT_MS : SEE_MS, 'no');
           saved = v === 'save';
         } else {
           await chooseBy('witch', `<div class="narr">今晚没有人被袭击</div>`, [['知道了', 'no']], SEE_MS, 'no');
@@ -1855,7 +2078,7 @@ async function runNight(tk) {
   addLog(`第 ${night} 晚：${dawn.replace('昨晚', '')}`);
   saveG();
   sky('day'); scene('day'); chime();
-  await narrate('天亮了，请大家睁眼。', '第 ' + night + ' 天'); if (!live()) return;
+  await narrate('天亮了，请大家睁眼。'); if (!live()) return;
   await wait(1200); if (!live()) return;
   if (deaths.length) {
     turn('dead'); boom(); drawAlive();
@@ -1863,7 +2086,7 @@ async function runNight(tk) {
     stage(`<div class="narr">昨晚死亡的是</div><div class="deaths">${deaths.map((d, i) => `<span style="animation-delay:${0.3 + i * 0.5}s">${d.seat}</span>`).join('')}</div>`);
     await speak(dawn); await wait(1500); turn('');
   } else {
-    stage(`<div class="peace">平安夜</div><p style="text-align:center">昨晚没有人死亡</p>`); shimmer(); sparks();
+    stage(`<div class="peace">平安夜</div><p class="hint">昨晚没有人死亡</p>`); shimmer(); sparks();
     await speak(dawn); await wait(1500);
   }
   HN.hush = false;
@@ -1887,9 +2110,9 @@ function afterDeath() {
 function drawDay() {
   turn('');
   const rm = G.remote;
-  stage(`<div class="narr">第 ${G.night} 天 · 白天</div><p>${G.dawn}</p>
+  stage(`${nar(G.dawn.replace(/。$/, ''))}
   <div class="row"><button class="${G.spoke === G.night ? '' : 'primary'}" id="dTalk">${G.spoke === G.night ? '再发言一轮' : '开始发言'}</button><button class="${G.spoke === G.night ? 'primary' : ''}" id="dVote">开始投票</button>${rm ? '' : '<button id="dHunter">猎人开枪</button><button id="dBoom">狼人自爆</button>'}</div>
-  <div class="row"><button id="dNight">进入黑夜</button></div>`, () => {
+  <div class="row"><button id="dNight" class="ghost">进入黑夜</button></div>`, () => {
     $('dVote').onclick = () => { speak(''); vote(); };
     $('dTalk').onclick = () => { speak(''); speeches(); };
     $('dNight').onclick = () => { G.phase = 'night'; saveG(); speak(''); token++; runNight(token); };
@@ -1909,7 +2132,7 @@ async function vote(pk) {
   const votes = Object.fromEntries(cands.map(s => [s, 0]));
   let res, by = null;
   if (G.remote) {
-    stage(`<div class="narr">${head}</div>`);
+    stage(nar(head));
     await speak(pk ? `请在 ${cands.join('、')} 号之间投票，不能弃票。` : '请大家在自己手机上投票。'); if (tk !== token) return;
     const r = await askAll(voters, { kind: 'pick', solo: true, noSelf: true, title: pk ? '平票，再投一轮' : '投票放逐谁？', text: '', none: pk ? '' : '弃票', disabled: [], seats: cands, confirmWord: '投' }, pk ? head : '请在自己手机上投票');
     if (tk !== token || r === 'cancel') return;
@@ -1921,7 +2144,7 @@ async function vote(pk) {
     }
   }
   if (res === undefined) {
-  stage(`<div class="narr">${head}</div>`);
+  stage(nar(head));
   await speak(pk ? `请在 ${cands.join('、')} 号之间选好号码，不能弃票。` : '请大家在自己手机上点好要投的号码。'); if (tk !== token) return;
   stage(`<div class="narr">请在自己手机上选号码</div>`); loop('tick'); await wait(8000); loop('');
   if (tk !== token) return;
@@ -1930,9 +2153,9 @@ async function vote(pk) {
   res = await new Promise(resolve => {
     const draw = () => {
       const total = Object.values(votes).reduce((a, b) => a + b, 0), max = Math.max(1, ...Object.values(votes));
-      stage(`<div class="narr" style="animation:none">${head}</div><p class="hint">已记 ${total} / ${voters.length} 票</p>
+      stage(`${nar(head, 'animation:none')}<p class="hint">已记 ${total} / ${voters.length} 票</p>
       ${cands.map(s => `<div class="tally"><b>${s} 号</b><div><div class="bar" style="width:${votes[s] / max * 100}%"></div></div><button data-s="${s}" data-d="-1" aria-label="${s}号减一票" ${votes[s] ? '' : 'disabled'}>−</button><output>${votes[s]}</output><button data-s="${s}" data-d="1" aria-label="${s}号加一票" ${total >= voters.length ? 'disabled' : ''}>+</button></div>`).join('')}
-      <div class="row"><button class="primary" id="vDone" ${(pk ? total >= voters.length : total) ? '' : 'disabled'}>公布结果</button>${pk ? '' : '<button id="vNone">无人出局</button>'}<button id="vBack">返回</button></div>`, () => {
+      <div class="row stick"><button class="primary" id="vDone" ${(pk ? total >= voters.length : total) ? '' : 'disabled'}>公布结果</button>${pk ? '' : '<button id="vNone">无人出局</button>'}<button id="vBack">返回</button></div>`, () => {
         $('stage').onclick = e => {
           const b = e.target.closest('button'); if (!b || b.disabled) return;
           if (b.id === 'vDone') { $('stage').onclick = null; resolve(votes); }
@@ -1951,13 +2174,14 @@ async function vote(pk) {
   const max = Math.max(...Object.values(res));
   const top = Object.keys(res).filter(s => res[s] === max).map(Number);
   const detail = Object.keys(res).filter(s => res[s]).map(s => `${s}号 ${res[s]} 票` + (by && by[s] ? `（${by[s].join('、')} 号投）` : '')).join('，');
+  slate = ballot(res, by, max);
   stage(`<div class="narr">计票中……</div>`); loop('beat'); await wait(2600); loop('');
   if (tk !== token) return;
   if (top.length > 1) {
     const names = top.map(s => s + ' 号').join('、');
-    if (pk) { addLog(`第 ${G.night} 天：第二轮还是平票，无人出局（${detail}）`); stage(`<div class="narr">再次平票：${names}</div><p class="hint">${detail}</p>`); await speak('再次平票，今天无人出局。'); if (tk !== token) return; await wait(1500); if (tk !== token) return; return drawDay(); }
+    if (pk) { addLog(`第 ${G.night} 天：第二轮还是平票，无人出局（${detail}）`); stage(nar('再次平票') + slate); await speak('再次平票，今天无人出局。'); if (tk !== token) return; await wait(1500); if (tk !== token) return; return drawDay(); }
     addLog(`第 ${G.night} 天：${names}平票（${detail}）`);
-    stage(`<div class="narr">平票：${names}</div><p class="hint">${detail}</p>`);
+    stage(nar('平票') + slate);
     await speak(`${names}平票。请平票的玩家依次发言，然后在他们之间再投一轮。`); if (tk !== token) return;
     await wait(1500); if (tk !== token) return;
     for (const s of top) {
@@ -1969,11 +2193,17 @@ async function vote(pk) {
   exile(top[0], pk ? '第二轮：' + detail : detail);
 }
 
+let slate = ''; // 这一轮的票型，公布结果时放在大字下面
+function ballot(res, by, max) {
+  const l = Object.keys(res).filter(s => res[s]).sort((a, b) => res[b] - res[a] || a - b);
+  return `<div class="ballot${l.length > 6 ? ' two' : ''}">${l.map((s, i) => `<div class="${res[s] === max ? 'top' : ''}" style="--i:${i}"><b>${s}</b><span>${by && by[s] ? by[s].map(v => `<i>${v}</i>`).join('') : `<u style="width:${res[s] / max * 100}%"></u>`}</span><em>${res[s]} 票</em></div>`).join('')}</div>`;
+}
+
 async function exile(s, detail) {
   const roles = R();
   if (roles[s - 1] === 'idiot' && G.idiot !== s) {
     G.idiot = s; addLog(`第 ${G.night} 天：${s} 号被投出，翻牌是白痴，免死（${detail}）`); saveG(); drawAlive();
-    chime(); speak(`${s} 号被投票出局。${s} 号翻牌，是白痴，免于出局，之后不能投票。`);
+    chime(); stage(slate); speak(`${s} 号被投票出局。${s} 号翻牌，是白痴，免于出局，之后不能投票。`);
     await reveal(s + ' 号', '白痴 · 免死', 'gold');
     return drawDay();
   }
@@ -1981,7 +2211,7 @@ async function exile(s, detail) {
   G.alive[s - 1] = false;
   if (roles[s - 1] === 'hunter') G.hunterCan = s;
   addLog(`第 ${G.night} 天：${s} 号被放逐（${detail}）`); saveG(); drawAlive();
-  boom(); turn('dead'); stage(`<p class="hint">${detail}</p>`);
+  boom(); turn('dead'); stage(slate);
   speak(`${s} 号被投票出局。`);
   await reveal(s + ' 号', '出局', 'red', true);
   if (afterDeath()) return;
@@ -1993,7 +2223,7 @@ async function exile(s, detail) {
 async function hunter() {
   const tk = token;
   const dead = G.alive.map((a, i) => a ? 0 : i + 1).filter(Boolean);
-  if (!dead.length) { await choose('<div class="narr">现在没有出局的玩家</div>', [['返回', 'b']]); return drawDay(); }
+  if (!dead.length) { await choose(nar('现在没有出局的玩家'), [['返回', 'b']]); return drawDay(); }
   const s = await pick({ title: '谁要以猎人身份开枪？', seats: dead, none: '返回', confirmWord: '选' });
   if (tk !== token) return;
   if (!s) return drawDay();
@@ -2039,9 +2269,9 @@ async function boomDo(s) {
 
 function drawOver() {
   const roles = R();
-  stage(`<div class="narr">游戏结束</div><div class="big ${G.winner === 'good' ? 'good' : 'wolf'}">${G.winner === 'good' ? '好人获胜' : '狼人获胜'}</div>
-  <div class="row"><button id="oShow">公布所有身份</button><button class="primary" id="oNew">去开下一局</button></div><div id="oList"></div>`, () => {
-    $('oShow').onclick = () => { $('oList').innerHTML = '<div class="alive">' + roles.map((k, i) => `<span style="color:${COLORS[k]}">${i + 1}<br><small>${roleInfo(k).n}</small></span>`).join('') + '</div>'; };
+  stage(`${nar(G.winner === 'good' ? '好人获胜' : '狼人获胜')}<div id="oList"></div>
+  <div class="row"><button id="oShow">公布所有身份</button><button class="primary" id="oNew">去开下一局</button></div>`, () => {
+    $('oShow').onclick = () => { $('oShow').hidden = true; $('oList').innerHTML = `<div class="cast-list">${roles.map((k, i) => `<span class="${G.alive[i] ? '' : 'd'}"><img src="${pic('pt-' + k)}" alt=""><b>${i + 1}</b><small>${roleInfo(k).n}</small></span>`).join('')}</div>`; $('stage').scrollTop = 0; };
     $('oNew').onclick = () => { scene('off'); turn(''); newRound(); G.phase = 'setup'; saveG(); renderHost(); show(); showStep(2, true); };
   });
 }
