@@ -339,7 +339,7 @@ html.xmas .snow{display:block}
 <div class="row"><button id="endGame">结束这局</button></div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.21-2</p>
+<p class="ver" id="ver">版本 12.21-3</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -712,6 +712,7 @@ function plOn(m) {
   if (m.t === 'ask') {
     PL.seen = Date.now();
     if (!m.to.includes(S.seat) || PL.done[m.id]) return;
+    PL.askEnd = m.left != null ? Date.now() + m.left : 0;
     if (!PL.ask || PL.ask.id !== m.id) { PL.ask = m; PL.sel = -1; PL.mates = {}; hideCard(); closePlac(); plDraw(); }
     return;
   }
@@ -755,12 +756,14 @@ function plDraw() {
   box.hidden = !a; document.body.classList.toggle('acting', !!a);
   if (!a) { box.innerHTML = ''; return; }
   if (a.kind === 'pick') {
-    box.innerHTML = `<div class="act-in"><div class="narr">${a.title}</div>${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) || (a.noSelf && s === S.seat) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p>${a.chat ? '<div class="chat"><div class="chat-log" id="chatLog"></div><div class="row"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="和狼队友说"><button id="chatSend">发送</button></div></div>' : ''}<div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
+    box.innerHTML = `<div class="act-in">${a.limit ? '<p class="hint" id="actT"></p>' : ''}<div class="narr">${a.title}</div>${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) || (a.noSelf && s === S.seat) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p>${a.chat ? '<div class="chat"><div class="chat-log" id="chatLog"></div><div class="row"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="和狼队友说"><button id="chatSend">发送</button></div></div>' : ''}<div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
     plMates(); chatDraw();
   } else {
-    box.innerHTML = `<div class="act-in">${a.html}<div class="row">${a.options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="act-in">${a.limit ? '<p class="hint" id="actT"></p>' : ''}${a.html}<div class="row">${a.options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
   }
 }
+function actTick() { const el = $('actT'); if (el && PL.askEnd) el.textContent = Math.max(0, Math.ceil((PL.askEnd - Date.now()) / 1000)) + ' 秒'; }
+setInterval(actTick, 250);
 function plAnswer(v) {
   const a = PL.ask; if (!a) return;
   if (a.local) { // 自己点开的“使用技能”
@@ -1569,6 +1572,8 @@ function hostDo(m) {
 /* 发言计时：一个人发言，限时 3 分钟。主持手机上点“结束发言”，或者发言的人在自己手机上点“发言完毕”，或者时间到，就结束。
    前三个出局的人有遗言（夜里死的、被投出去的、被猎人带走的都算；自爆的狼人占一个名额但没有遗言） */
 const SPEECH_MS = 180000;
+// 女巫、预言家夜里的操作限时：做选择 30 秒，只是看一眼结果的 15 秒。到时间算不操作
+const ACT_MS = 30000, SEE_MS = 15000;
 function speakTurn(seat, title, say, more) {
   return new Promise(res => {
     const end = Date.now() + SPEECH_MS;
@@ -1666,8 +1671,12 @@ function ask(to, spec) {
   return new Promise(res => {
     const id = G.code + '-' + G.night + '-' + (++HN.n) + '-' + Date.now().toString(36);
     const msg = Object.assign({ t: 'ask', id, to }, spec);
-    const w = HN.wait = { id, to, done: v => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; res(v); } };
-    w.iv = setInterval(() => Net.send(msg), 2500); Net.send(msg);
+    const w = HN.wait = { id, to, done: v => { if (HN.wait !== w) return; clearInterval(w.iv); clearTimeout(w.out); HN.wait = null; Net.send({ t: 'end', id }); $('stage').onclick = null; res(v); } };
+    // 限时的操作：每次重发都带上还剩多久，到时间按默认值（不操作）处理。多等一秒半，免得手机上刚点完就被作废
+    const end = spec.limit ? Date.now() + spec.limit : 0;
+    const send = () => { if (end) msg.left = Math.max(0, end - Date.now()); Net.send(msg); };
+    if (end) w.out = setTimeout(() => w.done(spec.def), spec.limit + 1500);
+    w.iv = setInterval(send, 2500); send();
     stage(`<div class="narr">……</div><p class="hint">请等待</p>${G.far ? '' : '<div class="row"><button id="askLocal" class="ghost">手机没反应？改在这里操作</button></div>'}`, () => {
       ($('askLocal') || {}).onclick = async () => {
         const v = spec.kind === 'pick' ? await pick(spec) : await choose(spec.html, spec.options);
@@ -1704,14 +1713,24 @@ async function agreeBy(role, o) {
     note = '刚才没选到一起：' + Object.keys(r).map(k => `${k} 号选了 ${r[k] > 0 ? r[k] + ' 号' : (o.none || '不选')}`).join('，') + '。请商量后重新选。';
   }
 }
-function pickBy(role, o) {
-  if (!G.remote) return pick(o);
-  if (seatsOf(role).length > 1) return agreeBy(role, o);
-  return ask(seatsOf(role), { kind: 'pick', title: o.title, text: o.text || '', none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认' }).then(Number);
+// 在法官手机上操作时的限时：舞台下面显示剩余秒数，到时间按默认值处理
+function timed(p, limit, def) {
+  if (!limit) return p;
+  return new Promise(res => {
+    const end = Date.now() + limit, el = document.createElement('p'); el.className = 'hint'; $('stage').append(el);
+    const draw = () => { const sec = Math.ceil((end - Date.now()) / 1000); el.textContent = Math.max(0, sec) + ' 秒'; if (sec <= 0) { clearInterval(iv); $('stage').onclick = null; res(def); } };
+    const iv = setInterval(draw, 250); draw();
+    p.then(v => { clearInterval(iv); res(v); });
+  });
 }
-function chooseBy(role, html, options) {
-  if (!G.remote) return choose(html, options);
-  return ask(seatsOf(role), { kind: 'choose', html, options });
+function pickBy(role, o) {
+  if (!G.remote) return timed(pick(o), o.limit, 0);
+  if (seatsOf(role).length > 1) return agreeBy(role, o);
+  return ask(seatsOf(role), { kind: 'pick', title: o.title, text: o.text || '', none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认', limit: o.limit || 0, def: 0 }).then(Number);
+}
+function chooseBy(role, html, options, limit, def) {
+  if (!G.remote) return timed(choose(html, options), limit, def);
+  return ask(seatsOf(role), { kind: 'choose', html, options, limit: limit || 0, def });
 }
 
 // 夜里在主持手机上选座位。返回座位号，0 = 不选
@@ -1780,15 +1799,15 @@ async function runNight(tk) {
       if (G.potions.save) {
         if (wolfT) {
           const canSave = wolfT !== w || night === 1;
-          const v = await chooseBy('witch', `<div class="narr">今晚 ${wolfT} 号被袭击</div><p>${canSave ? '要用解药救这位玩家吗？' : '这是你自己，不能自救'}</p>`, canSave ? [['用解药救', 'save', 'primary'], ['不救', 'no']] : [['知道了', 'no']]);
+          const v = await chooseBy('witch', `<div class="narr">今晚 ${wolfT} 号被袭击</div><p>${canSave ? '要用解药救这位玩家吗？' : '这是你自己，不能自救'}</p>`, canSave ? [['用解药救', 'save', 'primary'], ['不救', 'no']] : [['知道了', 'no']], canSave ? ACT_MS : SEE_MS, 'no');
           saved = v === 'save';
         } else {
-          await chooseBy('witch', `<div class="narr">今晚没有人被袭击</div>`, [['知道了', 'no']]);
+          await chooseBy('witch', `<div class="narr">今晚没有人被袭击</div>`, [['知道了', 'no']], SEE_MS, 'no');
         }
       } else info = '解药已用完';
       if (!live()) return;
-      if (!saved && G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info, none: '不用毒药', disabled: [w], confirmWord: '毒' });
-      else if (!saved) await chooseBy('witch', `<div class="narr">两瓶药都用完了</div>`, [['知道了', 'no']]);
+      if (!saved && G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info, none: '不用毒药', disabled: [w], confirmWord: '毒', limit: ACT_MS });
+      else if (!saved) await chooseBy('witch', `<div class="narr">两瓶药都用完了</div>`, [['知道了', 'no']], SEE_MS, 'no');
       loop('');
     } else await idle();
     if (!live()) return;
@@ -1801,9 +1820,10 @@ async function runNight(tk) {
     await narrate('预言家请睁眼。请选择要查验的人。'); if (!live()) return;
     if (aliveRole('seer')) {
       loop('tick');
-      const t = await pickBy('seer', { title: '预言家：查验谁？', disabled: [seatOf('seer')], confirmWord: '查验' }); loop(''); if (!live()) return;
+      const t = await pickBy('seer', { title: '预言家：查验谁？', disabled: [seatOf('seer')], confirmWord: '查验', limit: ACT_MS }); if (!live()) return;
       const bad = roles[t - 1] === 'wolf';
-      await chooseBy('seer', `<div class="narr">${t} 号是</div><div class="big ${bad ? 'wolf' : 'good'}">${bad ? '狼人' : '好人'}</div>`, [['我看清了', 'ok', 'primary']]);
+      if (t) await chooseBy('seer', `<div class="narr">${t} 号是</div><div class="big ${bad ? 'wolf' : 'good'}">${bad ? '狼人' : '好人'}</div>`, [['我看清了', 'ok', 'primary']], SEE_MS, 'ok'); // 没选就是这一晚没验
+      loop('');
     } else await idle();
     if (!live()) return;
     await narrate('预言家请闭眼。'); turn(''); if (!live()) return;
