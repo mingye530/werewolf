@@ -623,7 +623,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.23-3</p>
+<p class="ver" id="ver">版本 12.23-4</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1099,8 +1099,9 @@ function plOn(m) {
     PL.spEnd = m.on && m.spl ? Date.now() + m.spl : 0;
     if (!m.on) { PL.ask = null; outEnd(); plDraw(); }
     else if (PL.ask && PL.ask.local && !plSkillKind()) { PL.ask = null; plDraw(); }
-    plMsg(); plGame(); wakeSync(); return;
+    plMsg(); plGame(); wakeSync(); plAmb(m); return;
   }
+  if (m.t === 'fx') { plFx(m); return; }
   if (m.t === 'got' && PL.out && PL.out.id === m.id && m.seat === S.seat) { outEnd(); return; }
   if (m.t === 'did' && PL.doing && PL.doing.n === m.n) { clearInterval(PL.doing.iv); PL.doing = null; return; }
   if (m.t === 'ask') {
@@ -1124,7 +1125,9 @@ function plSay(m) {
   if (m.v) try {
     const u = new SpeechSynthesisUtterance(m.s); u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; u.rate = vRate();
     if (speechSynthesis.speaking && Date.now() > PL.sayEnd) speechSynthesis.cancel(); // 切到后台再回来，上一句可能卡住，后面的就都念不出来了
-    PL.sayEnd = Math.max(Date.now(), PL.sayEnd || 0) + 2200 + m.s.length * 400; speechSynthesis.speak(u);
+    PL.sayEnd = Math.max(Date.now(), PL.sayEnd || 0) + 2200 + m.s.length * 400;
+    u.onstart = () => { PL.talk = 1; plDuck(); }; u.onend = u.onerror = () => { PL.talk = 0; plDuck(); };
+    speechSynthesis.speak(u);
   } catch {}
 }
 // 手机要先点一下屏幕才允许出声。iPhone 只认手指抬起、不认按下，没解锁时说的话会被悄悄丢掉、也不报错，所以每次点都试，直到真的说出来过一次
@@ -1703,17 +1706,19 @@ function audioInit() {
     if (A.ctx.state !== 'running') A.ctx.resume();
   } catch {}
 }
-const on = () => A.ctx && G.sfx !== false;
+const sfxOn = () => G.phase === 'setup' || G.sfx !== false; // 没在主持的手机只跟着法官手机放，开关由法官那边管
+const on = () => A.ctx && sfxOn();
 const now = () => A.ctx.currentTime;
 function ramp(param, v, sec) { const t = now(); param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + sec); }
 function duck(d) { if (A.ctx) ramp(A.amb.gain, d ? 0.3 : 1, 0.4); }
 function scene(s) {
+  A.scene = s === 'off' ? '' : s;
   if (!A.ctx) return;
-  const sf = G.sfx !== false;
+  const sf = sfxOn();
   ramp(A.nightBus.gain, sf && s === 'night' ? 1 : 0, 3);
   ramp(A.dayBus.gain, sf && s === 'day' ? 1 : 0, 3);
   clearInterval(A.birds);
-  if (s === 'day') A.birds = setInterval(() => { if (on() && Math.random() < 0.55) bird(); }, 1700);
+  if (s === 'day') A.birds = setInterval(() => { if (on() && A.ctx.state === 'running' && Math.random() < 0.55) bird(); }, 1700);
 }
 function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 function bird() {
@@ -1749,9 +1754,9 @@ function tick(at) {
   s.connect(hp); hp.connect(g); g.connect(A.master); s.start(at, Math.random()); s.stop(at + 0.06);
 }
 function loop(kind) { // 'beat' 心跳 / 'tick' 滴答 / '' 停止
-  clearInterval(A.loop);
+  clearInterval(A.loop); A.kind = kind || '';
   if (!kind || !on()) return;
-  const fire = () => { if (!on()) return; const t = now() + 0.05; if (kind === 'beat') { thump(t); thump(t + 0.24); } else tick(t); };
+  const fire = () => { if (!on() || A.ctx.state !== 'running') return; const t = now() + 0.05; if (kind === 'beat') { thump(t); thump(t + 0.24); } else tick(t); };
   fire(); A.loop = setInterval(fire, kind === 'beat' ? 950 : 1000);
 }
 function bell(f, at, vol = 0.22) {
@@ -1786,6 +1791,39 @@ function fanfare(good) {
   if (good) [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => bell(f, t + i * 0.16, 0.2));
   else { howl(0, 1); howl(0.5, 0.82); [220, 262, 330].forEach((f, i) => bell(f, t + 1 + i * 0.3, 0.2)); }
 }
+
+/* 异地：法官手机放的每一声，玩家的手机也跟着放 */
+const FX = { scene, loop, howl, whoosh, boom, chime, shimmer, fanfare };
+let deep = 0; // fanfare 里面还会用到 howl，只发最外面那一声
+const share = k => (...a) => {
+  try { if (!deep && G.far && G.phase !== 'setup' && sfxOn()) Net.send({ t: 'fx', k, a }); } catch {}
+  deep++; try { FX[k](...a); } finally { deep--; }
+};
+scene = share('scene'); loop = share('loop'); howl = share('howl'); whoosh = share('whoosh'); boom = share('boom'); chime = share('chime'); shimmer = share('shimmer'); fanfare = share('fanfare');
+function plFx(m) {
+  if (G.phase !== 'setup' || !(PL.room && PL.room.far) || !Object.keys(FX).includes(m.k)) return;
+  if (m.k !== 'scene' && m.k !== 'loop' && !(A.ctx && A.ctx.state === 'running')) return; // 还没解锁：错过的单次音效不补放
+  try { FX[m.k](...(m.a || [])); } catch {}
+}
+function plHush() { PL.ph = ''; if (A.scene) FX.scene('off'); if (A.kind) FX.loop(''); }
+// 局势里也带着现在该放什么：漏收了上面的消息、或者中途刷新，都能接上
+function plAmb(m) {
+  if (G.phase !== 'setup') return;
+  if (!m.on || !m.fx || !(PL.room && PL.room.far)) return plHush();
+  if (m.ph !== PL.ph) { PL.ph = m.ph; if ((m.ph === 'night' || m.ph === 'day') && A.scene !== m.ph) FX.scene(m.ph); }
+  if ((m.lp || '') !== (A.kind || '')) FX.loop(m.lp);
+  plDuck();
+}
+// 念播报、有人发言的时候，背景声压低
+function plDuck() { const d = !!(PL.st && PL.st.sp) || !!PL.talk && Date.now() < PL.sayEnd; if (A.ctx && d !== PL.duck) duck(PL.duck = d); }
+// 声音要在点屏幕时打开；来过电话之类被系统停掉的，也在下一次点的时候接上
+for (const t of ['touchend', 'click', 'keydown']) document.addEventListener(t, () => {
+  if (G.phase !== 'setup' || S.view !== 'me' || !(PL.room && PL.room.far) || (A.ctx && A.ctx.state === 'running')) return;
+  const first = !A.ctx; audioInit();
+  if (first && A.ctx) { FX.scene(A.scene || 'off'); FX.loop(A.kind); PL.duck = null; plDuck(); }
+}, true);
+document.addEventListener('visibilitychange', () => { if (A.ctx && G.phase === 'setup') try { document.hidden ? A.ctx.suspend() : A.ctx.resume(); } catch {} });
+setInterval(() => { if (G.phase === 'setup' && (A.scene || A.kind) && (!S.seat || !plLive())) plHush(); }, 3000); // 听不到法官手机了就停
 
 /* ---------- 主持手机 ---------- */
 const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false, deadN: 0, spoke: 0 });
@@ -1842,7 +1880,7 @@ $('voiceRate').value = vRate();
 $('voiceRate').oninput = e => { try { localStorage.setItem('lrs-rate', e.target.value); } catch {} };
 $('voiceTry').onclick = () => { speak(''); try { speechSynthesis.cancel(); } catch {} const v = G.voice; G.voice = true; speak('天黑请闭眼。狼人请睁眼。'); G.voice = v; };
 loadVoice();
-$('sfx').onchange = e => { G.sfx = e.target.checked; saveG(); };
+$('sfx').onchange = e => { G.sfx = e.target.checked; saveG(); scene(A.scene || 'off'); };
 const gameCast = new Castle($('gameCast'));
 function sky(s) { const th = $('theater'); th.classList.toggle('day', s === 'day'); th.classList.toggle('night', s !== 'day'); orbSync(); }
 function turn(k) { const th = $('theater'); if (k) th.dataset.turn = k; else delete th.dataset.turn; orbSync(); }
@@ -1932,7 +1970,7 @@ const HN = { nm: {}, sp: 0, kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, 
 // 局势广播：第几天、谁还活着。夜里结算到宣布死讯之间先不更新，免得手机比播报先知道
 function stateMsg() {
   if (HN.hush && HN.last) return HN.last;
-  return HN.last = { t: 'state', on: true, ph: G.phase === 'resume' ? 'night' : G.phase, n: G.night, alive: G.alive.slice(), idiot: G.idiot, win: G.winner || '', shoot: G.hunterCan, sp: HN.sp || 0, spl: HN.wait && HN.wait.speech ? Math.max(0, HN.wait.end - Date.now()) : 0 };
+  return HN.last = { t: 'state', on: true, ph: G.phase === 'resume' ? 'night' : G.phase, n: G.night, alive: G.alive.slice(), idiot: G.idiot, win: G.winner || '', shoot: G.hunterCan, fx: !!G.far && G.sfx !== false, lp: A.kind || '', sp: HN.sp || 0, spl: HN.wait && HN.wait.speech ? Math.max(0, HN.wait.end - Date.now()) : 0 };
 }
 function pushState() { try { if (G.phase !== 'setup' && G.remote && hostWatching()) Net.send(stateMsg()); } catch {} }
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
