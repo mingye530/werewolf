@@ -112,7 +112,7 @@ input::placeholder{color:var(--faint)}
 .low{position:absolute;left:0;right:0;bottom:0;padding:84px 22px max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(9,6,4,.62) 62px,rgba(9,6,4,.93) 170px)}
 canvas#snow{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;-webkit-mask-image:linear-gradient(#000 34%,transparent 56%);mask-image:linear-gradient(#000 34%,transparent 56%);transition:opacity .5s}
 /* 雪只下在城堡的天上：弹出面板、选角色、室内的身份页都不下 */
-body:has(.sheet:not([hidden])) #snow,html:not(.dual) body:has(#v-me:not([hidden]) #cardBox:not([hidden])) #snow,body:has(#v-host:not([hidden]) #hostSetup:not([hidden]) [data-step="1"]:not([hidden])) #snow{opacity:0}
+body:has(.sheet:not([hidden])) #snow,html:not(.dual) body:has(#v-me:not([hidden]) #cardBox:not([hidden])) #snow,body:has(#v-roles:not([hidden])) #snow,body:has(#v-host:not([hidden]) #hostSetup:not([hidden]) [data-step="1"]:not([hidden])) #snow{opacity:0}
 body:has(#gate:not([hidden])) #snow{z-index:101;opacity:1!important}
 .ver{position:absolute;right:0;left:0;top:0;margin:0;padding-top:max(9px,env(safe-area-inset-top));z-index:3;text-align:center;color:var(--faint);font-size:11px;letter-spacing:.08em;pointer-events:none;opacity:.8}
 main:has(#hostGame:not([hidden])) .ver,main:has(#cardBox:not([hidden])) .ver{display:none}
@@ -278,6 +278,48 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .stepnav{display:flex;gap:12px}
 .stepnav .primary{flex:1;min-height:56px;font-size:19px}
 
+/* ---------- 还没有房间时，玩家看的角色页 ---------- */
+.setup1{position:relative}
+.repass{position:absolute;right:10px;top:max(4px,env(safe-area-inset-top));z-index:4;min-height:44px;padding:4px 10px;border:0;background:none;box-shadow:none;font:400 14px/1.2 var(--sans);letter-spacing:0;color:var(--dim)}
+.rgrid{flex:1;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1.3fr 1fr 1.15fr;gap:10px;margin-top:max(14px,2vh)}
+.rcard{position:relative;grid-column:span 3;min-height:clamp(132px,20vh,300px);padding:0;overflow:hidden;border-radius:10px;border:1px solid #4a3118;background:#0b0c12;box-shadow:none}
+.rcard:nth-child(3),.rcard:nth-child(4),.rcard:nth-child(5){grid-column:span 2}
+.rcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--px,50%) 36%}
+.rcard:first-child{--px:18%}
+.rcard span{position:absolute;left:0;right:0;bottom:0;padding:26px 0 11px;font:900 20px/1 var(--serif);letter-spacing:.04em;text-shadow:0 1px 5px #000;background:linear-gradient(transparent,#090705 72%)}
+.rmsg{margin:14px 0 0;min-height:24px;text-align:center;font:600 16px/1.5 var(--serif);color:var(--dim)}
+.rmsg::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border-radius:50%;background:var(--brass);vertical-align:2px;animation:wdot 2.4s ease-in-out infinite}
+@keyframes wdot{50%{opacity:.25}}
+.rview{outline:0;position:fixed;inset:0;z-index:97;display:flex;justify-content:center;background:#090604}
+.rv-in{position:relative;width:min(100vw,max(430px,62vh));height:100%;overflow:hidden}
+.rv-row{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.rv-row::-webkit-scrollbar{display:none}
+.rpage{position:relative;flex:0 0 100%;height:100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;container-type:inline-size}
+.rpage>img{position:absolute;left:0;top:calc(58px - 45cqw);width:100%;height:auto;aspect-ratio:900/1950}
+.rv-txt{position:absolute;left:0;right:0;bottom:0;text-align:left;max-height:78%;overflow-y:auto;padding:88px 24px max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(9,6,4,.72) 66px,#090604 150px)}
+.rv-txt h2{display:flex;align-items:baseline;gap:14px;font-size:42px;line-height:1.15}
+.rv-txt h2 small{font:600 16px/1 var(--serif);letter-spacing:.08em;color:var(--brass);text-shadow:0 1px 6px #000}
+.rpage[data-t=wolf] h2 small{color:#ff8a6b}
+.rv-txt dl{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:14px 0 0;font-size:16px;line-height:1.6}
+.rv-txt dt{font:600 16px/1.6 var(--serif);color:var(--brass);white-space:nowrap}
+.rv-txt dd{margin:0;color:#e9dabc;text-wrap:pretty}
+.rv-x,.rv-a{position:absolute;z-index:2;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;border-color:rgba(217,166,87,.4);background:rgba(14,9,6,.6);box-shadow:none}
+.rv-x{right:14px;top:max(12px,env(safe-area-inset-top))}
+.rv-x::before,.rv-x::after{content:"";position:absolute;left:13px;top:21px;width:18px;height:2px;border-radius:1px;background:var(--ink);transform:rotate(45deg)}
+.rv-x::after{transform:rotate(-45deg)}
+.rv-a{left:12px;top:36%}
+.rv-a.next{left:auto;right:12px}
+.rv-a::before{content:"";position:absolute;left:19px;top:16px;width:11px;height:11px;border:solid var(--ink);border-width:0 0 2px 2px;transform:rotate(45deg)}
+.rv-a.next::before{left:14px;transform:rotate(225deg)}
+@media(max-height:520px) and (min-aspect-ratio:1/1){ /* 手机横着拿：人物在左，玩法在右 */
+  .rv-in{width:100%}
+  .rpage>img{width:44cqw;top:calc(20px - 19.8cqw)}
+  .rv-txt{left:44cqw;top:0;max-height:none;padding:20px 76px 20px 8px;background:none;display:flex;flex-direction:column}
+  .rv-txt h2{margin-top:auto}.rv-txt dl{margin-bottom:auto}
+}
+.rfly{position:fixed;z-index:98;overflow:hidden;border-radius:10px;pointer-events:none;background:#0b0c12}
+.rfly img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
+
 /* ---------- 法官：等大家进来 ---------- */
 .room .low{padding-top:70px}
 .room .cnt{pointer-events:none;text-align:center;font:900 min(9.4cqw,42px)/1.2 var(--serif);text-shadow:0 1px 0 #6b4822,0 3px 16px rgba(0,0,0,.8)}
@@ -408,7 +450,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
   .gate.open::before{opacity:0;transition:opacity 1.6s}
   .g-in{overflow:visible}
   .g-gold{inset:0 -100vw}
-  .cast,.h-in,.h-art,#idleArt,.hold .shade,.g-all,.g-low{-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+  .cast,.h-in,.h-art,#idleArt,.hold .shade,.g-all,.g-low,.rpage>img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
   .low,.stage{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
   .act.day{background:linear-gradient(90deg,#0a0604 calc(50% - var(--w)/2),transparent calc(50% - var(--w)*.36),transparent calc(50% + var(--w)*.36),#0a0604 calc(50% + var(--w)/2)),linear-gradient(rgba(10,6,4,0),rgba(10,6,4,.08) 26%,rgba(10,6,4,.84) 45%,#0a0604 58%),var(--pic) 50% calc(10vh - var(--w)*.617)/var(--w) auto no-repeat #0a0604}
 }
@@ -425,6 +467,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 <h2>天黑请闭眼</h2>
 <div class="plate"><input id="gatePw" type="password" placeholder="暗号" aria-label="暗号" autocomplete="off"></div>
 <button class="primary" type="submit">进城</button>
+<button class="ghost" type="button" id="gateBack" hidden>返回</button>
 <div class="err" id="gateErr" aria-live="polite"></div>
 </div>
 <div class="g-gold"></div>
@@ -465,9 +508,19 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </section>
 
+<section id="v-roles" hidden>
+<div class="setup1 roles">
+<button class="repass" type="button">换暗号</button>
+<h2>角色</h2>
+<div class="rgrid" id="rgrid"></div>
+<p class="rmsg" id="rmsg" role="status"></p>
+</div>
+</section>
+
 <section id="v-host" hidden>
 <div id="hostSetup">
 <div class="hstep setup1" data-step="1">
+<button class="repass" type="button">换暗号</button>
 <h2>选角色</h2>
 <div id="counters"></div>
 <div id="totalLine" aria-live="polite"></div>
@@ -516,12 +569,13 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.22-4</p>
+<p class="ver" id="ver">版本 12.23-1</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
 <div class="act" id="act" hidden aria-live="polite"></div>
 <div class="plac" id="plac" hidden role="button" tabindex="0" aria-label="点一下收起号码牌"></div>
+<div class="rview" id="rview" role="dialog" aria-modal="true" aria-label="角色玩法" tabindex="-1" hidden><div class="rv-in"><div class="rv-row" id="rvRow"></div><button class="rv-a" id="rvPrev" type="button" aria-label="上一个角色"></button><button class="rv-a next" id="rvNext" type="button" aria-label="下一个角色"></button><button class="rv-x" id="rvClose" type="button" aria-label="关闭"></button></div></div>
 
 <script>
 const CAST = {"4":{"t":[[316,1045,6.8],[189,966,6.2],[711,966,6.2],[584,1045,6.8]],"n":[1462,[[149,810,327,710,317,0],[39,809,328,663,646,0],[462,723,438,660,0,802],[429,723,315,800,0,0]]],"d":[1352,[[142,724,336,721,254,0],[0,714,414,673,592,0],[464,721,436,622,0,730],[455,721,252,728,0,0]]]},"5":{"t":[[450,1059,6.9],[221,1011,6.6],[219,924,5.9],[681,924,5.9],[679,1011,6.6]],"n":[1219,[[286,853,300,636,0,0],[1,936,348,552,815,638],[2,660,468,604,302,0],[456,661,444,581,0,638],[533,911,367,572,446,638]]],"d":[1109,[[320,856,256,596,0,0],[3,992,336,437,364,598],[5,716,434,547,258,0],[463,716,427,536,694,0],[538,925,362,511,0,598]]]},"6":{"t":[[324,1047,6.8],[190,976,6.3],[264,902,5.8],[636,902,5.8],[710,976,6.3],[576,1047,6.8]],"n":[1099,[[165,953,312,530,290,0],[0,915,272,488,0,611],[200,664,276,516,888,0],[451,657,249,486,274,611],[618,915,282,517,604,0],[428,915,288,609,0,0]]],"d":[920,[[165,948,276,500,251,0],[50,968,198,430,773,0],[219,716,249,404,0,516],[454,670,242,456,529,0],[638,970,261,380,251,516],[457,936,249,514,0,0]]]},"7":{"t":[[450,1059,6.9],[257,1028,6.7],[189,962,6.2],[264,902,5.8],[636,902,5.8],[711,962,6.2],[643,1028,6.7]],"n":[1118,[[265,933,375,594,0,0],[56,968,325,542,670,0],[0,908,251,429,780,596],[199,719,273,450,505,596],[450,658,251,522,0,596],[650,909,250,461,253,596],[515,966,291,545,377,0]]],"d":[956,[[341,916,267,536,0,0],[53,1007,308,418,0,538],[17,951,231,394,310,538],[219,658,235,506,772,0],[446,658,248,518,522,0],[653,955,241,378,543,538],[520,977,251,519,269,0]]]},"8":{"t":[[358,1053,6.9],[222,1011,6.6],[192,952,6.1],[264,902,5.8],[636,902,5.8],[708,952,6.1],[678,1011,6.6],[542,1053,6.9]],"n":[1098,[[225,908,256,620,0,0],[4,946,313,468,322,622],[3,904,250,401,891,622],[201,657,250,533,543,0],[443,663,256,497,795,0],[648,905,252,431,637,622],[580,945,320,476,0,622],[420,917,283,546,258,0]]],"d":[986,[[223,913,247,539,0,0],[4,966,298,445,0,541],[3,955,247,345,761,541],[218,715,207,441,300,541],[454,687,233,464,766,0],[650,945,250,392,509,541],[587,963,313,481,451,0],[450,940,200,518,249,0]]]},"9":{"t":[[450,1059,6.9],[297,1041,6.8],[204,997,6.5],[196,945,6.1],[264,902,5.8],[636,902,5.8],[704,945,6.1],[696,997,6.5],[603,1041,6.8]],"n":[1509,[[304,905,310,616,0,0],[177,951,226,570,537,0],[0,935,270,537,765,0],[0,900,256,385,785,618],[203,666,269,503,241,618],[459,660,239,512,0,618],[645,901,255,377,0,1132],[629,935,271,467,512,618],[497,918,223,604,312,0]]],"d":[1301,[[310,941,239,510,227,0],[138,1017,257,424,540,516],[0,953,265,427,273,516],[0,919,255,353,0,948],[225,712,251,447,699,0],[462,663,229,498,468,0],[647,918,253,363,799,516],[629,951,271,430,0,516],[498,928,225,514,0,0]]]},"10":{"t":[[375,1059,6.9],[249,1031,6.7],[185,986,6.4],[193,938,6],[260,899,5.8],[640,899,5.8],[707,938,6],[715,986,6.4],[651,1031,6.7],[525,1059,6.9]],"n":[1499,[[192,906,327,596,0,0],[113,992,231,460,753,598],[4,928,241,519,889,0],[21,895,232,385,0,1114],[199,660,271,513,248,598],[456,661,246,514,0,598],[648,897,251,376,234,1114],[656,925,244,520,643,0],[550,983,230,466,521,598],[395,928,312,573,329,0]]],"d":[958,[[257,941,238,516,219,0],[71,1008,262,432,917,0],[6,947,239,420,460,532],[24,913,227,313,953,532],[214,716,224,451,459,0],[465,716,230,449,685,0],[650,915,250,334,701,532],[656,944,244,424,214,532],[569,1008,212,426,0,532],[399,927,217,530,0,0]]]},"11":{"t":[[450,1067,7],[314,1054,6.9],[214,1020,6.6],[172,976,6.3],[190,932,6],[255,897,5.8],[645,897,5.8],[710,932,6],[728,976,6.3],[686,1020,6.6],[586,1054,6.9]],"n":[1469,[[328,934,271,543,219,0],[150,951,264,516,492,0],[14,997,284,464,283,556],[1,920,231,419,0,1050],[4,891,246,306,481,1050],[194,665,281,492,0,556],[451,657,255,498,758,0],[651,892,246,337,233,1050],[669,916,231,434,831,556],[594,987,260,459,569,556],[487,915,217,554,0,0]]],"d":[1252,[[330,946,265,508,203,0],[174,950,241,506,470,0],[17,997,259,414,244,518],[0,943,231,376,966,518],[7,910,240,289,242,954],[203,715,242,434,0,518],[454,671,244,480,713,0],[654,914,240,298,0,954],[670,939,230,410,505,518],[625,997,227,398,737,518],[497,944,201,516,0,0]]]},"12":{"t":[[383,1072,6.9],[265,1051,6.7],[187,1014,6.5],[162,971,6.2],[187,931,5.9],[252,898,5.6],[648,898,5.6],[713,931,5.9],[738,971,6.2],[713,1014,6.5],[635,1051,6.7],[517,1072,6.9]],"n":[1482,[[213,935,280,562,0,0],[145,983,227,495,279,564],[0,945,259,527,282,0],[0,918,221,420,0,1062],[0,890,247,287,693,1062],[191,722,281,456,702,564],[450,658,258,522,807,0],[654,892,246,306,445,1062],[680,919,220,404,223,1062],[638,945,262,523,543,0],[537,978,192,493,508,564],[413,972,277,496,0,564]]],"d":[1351,[[279,917,212,552,0,0],[114,1000,255,462,922,0],[0,987,248,385,652,554],[0,937,219,430,182,554],[0,911,243,339,0,1012],[200,659,243,514,214,0],[456,658,245,506,459,0],[658,934,187,136,245,1012],[680,941,220,383,902,554],[653,991,247,387,403,554],[548,990,180,456,0,554],[431,968,214,473,706,0]]]},"13":{"t":[[450,1092,6.5],[326,1082,6.5],[226,1055,6.3],[167,1017,6.1],[155,975,5.8],[185,937,5.5],[248,906,5.3],[652,906,5.3],[715,937,5.5],[745,975,5.8],[733,1017,6.1],[674,1055,6.3],[574,1082,6.5]],"n":[1406,[[339,950,245,526,0,0],[197,949,225,519,510,0],[135,1002,180,430,713,528],[0,946,224,434,487,528],[0,925,211,399,895,528],[38,899,206,268,212,1032],[189,658,261,522,247,0],[452,661,260,491,225,528],[657,901,235,221,420,1032],[690,926,210,374,0,1032],[677,946,223,502,0,528],[573,993,198,513,999,0],[466,989,260,518,737,0]]],"d":[1077,[[343,920,238,542,0,0],[219,950,197,509,418,0],[137,1008,169,419,1012,0],[0,986,222,392,0,544],[0,946,210,374,687,544],[50,940,188,139,0,938],[197,715,228,460,782,0],[454,723,250,392,224,544],[663,940,108,125,190,938],[691,947,201,352,899,544],[677,977,209,389,476,544],[597,1033,163,462,617,0],[495,982,176,515,240,0]]]},"14":{"t":[[389,1105,6.3],[277,1087,6.2],[195,1056,6],[151,1018,5.7],[149,978,5.5],[182,942,5.3],[245,913,5.1],[655,913,5.1],[718,942,5.3],[751,978,5.5],[749,1018,5.7],[705,1056,6],[623,1087,6.2],[511,1105,6.3]],"n":[1364,[[249,949,238,524,0,0],[189,995,194,475,749,0],[21,1035,255,437,424,526],[6,948,199,397,912,526],[6,928,202,372,0,992],[46,906,196,233,414,992],[184,665,250,497,497,0],[459,660,255,500,240,0],[659,908,184,207,612,992],[692,931,208,342,204,992],[696,949,204,455,218,526],[619,1035,229,415,681,526],[524,992,216,464,0,526],[423,1005,214,467,945,0]]],"d":[1304,[[295,951,173,517,0,0],[154,1009,225,454,426,0],[25,1035,250,396,407,519],[4,983,200,394,659,519],[4,950,198,348,0,956],[130,923,106,160,627,956],[193,713,284,439,850,0],[458,664,249,456,175,0],[665,925,217,184,408,956],[694,951,206,321,200,956],[696,978,204,422,201,519],[644,1035,202,371,861,519],[534,1000,195,449,653,0],[433,1011,199,435,0,519]]]},"15":{"t":[[450,1120,6],[335,1112,6],[237,1090,5.9],[169,1056,5.7],[138,1018,5.4],[144,980,5.2],[180,946,5],[242,918,4.9],[658,918,4.9],[720,946,5],[756,980,5.2],[762,1018,5.4],[731,1056,5.7],[663,1090,5.9],[565,1112,6]],"n":[1370,[[349,948,221,518,0,0],[194,950,237,518,223,0],[126,1009,193,449,285,520],[1,1012,222,441,480,520],[0,951,191,397,704,520],[0,934,207,342,400,1006],[47,912,192,201,609,1006],[186,660,283,484,0,520],[456,660,261,486,836,0],[662,914,207,199,803,1006],[694,934,206,364,0,1006],[710,953,190,364,208,1006],[678,1005,222,376,897,520],[572,1010,171,500,663,0],[459,1008,199,502,462,0]]],"d":[1245,[[352,951,211,508,0,0],[242,953,196,508,213,0],[129,1015,188,410,0,510],[2,1036,221,326,962,510],[0,984,191,365,353,510],[1,951,198,323,0,922],[127,928,106,185,406,922],[189,716,250,427,859,0],[462,704,248,442,411,0],[672,947,106,166,514,922],[696,954,204,290,200,922],[710,978,190,339,770,510],[678,1036,222,346,546,510],[588,1030,161,376,190,510],[461,1015,196,438,661,0]]]},"16":{"t":[[393,1131,5.8],[287,1116,5.7],[202,1090,5.6],[148,1055,5.4],[128,1017,5.2],[139,981,5],[178,948,4.8],[239,922,4.7],[661,922,4.7],[722,948,4.8],[761,981,5],[772,1017,5.2],[752,1055,5.4],[698,1090,5.6],[613,1116,5.7],[507,1131,5.8]],"n":[1350,[[284,954,216,521,0,0],[161,1015,228,457,489,0],[114,1048,180,410,687,523],[0,991,200,399,0,951],[0,955,178,371,202,951],[2,936,203,288,588,951],[104,916,160,228,793,951],[182,723,293,422,208,523],[451,657,269,488,218,0],[638,917,150,227,955,951],[696,938,204,290,382,951],[723,960,177,401,869,523],[694,995,206,426,0,523],[600,1039,182,418,503,523],[526,1010,190,452,974,0],[373,1016,253,454,719,0]]],"d":[1278,[[304,949,169,522,0,0],[163,1031,222,435,430,0],[129,1070,147,352,784,524],[0,1034,199,358,583,524],[0,984,178,337,0,941],[0,953,196,303,180,941],[138,932,126,212,579,941],[186,717,279,428,654,0],[455,671,257,473,171,0],[676,950,104,162,707,941],[701,955,199,240,378,941],[723,978,177,362,404,524],[702,1033,198,339,933,524],[610,1055,207,374,195,524],[531,1029,179,426,935,0],[427,1035,193,415,0,524]]]},"17":{"t":[[450,1144,5.7],[341,1137,5.6],[246,1118,5.5],[173,1088,5.4],[131,1053,5.2],[119,1016,5],[135,981,4.8],[176,950,4.6],[236,926,4.5],[664,926,4.5],[724,950,4.6],[765,981,4.8],[781,1016,5],[769,1053,5.2],[727,1088,5.4],[654,1118,5.5],[559,1137,5.6]],"n":[1503,[[366,1017,178,457,272,0],[239,1017,217,447,452,0],[140,1027,185,430,0,501],[25,1069,214,313,339,933],[0,984,180,383,694,501],[0,957,168,345,169,933],[3,939,200,271,759,933],[105,919,138,222,961,933],[182,722,291,425,187,501],[451,658,270,499,0,0],[657,921,130,220,0,1283],[698,940,202,295,555,933],[733,959,167,348,0,933],[721,990,179,433,862,0],[662,1069,181,358,876,501],[555,1020,212,407,480,501],[447,1026,189,440,671,0]]],"d":[1167,[[374,952,169,475,738,0],[238,952,191,476,545,0],[131,1059,191,355,348,490],[93,1069,142,310,1044,490],[0,1025,180,350,541,490],[0,983,168,322,874,490],[20,955,174,248,169,868],[119,934,118,206,345,868],[183,658,270,488,0,0],[446,658,271,488,272,0],[664,951,117,190,465,868],[707,957,191,186,584,868],[733,976,167,299,0,868],[721,1024,179,376,0,490],[666,1069,149,335,723,490],[581,1036,165,374,181,490],[456,1024,179,403,909,0]]]},"18":{"t":[[396,1153,5.5],[294,1140,5.4],[209,1117,5.3],[149,1086,5.2],[116,1051,5],[111,1015,4.8],[132,981,4.6],[174,952,4.5],[233,928,4.3],[667,928,4.3],[726,952,4.5],[768,981,4.6],[789,1015,4.8],[784,1051,5],[751,1086,5.2],[691,1117,5.3],[606,1140,5.4],[504,1153,5.5]],"n":[1303,[[314,1017,188,461,765,0],[198,1034,195,451,212,512],[107,1052,192,379,409,512],[14,1047,186,347,767,512],[2,981,162,373,603,512],[3,960,157,322,326,967],[6,941,195,247,485,967],[105,922,158,227,885,967],[179,658,272,510,0,0],[452,665,274,503,274,0],[637,923,151,222,1045,967],[699,941,201,233,682,967],[741,958,159,336,0,967],[737,988,163,324,161,967],[701,1044,197,338,955,512],[591,1043,168,455,955,0],[479,1023,213,475,550,0],[376,1020,210,453,0,512]]],"d":[1213,[[317,952,152,520,0,0],[205,1070,185,399,0,522],[110,1098,174,337,353,522],[12,1067,188,290,0,923],[0,990,164,361,187,522],[0,981,157,301,694,522],[62,958,130,217,190,923],[116,938,145,209,496,923],[181,714,252,452,421,0],[455,687,265,458,154,0],[650,938,118,205,643,923],[723,955,172,217,322,923],[742,984,158,300,853,522],[737,1008,163,315,529,522],[702,1067,158,295,1013,522],[617,1058,122,431,854,0],[510,1040,177,451,675,0],[378,1040,203,425,978,0]]]}};
@@ -756,38 +810,45 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
 </script>
 <script>
 {
-  const PW_HASH = 'a4cb54effb677eb37b396411a1911f';
+  /* 两种暗号：法官的能建房间，玩家的不能。这里只放校验值，不放原文 */
+  const HOST = 'e607ab27b1938a7cd0f36e45e37ac7ba', PLAYER = 'a4cb54effb677eb37b396411a1911f';
+  const KEY = ((location.hash.match(/dev=(\w+)/) || [])[1] || '') + 'lrs-pass';
   const h = s => cyrb128(String(s).trim().toLowerCase()).map(x => (x >>> 0).toString(16)).join('');
-  const g = document.getElementById('gate');
-  let ok = false;
-  try { ok = localStorage.getItem('lrs-pass') === PW_HASH; } catch {}
-  if (!ok) {
-    g.hidden = false;
-    const el = id => document.getElementById(id); el('gArt').src = pic('gate');
-    const fit = () => { const b = g.firstElementChild, w = b.clientWidth, h = b.clientHeight, y = h / w < 1.92 ? .07 : 0, k = Math.max(w / 900, h / 1950); g.style.setProperty('--fy', y * 100 + '%'); g.querySelectorAll('.g-lamp').forEach((l, i) => { l.style.left = (w - 900 * k) / 2 + [83, 823][i] * k + 'px'; l.style.top = (h - 1950 * k) * y + 363 * k + 'px'; }); }; fit(); addEventListener('resize', fit);
-    const film = STILL ? null : Film.load('gate');
+  const el = id => document.getElementById(id), g = el('gate'), inp = el('gatePw');
+  let pass = '', film = null, busy = false;
+  try { pass = localStorage.getItem(KEY) || ''; } catch {}
+  if (pass !== HOST && pass !== PLAYER) pass = '';
+  window.isJudge = () => pass === HOST;
+  const fit = () => { if (g.hidden) return; const b = g.firstElementChild, w = b.clientWidth, h = b.clientHeight, y = h / w < 1.92 ? .07 : 0, k = Math.max(w / 900, h / 1950); g.style.setProperty('--fy', y * 100 + '%'); g.querySelectorAll('.g-lamp').forEach((l, i) => { l.style.left = (w - 900 * k) / 2 + [83, 823][i] * k + 'px'; l.style.top = (h - 1950 * k) * y + 363 * k + 'px'; }); };
+  addEventListener('resize', fit);
+  const shut = () => { g.hidden = true; el('gSeq').hidden = true; busy = false; Film.drop('gate'); };
+  window.askPass = () => { // 没有暗号时必须过这道门；换暗号时可以返回
+    g.classList.remove('open', 'gone', 'out', 'shake'); g.hidden = false; el('gateBack').hidden = !pass; el('gateErr').textContent = ''; inp.value = '';
+    if (!el('gArt').src) el('gArt').src = pic('gate');
+    fit(); film = STILL ? null : Film.load('gate');
     document.documentElement.style.overflow = 'hidden';
-    const inp = document.getElementById('gatePw');
     if (matchMedia('(pointer:fine)').matches) setTimeout(() => inp.focus(), 50);
-    let busy = false;
-    g.onsubmit = async e => {
-      e.preventDefault(); if (busy) return;
-      if (h(inp.value) === PW_HASH) {
-        try { localStorage.setItem('lrs-pass', PW_HASH); } catch {}
-        inp.blur();
-        busy = true; el('gateErr').textContent = ''; g.classList.add('open');
-        const f = film && await Promise.race([film, new Promise(r => setTimeout(r, 900))]);
-        if (f) { Film.draw(el('gSeq'), f[0]); el('gSeq').hidden = false; setTimeout(() => g.classList.add('gone'), 1350); await Film.play(el('gSeq'), f, 24, () => true); }
-        else { g.classList.add('gone'); await new Promise(r => setTimeout(r, 400)); }
-        document.documentElement.style.overflow = '';
-        g.classList.add('out'); setTimeout(() => { g.hidden = true; el('gSeq').hidden = true; Film.drop('gate'); }, 700);
-      } else {
-        document.getElementById('gateErr').textContent = '暗号不对，再试一次';
-        g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
-        inp.select();
-      }
-    };
-  }
+  };
+  el('gateBack').onclick = () => { if (busy) return; document.documentElement.style.overflow = ''; shut(); };
+  g.onsubmit = async e => {
+    e.preventDefault(); if (busy) return;
+    const v = h(inp.value);
+    if (v !== HOST && v !== PLAYER) {
+      el('gateErr').textContent = '暗号不对，再试一次';
+      g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+      inp.select(); return;
+    }
+    pass = v; try { localStorage.setItem(KEY, pass); } catch {}
+    inp.blur();
+    busy = true; el('gateErr').textContent = ''; g.classList.add('open');
+    if (window.onPass) onPass(); // 门开之前，后面的页面先换好
+    const f = film && await Promise.race([film, new Promise(r => setTimeout(r, 900))]);
+    if (f) { Film.draw(el('gSeq'), f[0]); el('gSeq').hidden = false; setTimeout(() => g.classList.add('gone'), 1350); await Film.play(el('gSeq'), f, 24, () => true); }
+    else { g.classList.add('gone'); await new Promise(r => setTimeout(r, 400)); }
+    document.documentElement.style.overflow = '';
+    g.classList.add('out'); setTimeout(shut, 700);
+  };
+  if (!pass) askPass();
 }
 </script>
 <script>
@@ -805,6 +866,7 @@ const countsText = c => {
   return parts.join('、') + ' · 共 ' + sum(c) + ' 人';
 };
 let S = Object.assign({ view: 'me', mode: 'near', hostSeat: 0, code: '', seat: 0, roomCounts: DEFAULT_COUNTS.slice(), roomCode: '' }, store.get('lrs-ui') || {});
+if (!isJudge()) S.role = ''; // 只有法官的暗号能建房间
 if (S.role === 'host' && !(Date.now() - (S.roleAt || 0) < 600000)) S.role = ''; // 建了房间但十分钟没动静，就不算了
 const saveUI = () => store.set('lrs-ui', { code: S.code, seat: S.seat, roomCounts: S.roomCounts, roomCode: S.roomCode, role: S.role || '', roleAt: S.roleAt || 0, mode: S.mode === 'far' ? 'far' : 'near', hostSeat: S.hostSeat || 0 });
 
@@ -914,7 +976,7 @@ function plSync() { // 不是法官的手机：听房间广播，坐下后定时
 }
 // 收到法官手机的房间广播：第一次听到、或者法官开了新的一局，就换过去；新一局里座位沿用
 function plRoom(m) {
-  const np = parseCode(m.c); if (!np || hostedHere(np)) return;
+  const np = parseCode(m.c); if (!np || !m.j || hostedHere(np)) return; // 没有 j 的是旧版页面建的房间，不认
   const cur = parseCode(S.code), fresh = Date.now() - PL.heard < 12000;
   if (!cur || cur.code !== np.code) {
     if (cur && fresh && PL.hostId && m.h !== PL.hostId) return; // 现在的房间还在，不理别的法官
@@ -942,6 +1004,7 @@ const plAwake = () => !!S.seat && Date.now() - PL.heard < 15000;
 function plMsg() { // 最底下一行：连得上就写本局有哪些角色，连不上才说连接的事
   const el = $('netMsg'); if (!el) return;
   const p = parseCode(S.code), ok = !Net.ready || LOOP() || plLive() || Date.now() - PL.heard < 15000;
+  $('rmsg').textContent = !Net.ready || Net.ch || Net.joined ? '等法官建房间' : '正在连接……';
   el.hidden = !S.seat || !p; el.classList.toggle('ok', ok);
   el.textContent = !ok ? '连不上主持手机，正在重试……' : p ? countsText(p.counts) : '';
   plGame();
@@ -1110,7 +1173,8 @@ $('act').onclick = e => {
 $('act').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chatIn' && !e.isComposing) { e.preventDefault(); chatSend(); } });
 
 /* ---------- 这部手机该显示哪一页 ----------
-   正在主持、或者自己建了房间 → 法官页；听到别人建的房间 → 选座位 / 身份卡；刚打开先等几秒；一直没有房间 → 法官页 */
+   听到法官建的房间 → 选座位 / 身份卡；刚打开先等几秒；一直没有房间 → 法官去建房间，玩家看角色页。
+   正在主持、或者自己建了房间的法官 → 法官页 */
 const pickSeat = s => { if (PL.claim || PL.taken.includes(s)) return; PL.note = ''; pendingSeat = s; renderMe(); };
 const waitCast = new Castle($('waitCast')), seatCast = new Castle($('seatCast'), pickSeat);
 $('seatMany').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) pickSeat(+b.dataset.s); };
@@ -1118,19 +1182,20 @@ $('toCard0').onclick = $('toCard1').onclick = () => $('card').scrollIntoView({ b
 $('toHost').onclick = () => $('v-host').scrollIntoView({ behavior: STILL ? 'auto' : 'smooth' });
 function wantView() {
   let inGame = false; try { inGame = G.phase !== 'setup'; } catch {}
-  if (inGame || S.role === 'host' || !Net.ready) return 'host';
+  if (isJudge() && (inGame || S.role === 'host' || !Net.ready)) return 'host';
   const p = parseCode(S.code);
   // 开局后坐下的人一直留在身份卡；还没开局时，法官手机没动静了就不再算有房间
   if (p && PL.ever[p.code] && (Date.now() - PL.heard < 12000 || (lockedSeat(p) && PL.room && PL.room.g))) return 'me';
   if (Date.now() - BOOT < 5000) return 'wait';
-  return 'host';
+  return isJudge() ? 'host' : 'roles';
 }
 function route() { if (wantView() !== S.view || (S.view === 'host' && LOOP()) !== !!S.dual) show(); }
 function syncTabs() { route(); }
 function show() {
   const v = wantView();
   S.view = v; S.dual = v === 'host' && LOOP(); // 异地时法官手机下面再接着显示自己的身份卡
-  for (const k of ['me', 'host', 'wait']) $('v-' + k).hidden = k !== v && !(k === 'me' && S.dual);
+  if (v === 'roles') rolesDraw(); else roleShut(true);
+  for (const k of ['me', 'host', 'wait', 'roles']) $('v-' + k).hidden = k !== v && !(k === 'me' && S.dual);
   if (S.dual) $('v-host').after($('v-me')); else $('v-host').before($('v-me'));
   for (const k of ['toCard0', 'toCard1', 'toHost']) $(k).hidden = !S.dual; document.documentElement.classList.toggle('dual', S.dual);
   if (v === 'wait') waitCast.set({ n: 9, off: [1, 2, 3, 4, 5, 6, 7, 8, 9], cls: () => 'gone' });
@@ -1369,6 +1434,67 @@ $('spDone').onclick = () => { $('spDone').hidden = true; plDo('spoke', 0); };
 $('changeSeat').onclick = () => { const p = parseCode(S.code); if (p && lockedSeat(p)) return; S.seat = 0; revealed = false; saveUI(); renderMe(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) hideCard(); });
 
+/* ---------- 角色页：还没有房间时，玩家先看角色；点一张放大，左右滑换下一个 ----------
+   玩法写的是这个页面里真正执行的规则，改规则时要一起改 */
+const GOOD_WIN = ['获胜', '狼人全部出局。'];
+const PLAY = {
+  wolf: [['夜里', '和狼队友商量，袭击一个人，也可以空刀。大家选的一样才算数。'], ['白天', '可以自爆：自己出局，马上进入黑夜。'], ['获胜', '神职全部出局，或者村民全部出局。屠城模式要好人全部出局。']],
+  seer: [['夜里', '查验一个人，知道这个人是好人还是狼人。'], GOOD_WIN],
+  witch: [['夜里', '有一瓶解药、一瓶毒药，整局各用一次，同一晚只能用一瓶。'], ['解药', '救当晚被袭击的人，只有第一晚能救自己。用掉以后，就不再知道谁被袭击。'], ['毒药', '毒死一个人，守卫也挡不住。'], GOOD_WIN],
+  hunter: [['出局时', '被狼人袭击或被投票出局，可以开枪带走一个人。被女巫毒死就不能开枪。'], GOOD_WIN],
+  guard: [['夜里', '守护一个人，当晚不会被狼人杀死，也可以守自己。'], ['注意', '不能连续两晚守同一个人。守卫和解药落在同一个人身上，这个人还是会死。'], GOOD_WIN],
+  idiot: [['白天', '第一次被投票出局时翻牌，免于出局，之后不能再投票。'], ['夜里', '没有行动，被袭击照样会死。'], GOOD_WIN],
+  villager: [['夜里', '没有行动，闭眼等天亮。'], ['白天', '听发言找出狼人，投票让他们出局。'], GOOD_WIN]
+};
+const RORD = ['wolf', 'villager', 'seer', 'witch', 'hunter', 'guard', 'idiot'];
+const RV = { on: false, i: 0, from: null };
+function rolesDraw() {
+  if ($('rgrid').firstChild) return;
+  $('rgrid').innerHTML = RORD.map(k => `<button class="rcard" type="button" data-k="${k}"><img src="${pic('pt-' + k)}" alt=""><span>${roleInfo(k).n}</span></button>`).join('');
+}
+const rvAt = () => { const r = $('rvRow'); return Math.max(0, Math.min(RORD.length - 1, Math.round(r.scrollLeft / (r.clientWidth || 1)))); };
+function rvSync() { RV.i = rvAt(); $('rvPrev').hidden = RV.i === 0; $('rvNext').hidden = RV.i === RORD.length - 1; $('rvRow').querySelectorAll('.rpage').forEach((e, i) => { e.inert = i !== RV.i; }); }
+const rvGo = i => { const r = $('rvRow'); r.scrollTo({ left: i * r.clientWidth, behavior: STILL ? 'auto' : 'smooth' }); };
+// 小图从格子里长大，落在大图里同一个人身上，再化进大图；收起时倒着来
+function rvFly(i, back) {
+  const card = $('rgrid').children[i], a = card.getBoundingClientRect(), f = $('rvRow').getBoundingClientRect(), W = f.width;
+  const q = [{ left: a.left, top: a.top, width: a.width, height: a.height }, { left: f.left + W * .178, top: f.top + 58 - W * .09, width: W * .67, height: W * .804 }].map(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v + 'px'])));
+  const e = document.createElement('div'); e.className = 'rfly'; e.innerHTML = `<img src="${pic('pt-' + RORD[i])}" alt="" style="object-position:${getComputedStyle(card.firstChild).objectPosition}">`; document.body.append(e);
+  const o = { duration: back ? 300 : 440, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' };
+  e.animate(back ? [q[1], q[0]] : q, o);
+  e.animate(back ? [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { ...o, easing: 'linear' }).finished.then(() => e.remove(), () => e.remove());
+  $('rview').animate(back ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: back ? 260 : 300, easing: 'ease', fill: back ? 'forwards' : 'none' });
+}
+function roleOpen(i) {
+  if (RV.on) return; RV.on = true;
+  if (!$('rvRow').firstChild) $('rvRow').innerHTML = RORD.map(k => { const r = roleInfo(k); return `<article class="rpage" data-t="${r.team}"><img src="${pic(k)}" alt="" decoding="async"><div class="rv-txt"><h2>${r.n}<small>${TEAM[r.team]}</small></h2><dl>${PLAY[k].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div></article>`; }).join('');
+  $('rview').getAnimations().forEach(a => a.cancel());
+  $('rview').hidden = false; document.querySelector('main').inert = true; document.documentElement.style.overflow = 'hidden';
+  $('rvRow').scrollLeft = i * $('rvRow').clientWidth; rvSync();
+  if (!STILL) rvFly(i);
+  try { history.pushState({ rv: 1 }, ''); } catch {} // 手机上的返回键先收起大图，不离开页面
+  $('rview').focus({ preventScroll: true });
+}
+function roleShut(now) {
+  if (!RV.on) return; RV.on = false;
+  const i = rvAt(), end = () => { if (!RV.on) $('rview').hidden = true; };
+  document.querySelector('main').inert = false; document.documentElement.style.overflow = $('gate').hidden ? '' : 'hidden';
+  try { if (history.state && history.state.rv) history.back(); } catch {}
+  if (now) return end();
+  const card = $('rgrid').children[i]; card.scrollIntoView({ block: 'nearest' }); card.focus({ preventScroll: true, focusVisible: false });
+  if (STILL) return end();
+  rvFly(i, true); setTimeout(end, 270);
+}
+$('rgrid').onclick = e => { const b = e.target.closest('.rcard'); if (b) roleOpen(RORD.indexOf(b.dataset.k)); };
+$('rvRow').addEventListener('scroll', () => { if (RV.on && rvAt() !== RV.i) rvSync(); }, { passive: true });
+$('rvPrev').onclick = () => rvGo(RV.i - 1); $('rvNext').onclick = () => rvGo(RV.i + 1); $('rvClose').onclick = () => roleShut();
+addEventListener('popstate', () => roleShut());
+addEventListener('resize', () => { if (RV.on) { const r = $('rvRow'); r.scrollLeft = RV.i * r.clientWidth; } });
+addEventListener('keydown', e => { if (!RV.on) return; if (e.key === 'Escape') roleShut(); else if (e.key === 'ArrowLeft') rvGo(Math.max(0, RV.i - 1)); else if (e.key === 'ArrowRight') rvGo(Math.min(RORD.length - 1, RV.i + 1)); else return; e.preventDefault(); });
+for (const b of document.querySelectorAll('.repass')) b.onclick = () => askPass();
+// 输对了暗号：按新的身份重新决定这部手机显示什么
+window.onPass = () => { token++; loadG(); showStep(1); renderMe(); renderRoom(); renderHost(); show(); };
+
 /* ---------- 开房间 ---------- */
 // 狼人和村民用加减，五个神职点一下就是选上
 function drawCounters() {
@@ -1398,7 +1524,7 @@ function renderRoom() {
 /* 主持设置分两步：选角色 → 等大家进来并开始。到第二步就算建了房间 */
 let hostStep = 1;
 function showStep(n, scroll) {
-  hostStep = Math.max(1, Math.min(2, n));
+  hostStep = isJudge() ? Math.max(1, Math.min(2, n)) : 1;
   S.role = hostStep >= 2 ? 'host' : ''; if (S.role) S.roleAt = Date.now();
   try { if (hostStep >= 2 && G.phase === 'setup') { const p0 = parseCode(S.roomCode); if (p0 && isHosted(p0)) newRound(); } } catch {} // 玩过的局码不再用，免得牌一样
   saveUI();
@@ -1590,9 +1716,13 @@ function fanfare(good) {
 
 /* ---------- 主持手机 ---------- */
 const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false, deadN: 0, spoke: 0 });
-let G = Object.assign(freshGame(), store.get('lrs-judge') || {});
-if (G.phase !== 'setup' && !(Date.now() - (G.at || 0) < 3 * 3600000)) G = freshGame(); // 三小时没动过的旧局作废
-if (G.phase === 'night') G.phase = 'resume';
+let G;
+const loadG = () => {
+  G = Object.assign(freshGame(), isJudge() && store.get('lrs-judge') || {});
+  if (G.phase !== 'setup' && !(Date.now() - (G.at || 0) < 3 * 3600000)) G = freshGame(); // 三小时没动过的旧局作废
+  if (G.phase === 'night') G.phase = 'resume';
+};
+loadG();
 const saveG = () => { G.at = Date.now(); store.set('lrs-judge', G); try { pushState(); } catch {} };
 const P = () => parseCode(G.code);
 const R = () => deal(P());
@@ -1734,15 +1864,15 @@ function pushState() { try { if (G.phase !== 'setup' && G.remote && hostWatching
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
 const saveOwn = () => { const d = Object.values(HN.own); for (const k of Object.keys(HN.nm)) if (!d.includes(k)) delete HN.nm[k]; store.set('lrs-own', { t: HN.code, own: HN.own, nm: HN.nm }); };
 const setName = m => { const nm = cleanName(m.nm); if (nm && m.dev && HN.own[m.seat] === m.dev && HN.nm[m.dev] !== nm) { HN.nm[m.dev] = nm; saveOwn(); } }; // 坐下的人叫什么
-const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number), own: HN.own, who: Object.values(HN.own).map(d => HN.nm[d]).filter(Boolean), h: DEVID, g: G.phase !== 'setup', r: !!G.remote, far: isFar() });
+const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number), own: HN.own, who: Object.values(HN.own).map(d => HN.nm[d]).filter(Boolean), h: DEVID, j: 1, g: G.phase !== 'setup', r: !!G.remote, far: isFar() });
 const hostWatching = () => Net.on === hostOn;
 // 房间算“开着”：这部手机建了房间（到了第二步），或者已经开局
 const roomOpen = () => G.phase !== 'setup' || (S.role === 'host' && hostStep >= 2);
 function hostOn(m) {
   if (!m) return;
   if (m.t === 'sel' || m.t === 'chat') { if (LOOP()) plOn(m); return; } // 狼队友选了谁：法官手机自己是狼时也要看到
-  if (m.t === 'room') { // 别的手机也建了房间：我还没建、对方已经开局、或者对方排在前面，就让给它，自己去选座位
-    if (G.phase === 'setup' && (S.role !== 'host' || m.g || (m.h && m.h < DEVID))) { hostStep = 1; S.role = ''; showStep(1); plRoom(m); }
+  if (m.t === 'room') { // 别的法官也建了房间：我还没建、对方已经开局、或者对方排在前面，就让给它，自己去选座位
+    if (m.j && G.phase === 'setup' && (S.role !== 'host' || m.g || (m.h && m.h < DEVID))) { hostStep = 1; S.role = ''; showStep(1); plRoom(m); }
     return;
   }
   if (m.t === 'who') { if (roomOpen()) Net.send(roomMsg()); return; }
