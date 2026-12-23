@@ -623,7 +623,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.23-2</p>
+<p class="ver" id="ver">版本 12.23-3</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1121,9 +1121,19 @@ function plOn(m) {
 // 异地：法官手机播报的每一句，这部手机也显示并念出来
 function plSay(m) {
   if (PL.sayN === m.n) return; PL.sayN = m.n; PL.say = m.s; plGame();
-  if (m.v) try { const u = new SpeechSynthesisUtterance(m.s); u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; u.rate = vRate(); speechSynthesis.speak(u); } catch {}
+  if (m.v) try {
+    const u = new SpeechSynthesisUtterance(m.s); u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; u.rate = vRate();
+    if (speechSynthesis.speaking && Date.now() > PL.sayEnd) speechSynthesis.cancel(); // 切到后台再回来，上一句可能卡住，后面的就都念不出来了
+    PL.sayEnd = Math.max(Date.now(), PL.sayEnd || 0) + 2200 + m.s.length * 400; speechSynthesis.speak(u);
+  } catch {}
 }
-document.addEventListener('pointerdown', () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} }, { once: true }); // 手机要先碰一下屏幕才允许出声
+// 手机要先点一下屏幕才允许出声。iPhone 只认手指抬起、不认按下，没解锁时说的话会被悄悄丢掉、也不报错，所以每次点都试，直到真的说出来过一次
+{
+  const T = ['touchend', 'click', 'keydown']; let left = 8;
+  const off = () => T.forEach(t => document.removeEventListener(t, go, true));
+  const go = () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.onstart = u.onend = off; speechSynthesis.speak(u); } catch { off(); } if (--left < 1) off(); };
+  T.forEach(t => document.addEventListener(t, go, true));
+}
 const spLeft = () => { if (!PL.spEnd) return ''; const sec = Math.max(0, Math.ceil((PL.spEnd - Date.now()) / 1000)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 setInterval(() => { if (PL.st && PL.st.sp) plGame(); }, 1000);
 // 异地：狼人夜里的文字聊天。只在狼人选人的界面里出现，只有收到这次选人的手机才显示
