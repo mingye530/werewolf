@@ -68,6 +68,26 @@ input::placeholder{color:var(--faint)}
 .grid button:disabled{opacity:.3}
 .grid button:focus-visible{outline:0;filter:brightness(1.35)}
 
+/* ---------- 座位号加头像 ----------
+   .av 是头像角上挂一面号码小盾牌，大小由 --a 定；.sn 是写在句子里的“头像 + 几号”。不知道名字时只剩号码 */
+.av{--a:46px;--b:calc(var(--a)*.22 + 11px);position:relative;display:inline-block;flex:none;width:var(--a);height:var(--a);vertical-align:middle}
+.av .fc{width:100%}
+.av .fc.tx{font-size:calc(var(--a)*.5)}
+.av em,.no em{position:absolute;left:calc(var(--b)*-.3);top:calc(var(--b)*-.26);display:grid;place-items:center;width:var(--b);height:calc(var(--b)*1.12);padding-bottom:calc(var(--b)*.1);clip-path:var(--shield);background:linear-gradient(#fbe3ab,#d7a24f 60%,#a87431);font:900 calc(var(--b)*.6)/1 var(--serif);letter-spacing:0;color:#2a1706;text-shadow:none}
+.av.num em{position:static;width:calc(var(--a)*.9);height:var(--a);margin:0 auto;padding-bottom:calc(var(--a)*.08);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%;font-size:calc(var(--a)*.46);color:var(--ink);text-shadow:0 2px 6px #000}
+.sn{white-space:nowrap}
+.sn .fc{display:inline-grid;width:max(1.86em,20px);margin:0 .34em 0 .24em;position:relative;top:-.16em;vertical-align:middle;font-size:.62em;box-shadow:0 0 0 1px var(--brass-lo),0 2px 6px rgba(0,0,0,.6);text-shadow:none}
+.sn .fc.tx{font-size:.62em;line-height:1}
+.grid button.av{--a:min(calc(var(--bh)*.9),100%);--b:calc(var(--bh)*.2 + 12px);width:auto;height:auto;aspect-ratio:1;max-width:calc(var(--bh)*.9);padding:0;overflow:visible;clip-path:none;background:none;text-shadow:none}
+.grid.grid:has(.av){--gp:17px;gap:14px var(--gp)}
+.grid.grid:has(>.av:nth-child(10)){--gp:12px}
+.low .grid.grid:has(.av){--gp:8px;gap:9px var(--gp)}
+.grid button.av{flex-basis:calc((100% - (var(--gc) - 1)*var(--gp))/var(--gc))}
+.grid button.av .fc.tx{font-size:calc(var(--bh)*.44)}
+.grid button.av.sel::before{display:none}
+.grid button.av.sel .fc{box-shadow:0 0 0 3px var(--brass-hi),0 0 22px rgba(246,213,150,.6)}
+.grid button.av:disabled{opacity:.28;filter:grayscale(1)}
+
 /* ---------- 城堡画面（js 里的 Castle 负责摆位置） ---------- */
 .scene{position:relative;height:var(--full);overflow:hidden;background:var(--night);container-type:inline-size}
 .cast{position:absolute;inset:0;overflow:hidden;--lv:0;--mc:207,217,255;--mt:104px;--mw:117px;transition:--mc 1.5s ease}
@@ -98,6 +118,18 @@ input::placeholder{color:var(--faint)}
 .no.x{color:#b9a88e}
 .no.x::after{content:"";position:absolute;left:21%;right:21%;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:#ff5a3c;box-shadow:0 0 3px #000;transform:rotate(-28deg)}
 .no small{position:absolute;top:82%;font:500 11px/1 var(--sans);white-space:nowrap}
+/* 塔上坐了人：头像代替光秃秃的号码 */
+.no.hf{--a:30px;--b:17px;width:var(--a);height:var(--a);margin:calc(var(--a)/-2) 0 0 calc(var(--a)/-2);text-shadow:none}
+.mid .no.hf{--a:25px;--b:15px}
+.many .no.hf{--a:20px;--b:13px}
+.no.hf .fc{position:static;opacity:1;width:100%}
+.no.hf .fc.tx{font-size:calc(var(--a)*.5)}
+.no.hf.x .fc{filter:grayscale(1) brightness(.55)}
+.no.hf.x em{background:linear-gradient(#b7a98f,#75674f)}
+.no.hf.x::after{left:4%;right:4%;height:2.5px}
+.no.hf.me::before,.no.hf.sel::before{display:none}
+.no.hf.me .fc,.no.hf.sel .fc{box-shadow:0 0 0 2.5px var(--brass-hi),0 0 14px rgba(246,213,150,.7)}
+.no.hf small{top:104%;color:#ffe2ac;text-shadow:0 0 4px #000,0 1px 3px #000}
 .pickable{cursor:pointer}
 .pickable .no{color:#fff0cf;pointer-events:auto}
 .pickable .no.taken{color:#a18d6e}
@@ -163,9 +195,11 @@ main:has(#hostGame:not([hidden])) .ver,main:has(#cardBox:not([hidden])) .ver{dis
 .hold .ly{transition:filter 1.2s}
 .hold.out .ly{filter:grayscale(.85) brightness(.5)}
 .h-top{position:absolute;left:18px;right:18px;top:max(14px,env(safe-area-inset-top));text-align:center;font:600 15px/1.4 var(--serif);letter-spacing:.06em;color:#e3d2b2;text-shadow:0 1px 5px #000;pointer-events:none}
-.h-seat{margin-top:min(5vh,34px);pointer-events:none}
+.h-seat{display:flex;justify-content:center;align-items:center;margin-top:min(5vh,34px);pointer-events:none}
+.h-seat .fc{width:min(25cqw,12.4vh);margin-right:min(4.4cqw,2.2vh)}
+.h-seat .fc.tx{font-size:min(13cqw,6.4vh)}
 .h-seat b{display:inline-block;text-shadow:none;font:900 min(35cqw,17vh)/.95 var(--serif);letter-spacing:0;background:linear-gradient(#ffe9bd 12%,#d9a657 48%,#8a5c28 82%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #3b230d) drop-shadow(0 5px 14px #000)}
-.h-seat i{margin-left:7px;font:600 min(6cqw,26px)/1 var(--serif);color:var(--brass)}
+.h-seat>i{align-self:flex-end;margin:0 0 min(3.4cqw,1.7vh) 7px;font:600 min(6cqw,26px)/1 var(--serif);color:var(--brass)}
 .h-sub{margin-top:8px;font:600 18px/1.4 var(--serif);color:var(--ink)}
 .h-say{margin:8px auto 0;max-width:20em;font:600 17px/1.5 var(--serif);color:#dfe6ff}
 .h-turn{pointer-events:auto;margin-top:min(5vh,34px)}
@@ -209,7 +243,7 @@ body[data-hold=scan] .h-art{inset:0}
 .h-name{font:900 min(21cqw,11vh)/1.06 var(--serif);letter-spacing:.05em;text-indent:.05em;color:var(--ink);text-shadow:0 1.5px 0 #6b4822,0 5px 22px rgba(0,0,0,.85)}
 .h-team{margin-top:2px;font:600 17px/1.3 var(--serif);letter-spacing:.2em;text-indent:.2em;color:#eadab8;text-shadow:0 1px 6px #000}
 .h-mates{position:absolute;left:0;right:0;bottom:calc(max(3vh,14px) + min(24vh,188px) - 6px);display:flex;justify-content:center;align-items:center;gap:9px;font:600 18px/1 var(--serif);text-shadow:0 2px 8px #000;animation:who .5s .55s both}
-.h-mates span{display:grid;place-items:center;width:48px;height:54px;padding-bottom:3px;clip-path:var(--shield);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%;font:900 24px/1 var(--serif)}
+.h-mates .av{--a:52px;margin-left:7px}
 @media(max-aspect-ratio:1/1) and (min-aspect-ratio:53/100){.hold,.h-in{--fy:16%}}
 
 /* ---------- 举牌（法官手机计票时用） ---------- */
@@ -219,6 +253,9 @@ body[data-hold=scan] .h-art{inset:0}
 .plac{position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:20px;text-align:center;cursor:pointer;background:radial-gradient(ellipse 90% 60% at 50% 45%,#2b1b10,#0b0604)}
 .plac .pl1{font:900 min(9vw,5vh)/1.2 var(--serif);color:var(--dim)}
 .plac .pln{display:grid;place-items:center;width:min(92vw,66vh);aspect-ratio:10/11.2;padding-bottom:5%;clip-path:var(--shield);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%;font:900 min(60vw,43vh)/1 var(--serif);color:#fff3d6;text-shadow:0 4px 18px #000}
+.plac .fc.big{width:min(46vw,25vh)}
+.plac .fc.big.tx{font-size:min(24vw,13vh)}
+.plac .fc.big+.pln{width:min(74vw,46vh);font-size:min(48vw,30vh)}
 .plac.abs .pln{font-size:min(28vw,20vh)}
 .plac .plh{font-size:14px;color:var(--faint)}
 @media(prefers-reduced-motion:no-preference){.plac .pln{animation:plIn .5s cubic-bezier(.3,1.5,.5,1)}}
@@ -322,6 +359,10 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 
 /* ---------- 法官：等大家进来 ---------- */
 .room .low{padding-top:70px}
+.room .low.asking .who{display:none}
+#roomAct .pals{margin-top:10px}
+#roomAct .pals+.row .plate{flex:2}
+#roomAct .pals+.row .plate input{height:48px;min-height:0}
 .room .cnt{pointer-events:none;text-align:center;font:900 min(9.4cqw,42px)/1.2 var(--serif);text-shadow:0 1px 0 #6b4822,0 3px 16px rgba(0,0,0,.8)}
 .room .cnt small{display:block;font:400 14px/1.4 var(--sans);color:#ffb59f;text-shadow:none}
 .who{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 6px;margin-top:10px}
@@ -339,7 +380,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .pals .add,.pals .sel .add{border-color:var(--brass)}
 .pals .sel,.who .in,.who .sel{color:var(--ink);font-weight:600}
 .pals button:disabled{opacity:.26;filter:grayscale(1)}
-.who em{position:absolute;left:calc(50% - 31px);top:-5px;display:grid;place-items:center;width:20px;height:22.4px;padding-bottom:2px;clip-path:var(--shield);background:linear-gradient(#fbe3ab,#d7a24f 60%,#a87431);font:900 12px/1 var(--serif);color:#2a1706}
+@media(max-width:350px){.who .av{--a:38px}}
 .cast.mute .c-no{opacity:0;visibility:hidden}
 .seg{display:flex;margin-top:12px;border-radius:7px;border:1px solid var(--brass-lo);overflow:hidden;background:#140c07}
 .seg button{flex:1;min-height:46px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--dim)}
@@ -394,6 +435,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .rv>*{animation:rvPop 3.4s ease both}
 .theater:has(.rv) .c-no,.theater:has(.ballot.two,.tally) .c-no{opacity:0}
 .rvn{font:900 min(26cqw,124px)/1.05 var(--serif);color:#fff3d6;white-space:nowrap;text-shadow:0 1.5px 0 #6b4822,0 0 34px var(--rvc)}
+.rvn:has(.fc){font-size:min(21cqw,100px)}
 .rvs{margin-top:2px;font:900 min(7.4cqw,34px)/1.3 var(--serif);letter-spacing:.1em;color:var(--rvc);text-shadow:0 2px 10px #000}
 .rv.red{--rvc:#ff6a4c}.rv.gold{--rvc:#ffc65a}.rv.green{--rvc:#9fe0a8}
 @keyframes rvIn{0%{opacity:0}10%{opacity:1}82%{opacity:1}100%{opacity:0}}
@@ -403,10 +445,15 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 @media(prefers-reduced-motion:no-preference){.theater.shake .cast{animation:shake .55s}}
 @keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
 .deaths{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:14px 0 4px}
-.deaths span{position:relative;isolation:isolate;display:grid;place-items:center;width:104px;height:116px;padding-bottom:6px;clip-path:var(--shield);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%;font:900 54px/1 var(--serif);color:#fff0dc;text-shadow:0 2px 10px #000;animation:drop .8s cubic-bezier(.3,1.5,.5,1) both}
-.deaths span::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle at 50% 45%,#e4432a,#8c1d10);mix-blend-mode:hard-light;opacity:.62}
+.deaths>span{position:relative;isolation:isolate;display:grid;place-items:center;width:104px;height:116px;padding-bottom:6px;clip-path:var(--shield);background:#2a190d url(img/shield.webp?v=2) 50%/100% 100%;font:900 54px/1 var(--serif);color:#fff0dc;text-shadow:0 2px 10px #000;animation:drop .8s cubic-bezier(.3,1.5,.5,1) both}
+.deaths>span::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle at 50% 45%,#e4432a,#8c1d10);mix-blend-mode:hard-light;opacity:.62}
+.deaths .av{--a:104px;margin:8px 4px 0;animation:drop .8s cubic-bezier(.3,1.5,.5,1) both}
+.deaths .av .fc{box-shadow:0 0 0 3px #e4432a,0 0 30px rgba(228,67,42,.65)}
+.deaths .av em{background:linear-gradient(#ff8a6b,#c63a22 60%,#8c1d10);color:#fff3e6}
+.deaths:has(>:nth-child(3)) .av{--a:86px}
+.act .deaths .av{--a:min(36vw,18vh);animation:none}
 .act .deaths{margin:20px 0 6px}
-.act .deaths span{width:min(38vw,20vh);height:min(42.5vw,22.4vh);font-size:min(21vw,11vh);animation:none}
+.act .deaths>span{width:min(38vw,20vh);height:min(42.5vw,22.4vh);font-size:min(21vw,11vh);animation:none}
 @keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-8deg)}}
 .peace{text-align:center;font:900 min(15cqw,70px)/1.2 var(--serif);letter-spacing:.06em;color:#eaf0ff;text-shadow:0 0 26px rgba(var(--moon),.8);animation:rise 1.2s ease}
 .spark{position:absolute;z-index:4;width:5px;height:5px;border-radius:50%;background:#ffd58d;box-shadow:0 0 10px #ffb154;pointer-events:none;animation:spark 2.8s ease-out forwards}
@@ -414,16 +461,22 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .ballot{display:grid;gap:7px 12px;margin:12px 0 4px}
 .ballot.two{grid-template-columns:1fr 1fr}
 .ballot>div{display:flex;align-items:center;gap:9px;min-height:38px;padding:4px 10px 4px 4px;border:1px solid rgba(125,85,38,.4);border-radius:6px;background:rgba(28,17,9,.72);animation:rise .5s ease calc(var(--i)*70ms) backwards}
-.ballot b{flex:none;display:grid;place-items:center;width:30px;height:33px;padding-bottom:3px;clip-path:var(--shield);background:linear-gradient(#7d5526,#4b2f13);font:900 17px/1 var(--serif);color:var(--ink)}
+.ballot>div>b{flex:none;display:grid;place-items:center;width:30px;height:33px;padding-bottom:3px;clip-path:var(--shield);background:linear-gradient(#7d5526,#4b2f13);font:900 17px/1 var(--serif);color:var(--ink)}
+.ballot .av{--a:36px;margin:3px 0 1px 5px}
+.ballot span .av{--a:27px;margin:3px 0 1px 3px}
 .ballot span{flex:1;display:flex;flex-wrap:wrap;gap:3px 8px}
-.ballot i{font:700 15px/1.2 var(--serif);color:var(--dim)}
+.ballot .top>.av .fc{box-shadow:0 0 0 2px var(--brass-hi)}
+.ballot span>i{font:700 15px/1.2 var(--serif);color:var(--dim)}
 .ballot u{height:8px;border-radius:4px;background:linear-gradient(90deg,#8a5c28,#c99a55)}
-.ballot em{flex:none;font:900 16px/1 var(--serif);color:var(--dim)}
+.ballot>div>em{flex:none;font:900 16px/1 var(--serif);color:var(--dim)}
 .ballot .top{border-color:rgba(243,208,141,.75);background:linear-gradient(90deg,rgba(140,92,38,.5),rgba(28,17,9,.72))}
-.ballot .top b{background:linear-gradient(#fbe3ab,#c8924a);color:#3a1f08}
-.ballot .top em,.ballot .top i{color:var(--brass-hi)}
-.tally{display:grid;grid-template-columns:3em 1fr 46px 1.6em 46px;gap:8px;align-items:center;min-height:54px;border-bottom:1px solid rgba(125,85,38,.34)}
-.tally b{font:900 19px/1 var(--serif)}
+.ballot .top>b{background:linear-gradient(#fbe3ab,#c8924a);color:#3a1f08}
+.ballot .top>em,.ballot .top span>i{color:var(--brass-hi)}
+.tally{display:grid;grid-template-columns:48px 1fr 46px 1.6em 46px;gap:8px;align-items:center;min-height:54px;border-bottom:1px solid rgba(125,85,38,.34)}
+.tally .av{--a:40px;margin:4px 0 0 5px}
+.order{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:11px 7px;margin-top:14px}
+.order .av{--a:38px;margin-left:4px}
+.order u{width:6px;height:6px;border:solid var(--brass);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
 .tally .bar{height:8px;border-radius:4px;background:linear-gradient(90deg,#8a5c28,#f3d08d);transition:width .25s}
 .tally button{min-height:44px;padding:0;font-size:23px}
 .tally output{text-align:center;font:900 22px/1 var(--serif);font-variant-numeric:tabular-nums}
@@ -431,7 +484,8 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .cast-list{--gc:3;display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:4px 0 14px}
 .cast-list span{flex:0 0 calc((100% - (var(--gc) - 1)*9px)/var(--gc));position:relative;overflow:hidden;border-radius:9px;border:1px solid #4a3118;background:#0b0c12}
 .cast-list img{display:block;width:100%;aspect-ratio:1/1.08;object-fit:cover;object-position:50% 24%}
-.cast-list b{position:absolute;left:8px;top:6px;font:900 21px/1 var(--serif);color:var(--brass-hi);text-shadow:0 1px 5px #000}
+.cast-list .av{--a:36px;position:absolute;left:11px;top:10px}
+.cast-list>span>b{position:absolute;left:8px;top:6px;font:900 21px/1 var(--serif);color:var(--brass-hi);text-shadow:0 1px 5px #000}
 .cast-list small{position:absolute;left:0;right:0;bottom:0;padding:16px 0 6px;text-align:center;font:600 14px/1 var(--serif);background:linear-gradient(transparent,#090705 62%)}
 .cast-list .d img{filter:grayscale(.85) brightness(.55)}
 .menu .log{max-height:46vh;overflow:auto;margin:12px 0 18px;padding:0;list-style:none;font-size:15px;color:#d3c1a2}
@@ -486,7 +540,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 <img class="ly" id="idleArt" alt="">
 <div class="shade"></div>
 <div class="h-top"><span id="gameLine"></span>
-<div class="h-seat" id="hSeat"><b id="hMeta"></b><i>号</i></div>
+<div class="h-seat" id="hSeat"><span id="hFace"></span><b id="hMeta"></b><i>号</i></div>
 <div class="h-sub" id="gameSub"></div>
 <div class="h-turn" id="spTurn" hidden><b>轮到你发言</b><output id="spLeft"></output><button id="spDone" class="primary">发言完毕</button></div>
 <div class="h-say" id="gameSay" hidden></div>
@@ -569,7 +623,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.23-1</p>
+<p class="ver" id="ver">版本 12.23-2</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -619,15 +673,15 @@ class Castle {
     CAST[this.n].t.forEach(([tx, ty, u], i) => { const dx = Math.abs(px - tx), dy = py < ty ? ty - py : Math.max(0, py - ty - 30 * u) * 1.5, d = dx + dy * .8; if (d < bd && dx < Math.max(11 * u, 24 / k) && dy < Math.max(22 * u, 40 / k)) { bd = d; best = i + 1; } });
     return best;
   }
-  // o: { n 人数, off 熄灯的座位, day, turn 颜色, cls(座位) 号码的样式, note(座位) 号码下的小字 }
+  // o: { n 人数, off 熄灯的座位, day, turn 颜色, cls(座位) 号码的样式, note(座位) 号码下的小字, who(座位) 坐着谁：{ nm 名字, face 头像 } }
   set(o) {
     const el = this.el; if (!CAST[o.n]) return;
-    if (o.n !== this.n) { this.n = o.n; this.drawn = 0; this.first = true; this.off = new Set(); this.pn.innerHTML = this.pd.innerHTML = ''; el.classList.toggle('many', o.n > 12); this.no.innerHTML = CAST[o.n].t.map((p, i) => `<button type="button" class="no" data-s="${i + 1}" aria-label="${i + 1} 号">${i + 1}</button>`).join(''); this.labels(); }
+    if (o.n !== this.n) { this.n = o.n; this.drawn = 0; this.first = true; this.off = new Set(); this.pn.innerHTML = this.pd.innerHTML = ''; el.classList.toggle('many', o.n > 12); el.classList.toggle('mid', o.n > 9 && o.n < 13); this.no.innerHTML = CAST[o.n].t.map((p, i) => `<button type="button" class="no" data-s="${i + 1}" aria-label="${i + 1} 号">${i + 1}</button>`).join(''); this.labels(); }
     const off = new Set(o.off || []), fresh = [...off].filter(s => !this.off.has(s)); this.off = off;
     if (!this.first && o.smoke && !STILL) for (const s of fresh) this.smoke(s);
     this.first = false;
     if (o.day != null) el.classList.toggle('day', !!o.day);
-    for (const b of this.no.children) if (b.dataset.s) { const s = +b.dataset.s; b.className = 'no ' + (o.cls ? o.cls(s) : off.has(s) ? 'x' : ''); b.tabIndex = o.tab ? 0 : -1; b.innerHTML = s + (o.note && o.note(s) ? `<small>${o.note(s)}</small>` : ''); }
+    for (const b of this.no.children) if (b.dataset.s) { const s = +b.dataset.s; b.className = 'no ' + (o.cls ? o.cls(s) : off.has(s) ? 'x' : ''); b.tabIndex = o.tab ? 0 : -1; const w = o.who && o.who(s), nm = w ? w.nm : '', h = (w ? w.face + `<em>${s}</em>` : s) + (o.note && o.note(s) ? `<small>${o.note(s)}</small>` : ''); if (w) b.className += ' hf'; if (b._h !== h) { b._h = h; b.innerHTML = h; b.setAttribute('aria-label', s + ' 号' + (nm ? ' ' + nm : '')); } }
     this.place();
   }
   labels() { // 前面的塔号码在灯上方；侧面和后面的放在灯的外侧，一侧里上下至少隔开一点，免得挤成一串
@@ -951,6 +1005,15 @@ const FRIENDS = ['真心', 'RuiZ', '口十日月', '杨景然', '特特', '苏�
 const esc = t => t.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const face = nm => { const i = FRIENDS.indexOf(nm); return i < 0 ? `<i class="fc tx">${esc([...nm][0] || '')}</i>` : `<i class="fc" style="background-position:${i % 5 * 25}% ${i > 4 ? 100 : 0}%"></i>`; }; // 名单外的人用名字的第一个字
 const cleanName = t => [...String(t == null ? '' : t).replace(/\s+/g, ' ').trim()].slice(0, 12).join(''), myName = () => cleanName(store.get('lrs-name'));
+// 座位号都带上头像。谁坐哪儿由法官手机登记、随房间广播发给大家；认不出是谁就只写号码
+const nameAt = s => { s = +s; try { if (S.view === 'host' || G.phase !== 'setup') return HN.nm[HN.own[s]] || ''; } catch {} const m = PL.room && PL.room.sn; return cleanName(m && m[s] || (s && s === S.seat ? myName() : '')); };
+const sitter = s => { const nm = nameAt(s); return nm ? { nm, face: face(nm) } : null; }; // 给城堡的塔用
+const seatLabel = s => `aria-label="${s} 号${nameAt(s) ? ' ' + esc(nameAt(s)) : ''}"`;
+const tag = (s, nm = nameAt(s)) => `<span class="sn">${nm ? face(nm) : ''}${s}\u00a0号</span>`; // 写在句子里
+const tags = t => String(t).replace(/(\d+(?:、\d+)*) ?号/g, (m, l) => l.split('、').map(s => tag(s)).join('、')); // 把一句话里的“几号”都换掉
+const av = (s, st = '') => { const nm = nameAt(s); return `<div class="av${nm ? '' : ' num'}"${st ? ` style="${st}"` : ''} role="img" ${seatLabel(s)}>${nm ? face(nm) : ''}<em>${s}</em></div>`; };
+const seatBtn = (s, off) => { const nm = nameAt(s); return `<button data-s="${s}" ${seatLabel(s)}${nm ? ' class="av"' : ''}${off ? ' disabled' : ''}>${nm ? face(nm) + `<em>${s}</em>` : s}</button>`; }; // 选人的格子
+const put = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } }; // 内容没变就不重画
 function claimSeat(seat) {
   const c = PL.claim = { seat, iv: 0, to: 0 };
   const go = () => Net.send({ t: 'claim', seat, dev: DEVID, nm: myName() });
@@ -994,8 +1057,8 @@ function plRoom(m) {
     if (k && (!PL.claim || PL.claim.seat === k)) { claimEnd(); pendingSeat = 0; writeLock(np, k); S.seat = k; revealed = false; PL.note = ''; saveUI(); PL.taken = m.taken || []; PL.ever[np.code] = 1; renderMe(); route(); return; }
   }
   const first = !PL.ever[np.code]; PL.ever[np.code] = 1;
-  const t = (m.taken || []).slice().sort().join();
-  if (first || t !== PL.taken.slice().sort().join()) { PL.taken = m.taken || []; if (!S.seat && PL.taken.includes(pendingSeat) && !PL.claim) pendingSeat = 0; renderMe(); } else plMsg();
+  const t = (m.taken || []).slice().sort().join() + JSON.stringify(m.sn || 0);
+  if (first || t !== PL.tk) { PL.tk = t; PL.taken = m.taken || []; if (!S.seat && PL.taken.includes(pendingSeat) && !PL.claim) pendingSeat = 0; renderMe(); } else plMsg();
   route();
 }
 const plLive = () => Date.now() - PL.seen < 12000;
@@ -1026,7 +1089,7 @@ function plOn(m) {
     const p = parseCode(S.code);
     if (m.dev === DEVID && p && lockedSeat(p) === m.seat) {
       writeLock(p, 0); S.seat = 0; pendingSeat = 0; revealed = false; saveUI();
-      PL.note = m.seat + ' 号座位已被空出，请重新选'; PL.ask = null; PL.st = null; outEnd(); plDraw(); renderMe();
+      PL.note = tag(+m.seat, myName()) + '座位已被空出，请重新选'; PL.ask = null; PL.st = null; outEnd(); plDraw(); renderMe();
     }
     return;
   }
@@ -1068,7 +1131,7 @@ function chatDraw() {
   const el = $('chatLog'), a = PL.ask; if (!el || !a || !a.chat) return;
   if (PL.chatK !== a.chat) { PL.chatK = a.chat; PL.chatLog = []; }
   el.textContent = '';
-  for (const [seat, t] of PL.chatLog) { const p = document.createElement('div'), b = document.createElement('b'); b.textContent = seat + ' 号'; p.append(b, t); el.append(p); }
+  for (const [seat, t] of PL.chatLog) { const p = document.createElement('div'), b = document.createElement('b'); b.innerHTML = tag(+seat); p.innerHTML = tags(esc(t)); p.prepend(b); el.append(p); }
   el.scrollTop = el.scrollHeight;
 }
 function chatSend() {
@@ -1080,7 +1143,7 @@ function chatSend() {
 function plMates() {
   const el = $('actMates'); if (!el) return;
   const t = Object.keys(PL.mates).map(k => `${k} 号选了 ${PL.mates[k] > 0 ? PL.mates[k] + ' 号' : PL.ask.none || '不选'}`).join('，');
-  el.textContent = t;
+  put(el, tags(esc(t)));
 }
 function plDraw() {
   const box = $('act'), a = PL.ask;
@@ -1089,7 +1152,7 @@ function plDraw() {
   box.classList.toggle('day', lit); if (lit) box.style.setProperty('--pic', `url("${pic('c' + String(pn).padStart(2, '0') + 'd')}")`);
   if (!a) { box.innerHTML = ''; return; }
   if (a.kind === 'pick') {
-    box.innerHTML = `<div class="act-in">${a.limit ? '<div class="wick" id="actW"><i></i><b></b></div><p class="sec" id="actT"></p>' : ''}<div class="sp"><i class="a-moon"></i></div>${nar(a.title)}${a.text ? `<p>${a.text}</p>` : ''}<div class="grid">${a.seats.map(s => `<button data-s="${s}" ${a.disabled.includes(s) || (a.noSelf && s === S.seat) ? 'disabled' : ''}>${s}</button>`).join('')}</div><p class="hint" id="actMates"></p><div class="sp"></div>${a.chat ? '<div class="chat"><div class="chat-log" id="chatLog"></div><div class="row"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="和狼队友说" aria-label="和狼队友说"><button id="chatSend">发送</button></div></div>' : ''}<div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
+    box.innerHTML = `<div class="act-in">${a.limit ? '<div class="wick" id="actW"><i></i><b></b></div><p class="sec" id="actT"></p>' : ''}<div class="sp"><i class="a-moon"></i></div>${nar(a.title)}${a.text ? `<p>${tags(a.text)}</p>` : ''}<div class="grid">${a.seats.map(s => seatBtn(s, a.disabled.includes(s) || (a.noSelf && s === S.seat))).join('')}</div><p class="hint" id="actMates"></p><div class="sp"></div>${a.chat ? '<div class="chat"><div class="chat-log" id="chatLog"></div><div class="row"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="和狼队友说" aria-label="和狼队友说"><button id="chatSend">发送</button></div></div>' : ''}<div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
     plMates(); chatDraw();
   } else {
     box.innerHTML = `<div class="act-in">${a.limit ? '<div class="wick" id="actW"><i></i><b></b></div><p class="sec" id="actT"></p>' : ''}<div class="sp"><i class="a-moon"></i></div>${a.html}<div class="sp"></div><div class="row">${a.options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
@@ -1101,7 +1164,7 @@ function actTick() {
 }
 const burn = (w, r) => { if (w) w.style.setProperty('--w', Math.max(0, Math.min(1, r)).toFixed(4)); }; // 计时的蜡烛芯
 // 大字标题：太长就用小一号
-const nar = (t, st) => `<div class="narr${t.replace(/<[^>]*>/g, '').length > 13 ? ' long' : t.length > 7 ? ' mid' : ''}"${st ? ` style="${st}"` : ''}>${t.replace(/(\d) (?=[号票人])/g, '$1\u00a0').replace(/[？！，。]$/, '<span class="pu">$&</span>')}</div>`;
+const nar = (t, st) => { const l = t.replace(/<[^>]*>/g, '').length + (t.match(/\d(?=、| ?号)/g) || []).length * 1.5; return `<div class="narr${l > 13 ? ' long' : l > 7 ? ' mid' : ''}"${st ? ` style="${st}"` : ''}>${tags(t).replace(/(\d) (?=[号票人])/g, '$1\u00a0').replace(/[？！，。]$/, '<span class="pu">$&</span>')}</div>`; };
 setInterval(actTick, 250);
 function plAnswer(v) {
   const a = PL.ask; if (!a) return;
@@ -1133,15 +1196,15 @@ function plGame() {
   const cards = !st && !rm.far && (!Net.ready || (rm.g && !rm.r)); // 只有在法官手机上计票时才要举牌
   $('voteOpen').hidden = !cards; if (!cards) $('voteBox').hidden = true;
   const say = st && st.ph !== 'over' && !(st.ph === 'day' && st.sp === S.seat) && PL.say || ''; // 轮到自己时大字已经写了
-  $('gameSay').hidden = !say; $('gameSay').textContent = say;
+  $('gameSay').hidden = !say; put($('gameSay'), tags(esc(say)));
   $('skillBtn').hidden = !st || st.ph !== 'day'; box.classList.toggle('run', !!st);
   const dead = !!st && st.ph !== 'over' && !st.alive[S.seat - 1], mine = !!st && st.ph === 'day' && st.sp === S.seat;
   box.classList.toggle('out', dead);
   $('spTurn').hidden = !mine; $('hSeat').hidden = $('gameSub').hidden = mine; if (mine) { $('spDone').hidden = false; $('spLeft').textContent = spLeft(); }
   $('gameLine').textContent = !st ? (PL.banner ? '新的一局' : '') : st.ph === 'over' ? '游戏结束' : st.ph === 'day' ? `第 ${st.n} 天` : `第 ${st.n + 1} 晚`;
-  $('gameSub').textContent = !st ? PL.banner || (rm.g && !rm.r ? '夜里在主持手机上操作' : heard || LOOP() ? '等待开局' : '')
+  put($('gameSub'), tags(esc(!st ? PL.banner || (rm.g && !rm.r ? '夜里在主持手机上操作' : heard || LOOP() ? '等待开局' : '')
     : st.ph === 'over' ? (st.win === 'good' ? '好人获胜' : '狼人获胜')
-    : st.ph === 'day' && st.sp ? st.sp + ' 号发言中 ' + spLeft() + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '已翻牌，不能投票' : st.ph === 'day' ? '' : '天黑请闭眼';
+    : st.ph === 'day' && st.sp ? st.sp + ' 号发言中 ' + spLeft() + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '已翻牌，不能投票' : st.ph === 'day' ? '' : '天黑请闭眼')));
 }
 function plSkill() {
   const k = plSkillKind(), st = PL.st; if (!st || PL.ask) return;
@@ -1165,7 +1228,7 @@ $('act').onclick = e => {
   if (b.dataset.s != null) {
     PL.sel = +b.dataset.s;
     for (const x of $('act').querySelectorAll('button[data-s]')) x.classList.toggle('sel', +x.dataset.s === PL.sel);
-    $('actOk').disabled = false; $('actOk').textContent = PL.sel > 0 ? a.confirmWord + ' ' + PL.sel + ' 号' : a.confirmWord;
+    $('actOk').disabled = false; $('actOk').innerHTML = PL.sel > 0 ? a.confirmWord + ' ' + tag(PL.sel) : a.confirmWord;
     if (!a.solo && !a.local) Net.send({ t: 'sel', id: a.id, seat: S.seat, v: PL.sel });
   }
 };
@@ -1251,13 +1314,13 @@ function renderMe() {
   if (S.seat > p.n) S.seat = 0;
   if (S.seat) pendingSeat = 0;
   // 内容没变就不重画，免得别人坐下时把正在打的名字冲掉
-  const okEl = $('seatOk'), okK = S.seat ? '' : PL.claim ? 'c' + PL.claim.seat : pendingSeat ? 'p' + pendingSeat + PL.note : PL.note ? 'n' + PL.note : '';
+  const okEl = $('seatOk'), okK = S.seat ? '' : PL.claim ? 'c' + PL.claim.seat : pendingSeat ? 'p' + pendingSeat + PL.note : PL.note ? 'n' + tags(PL.note) : '';
   okEl.hidden = !okK;
   if (okEl.dataset.k !== okK) {
     okEl.dataset.k = okK;
-    okEl.innerHTML = okK[0] === 'c' ? `<b class="sm">正在确认 ${PL.claim.seat} 号……</b>`
-      : okK[0] === 'p' ? `<b>${pendingSeat} 号，你是谁？</b><p class="hint">${PL.note || '确定后不能再换'}</p><div class="pals" id="pals">${FRIENDS.map(n => `<button type="button" data-n="${n}">${face(n)}<span>${n}</span></button>`).join('')}<button type="button" data-n=""><i class="fc add">+</i><span>其他人</span></button></div><div class="plate" id="nameRow"><input id="seatName" type="text" maxlength="12" placeholder="你的名字" aria-label="你的名字" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div><div class="row"><button id="seatNo">重选</button><button id="seatYes" class="primary">确定</button></div>`
-      : okK ? `<b class="sm">${PL.note}</b>` : '';
+    okEl.innerHTML = okK[0] === 'c' ? `<b class="sm">正在确认 ${tag(PL.claim.seat, myName())}……</b>`
+      : okK[0] === 'p' ? `<b>${pendingSeat} 号，你是谁？</b><p class="hint">${tags(PL.note) || '确定后不能再换'}</p><div class="pals" id="pals">${FRIENDS.map(n => `<button type="button" data-n="${n}">${face(n)}<span>${n}</span></button>`).join('')}<button type="button" data-n=""><i class="fc add">+</i><span>其他人</span></button></div><div class="plate" id="nameRow"><input id="seatName" type="text" maxlength="12" placeholder="你的名字" aria-label="你的名字" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div><div class="row"><button id="seatNo">重选</button><button id="seatYes" class="primary">确定</button></div>`
+      : okK ? `<b class="sm">${tags(PL.note)}</b>` : '';
     if (okK[0] === 'p') { if (PL.who == null) { const m = myName(); PL.other = !!m && !FRIENDS.includes(m); PL.who = m; } if (PL.other) $('seatName').value = PL.who; }
   }
   if (okK[0] === 'p') palsDraw();
@@ -1266,13 +1329,13 @@ function renderMe() {
   $('seatBox').hidden = !!S.seat;
   if (!S.seat) { // 有人坐的塔亮着，空着的塔是黑的
     const me = pendingSeat || (PL.claim && PL.claim.seat) || 0, all = Array.from({ length: p.n }, (_, i) => i + 1), lit = s => PL.taken.includes(s) || s === me;
-    seatCast.set({ n: p.n, off: all.filter(s => !lit(s)), tab: true, cls: s => s === me ? 'sel' : PL.taken.includes(s) ? 'taken' : 'free' });
+    seatCast.set({ n: p.n, off: all.filter(s => !lit(s)), tab: true, cls: s => s === me ? 'sel' : PL.taken.includes(s) ? 'taken' : 'free', who: s => PL.taken.includes(s) ? sitter(s) : null });
     $('seatMany').hidden = p.n < 13 || !!me; // 人太多时塔挨得太近，另外给一排盾牌点
-    $('seatMany').innerHTML = p.n < 13 ? '' : all.map(s => `<button data-s="${s}"${lit(s) ? ' disabled' : ''}>${s}</button>`).join('');
+    $('seatMany').innerHTML = p.n < 13 ? '' : all.map(s => seatBtn(s, lit(s))).join('');
     clearNo($('seatCast'), okEl);
   } else if (!$('idleArt').src) $('idleArt').src = pic('idle');
   $('cardBox').hidden = !S.seat;
-  $('voteGrid').innerHTML = Array.from({ length: p.n }, (_, i) => i + 1).filter(s => s !== S.seat).map(s => `<button data-s="${s}">${s}</button>`).join('');
+  $('voteGrid').innerHTML = Array.from({ length: p.n }, (_, i) => i + 1).filter(s => s !== S.seat).map(s => seatBtn(s)).join('');
   drawCard(); warmCard();
   syncTabs();
   plSync();
@@ -1285,13 +1348,13 @@ function setHold(st) {
 }
 function drawCard() {
   const p = parseCode(S.code); if (!p || !S.seat) return;
-  $('hMeta').textContent = S.seat;
+  $('hMeta').textContent = S.seat; put($('hFace'), nameAt(S.seat) ? face(nameAt(S.seat)) : '');
   if (!revealed) { setHold('idle'); $('cardFront').innerHTML = ''; return; } // 收起后把身份内容从页面里清掉
   const roles = deal(p), k = roles[S.seat - 1], info = roleInfo(k), box = $('cardFront').firstElementChild; if (!box) return;
   let mates = '';
   if (k === 'wolf') {
     const m = roles.map((r, i) => r === 'wolf' && i + 1 !== S.seat ? i + 1 : 0).filter(Boolean);
-    mates = `<div class="h-mates">${m.length ? '队友' + m.map(x => `<span>${x}</span>`).join('') : '你是唯一的狼'}</div>`;
+    mates = `<div class="h-mates">${m.length ? '队友' + m.map(x => av(x)).join('') : '你是唯一的狼'}</div>`;
   }
   box.insertAdjacentHTML('beforeend', `<div class="h-who"><div class="h-name">${info.n}</div><div class="h-team">${TEAM[info.team]}</div></div>${mates}`);
   setHold('open'); filmRole(k, box);
@@ -1417,7 +1480,7 @@ function placard(s) {
   hideCard();
   const el = $('plac');
   el.className = 'plac' + (s ? '' : ' abs');
-  el.innerHTML = `<div class="pl1">${S.seat} 号投</div><div class="pln">${s || '弃票'}</div><div class="plh">点一下收起</div>`;
+  el.innerHTML = `<div class="pl1">${tag(S.seat)}投</div>${s && nameAt(s) ? face(nameAt(s)).replace('class="fc', 'class="fc big') : ''}<div class="pln">${s || '弃票'}</div><div class="plh">点一下收起</div>`;
   el.hidden = false; el.focus();
   try { navigator.vibrate && navigator.vibrate(30); } catch {}
   try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch {}
@@ -1730,7 +1793,7 @@ const seatOf = k => R().indexOf(k) + 1;
 const has = k => R().includes(k);
 const aliveRole = k => R().some((x, i) => x === k && G.alive[i]);
 const aliveSeats = () => G.alive.map((a, i) => a ? i + 1 : 0).filter(Boolean);
-const logHtml = () => G.log.map(t => { const m = /^(第 \d+ [晚天])：(.*)$/.exec(t); return m ? `<li><b>${m[1]}</b>${m[2].replace(/（((?:[^（）]|（[^（）]*）)*)）$/, '<br>$1')}</li>` : `<li>${t}</li>`; }).join('');
+const logHtml = () => G.log.map(t => { const m = /^(第 \d+ [晚天])：(.*)$/.exec(t); return m ? `<li><b>${m[1]}</b>${tags(m[2].replace(/（((?:[^（）]|（[^（）]*）)*)）$/, '<br>$1'))}</li>` : `<li>${tags(t)}</li>`; }).join('');
 const addLog = t => { G.log.push(t); saveG(); $('log').innerHTML = logHtml(); };
 
 $('hostCode').oninput = () => {
@@ -1743,6 +1806,7 @@ $('voice').checked = G.voice; $('sfx').checked = G.sfx !== false; $('ruleAll').c
 $('startGame').onclick = () => {
   const p = parseCode(S.roomCode); if (!p || !validCounts(S.roomCounts)) return;
   if (lockedSeat(p) && !LOOP()) { $('startMsg').textContent = '这部手机看过这个房间的身份，不能当主持手机'; return; }
+  if (meAsk()) { $('startMsg').textContent = '先选好你是谁'; return; }
   const miss = startOffline ? [] : hostMissing(p);
   if (miss.length) { $('startMsg').textContent = '人到齐才能开始'; return; }
   $('startMsg').textContent = '';
@@ -1848,10 +1912,10 @@ function renderHost() {
 }
 function drawAlive() { // 活着的塔亮灯，出局的熄灭
   if (G.phase === 'setup' || !G.alive.length) return;
-  gameCast.set({ n: G.alive.length, off: G.alive.map((a, i) => a ? 0 : i + 1).filter(Boolean), day: $('theater').classList.contains('day'), smoke: true, note: s => G.idiot === s ? '白痴' : '' });
+  gameCast.set({ n: G.alive.length, off: G.alive.map((a, i) => a ? 0 : i + 1).filter(Boolean), day: $('theater').classList.contains('day'), smoke: true, note: s => G.idiot === s ? '白痴' : '', who: sitter });
   if (!$('hostGame').hidden) setTimeout(() => gameCast.preload(), 4000);
 }
-function stage(html, bind) { HN.idle = false; $('stage').innerHTML = html; if (bind) bind(); }
+function stage(html, bind) { HN.idle = false; $('stage').innerHTML = html; clearNo($('gameCast'), $('stage'), 88); if (bind) bind(); }
 
 /* ---------- 主持手机：把夜里的操作发到玩家手机上 ---------- */
 const HN = { nm: {}, sp: 0, kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, wait: null, n: 0, timer: 0, idle: false, hush: false, last: null, did: {}, code: null };
@@ -1864,7 +1928,7 @@ function pushState() { try { if (G.phase !== 'setup' && G.remote && hostWatching
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
 const saveOwn = () => { const d = Object.values(HN.own); for (const k of Object.keys(HN.nm)) if (!d.includes(k)) delete HN.nm[k]; store.set('lrs-own', { t: HN.code, own: HN.own, nm: HN.nm }); };
 const setName = m => { const nm = cleanName(m.nm); if (nm && m.dev && HN.own[m.seat] === m.dev && HN.nm[m.dev] !== nm) { HN.nm[m.dev] = nm; saveOwn(); } }; // 坐下的人叫什么
-const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number), own: HN.own, who: Object.values(HN.own).map(d => HN.nm[d]).filter(Boolean), h: DEVID, j: 1, g: G.phase !== 'setup', r: !!G.remote, far: isFar() });
+const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number), own: HN.own, who: Object.values(HN.own).map(d => HN.nm[d]).filter(Boolean), sn: Object.fromEntries(Object.keys(HN.own).map(k => [k, HN.nm[HN.own[k]]]).filter(x => x[1])), h: DEVID, j: 1, g: G.phase !== 'setup', r: !!G.remote, far: isFar() });
 const hostWatching = () => Net.on === hostOn;
 // 房间算“开着”：这部手机建了房间（到了第二步），或者已经开局
 const roomOpen = () => G.phase !== 'setup' || (S.role === 'host' && hostStep >= 2);
@@ -1913,6 +1977,7 @@ function hostSelf() {
   let ch = false;
   for (const k of Object.keys(HN.own)) if (HN.own[k] === DEVID && +k !== seat) { delete HN.own[k]; ch = true; }
   if (seat && HN.own[seat] !== DEVID) { HN.own[seat] = DEVID; ch = true; }
+  if (seat && !HN.nm[DEVID] && myName() && !Object.values(HN.nm).includes(myName())) { HN.nm[DEVID] = myName(); ch = true; } // 法官自己也玩：用过名字就接着用
   if (ch) saveOwn();
   if (far && S.hostSeat !== seat) { S.hostSeat = seat; saveUI(); }
   if (seat) {
@@ -1932,13 +1997,16 @@ const roomPick = s => {
   if (G.phase !== 'setup') return;
   if (HN.own[s] && HN.own[s] !== DEVID) { HN.kickAsk = HN.kickAsk === s ? 0 : s; hostSeen(); return; }
   HN.kickAsk = 0;
-  if (isFar() && s !== (S.hostSeat || 0)) { S.hostSeat = s; selfChanged(); } else hostSeen();
+  if (isFar() && s !== (S.hostSeat || 0)) { S.hostSeat = s; selfChanged(); } else { if (isFar()) HN.askMe = !HN.askMe; hostSeen(); } // 再点一下自己的塔：换头像
 };
 const roomCast = new Castle($('roomCast'), roomPick);
 $('who').onclick = e => { const b = e.target.closest('button'); if (b) roomPick(+b.dataset.s); };
 $('roomAct').onclick = e => {
   const b = e.target.closest('button'); if (!b || G.phase !== 'setup') return;
-  if (b.dataset.a === 'judge') { S.hostSeat = 0; selfChanged(); return; }
+  if (b.dataset.a === 'judge') { S.hostSeat = 0; HN.askMe = HN.other = false; selfChanged(); return; }
+  if (b.dataset.n) return setMe(b.dataset.n);
+  if (b.dataset.n === '') { HN.other = true; hostSeen(); $('meName').focus(); return; }
+  if (b.dataset.a === 'me') return setMe(cleanName($('meName').value));
   const k = HN.kickAsk; HN.kickAsk = 0;
   if (b.dataset.a === 'kick' && k) {
     const dev = HN.own[k];
@@ -1948,9 +2016,17 @@ $('roomAct').onclick = e => {
   }
   hostSeen();
 };
+// 异地时法官自己也坐下来玩：和别人一样选好自己是谁
+const meAsk = () => isFar() && S.hostSeat > 0 && (!HN.nm[DEVID] || !!HN.askMe);
+function setMe(n) {
+  if (!n) return;
+  if (Object.keys(HN.nm).some(d => d !== DEVID && HN.nm[d] === n)) { $('startMsg').textContent = '这个名字有人用了'; return; }
+  store.set('lrs-name', n); HN.nm[DEVID] = n; HN.askMe = HN.other = false; $('startMsg').textContent = '';
+  saveOwn(); Net.send(roomMsg()); hostSeen(); renderMe();
+}
 // 下面的面板高到盖住塔上的号码时，号码先收起来
-function clearNo(box, el) {
-  const go = () => { const t = el.getBoundingClientRect().top; box.classList.toggle('mute', t > 0 && Math.max(0, ...[...box.querySelectorAll('.no')].map(x => x.getBoundingClientRect().bottom)) > t - 4); };
+function clearNo(box, el, pad = 0) {
+  const go = () => { const t = el.getBoundingClientRect().top + pad; box.classList.toggle('mute', t > 0 && Math.max(0, ...[...box.querySelectorAll('.no')].map(x => x.getBoundingClientRect().bottom)) > t - 4); };
   go(); requestAnimationFrame(go);
 }
 function hostSeen() {
@@ -1964,18 +2040,21 @@ function hostSeen() {
   el.textContent = '';
   const miss = hostMissing(p), need = $('netNeed');
   need.hidden = !Net.ready || !p;
-  const say = !p ? '' : (miss.length ? `${p.n - miss.length} / ${p.n} 人` : `${p.n} 人到齐`) + (dup.length ? `<small>${dup.join('、')} 号有第二部手机，已让它重选</small>` : '');
-  if (need.innerHTML !== say) need.innerHTML = say;
+  const say = !p ? '' : (miss.length ? `${p.n - miss.length} / ${p.n} 人` : `${p.n} 人到齐`) + (dup.length ? `<small>${tags(dup.join('、') + ' 号')}有第二部手机，已让它重选</small>` : '');
+  put(need, say);
   if (HN.kickAsk && !(HN.own[HN.kickAsk] && HN.own[HN.kickAsk] !== DEVID)) HN.kickAsk = 0;
-  const act = HN.kickAsk ? `<div class="row"><p class="hint">空出 ${HN.kickAsk} 号${esc(HN.nm[HN.own[HN.kickAsk]] ? ' ' + HN.nm[HN.own[HN.kickAsk]] : '')}？</p><button data-a="no">不用</button><button data-a="kick" class="sel">空出</button></div>`
-    : !far0 ? '' : S.hostSeat ? `<div class="row"><p class="hint">你坐 ${S.hostSeat} 号</p><button data-a="judge">只当法官</button></div>` : '<div class="row"><p class="hint">你也要玩，就点一个空位</p></div>';
-  if ($('roomAct').innerHTML !== act) $('roomAct').innerHTML = act;
-  $('modeBox').hidden = !Net.ready || !!HN.kickAsk;
+  const asking = !HN.kickAsk && meAsk(); need.closest('.low').classList.toggle('asking', asking);
+  const act = HN.kickAsk ? `<div class="row"><p class="hint">空出 ${tag(HN.kickAsk)}${esc(HN.nm[HN.own[HN.kickAsk]] ? ' ' + HN.nm[HN.own[HN.kickAsk]] : '')}？</p><button data-a="no">不用</button><button data-a="kick" class="sel">空出</button></div>`
+    : !far0 ? '' : S.hostSeat ? `<div class="row"><p class="hint">${asking ? `${S.hostSeat} 号，你是谁？` : '你坐 ' + tag(S.hostSeat)}</p><button data-a="judge">只当法官</button></div>` + (asking ? `<div class="pals">${FRIENDS.map(n => `<button type="button" data-n="${n}" class="${!HN.other && HN.nm[DEVID] === n ? 'sel' : ''}"${Object.keys(HN.nm).some(d => d !== DEVID && HN.nm[d] === n) ? ' disabled' : ''}>${face(n)}<span>${n}</span></button>`).join('')}<button type="button" data-n="" class="${HN.other ? 'sel' : ''}"><i class="fc add">+</i><span>其他人</span></button></div>${HN.other ? '<div class="row"><div class="plate"><input id="meName" type="text" maxlength="12" placeholder="你的名字" aria-label="你的名字" autocomplete="off"></div><button data-a="me" class="primary">确定</button></div>' : ''}` : '') : '<div class="row"><p class="hint">你也要玩，就点一个空位</p></div>';
+  const typed = $('meName') && $('meName').value; // 正在打的名字，重画时不能丢
+  if (document.activeElement === $('meName') && act.includes('id="meName"')) for (const b of $('roomAct').querySelectorAll('[data-n]')) b.disabled = Object.keys(HN.nm).some(d => d !== DEVID && b.dataset.n && HN.nm[d] === b.dataset.n);
+  else { put($('roomAct'), act); if (typed && $('meName')) $('meName').value = typed; }
+  $('modeBox').hidden = !Net.ready || !!HN.kickAsk || asking;
   // 每个座位一格：来了的是头像和名字，没来的是空位
-  const who = p && Net.ready ? Array.from({ length: p.n }, (_, i) => { const s = i + 1, d = HN.own[s], here = d || HN.seen[s], nm = d === DEVID ? '你' : HN.nm[d] || '';
-    return `<button data-s="${s}" class="${HN.kickAsk === s ? 'sel' : here ? 'in' : ''}">${here ? face(nm || '✓') + `<em>${s}</em>` : `<i class="fc no0">${s}</i>`}<span>${here ? esc(nm || '已进入') : '空位'}</span></button>`; }).join('') : '';
+  const who = p && Net.ready ? Array.from({ length: p.n }, (_, i) => { const s = i + 1, d = HN.own[s], here = d || HN.seen[s], nm = HN.nm[d] || '';
+    return `<button data-s="${s}" class="${HN.kickAsk === s ? 'sel' : here ? 'in' : ''}">${here ? `<div class="av">${face(nm || (d === DEVID ? '你' : '✓'))}<em>${s}</em></div>` : `<i class="fc no0">${s}</i>`}<span>${here ? d === DEVID ? '你' : esc(nm || '已进入') : '空位'}</span></button>`; }).join('') : '';
   if ($('who').dataset.h !== who) { $('who').dataset.h = who; $('who').innerHTML = who; $('who').style.setProperty('--c', p ? p.n < 6 ? p.n : p.n < 11 ? 5 : 6 : 5); }
-  if (p && G.phase === 'setup') roomCast.set({ n: p.n, off: miss, tab: true, smoke: true, cls: s => HN.kickAsk === s ? 'sel' : far0 && S.hostSeat === s ? 'me' : HN.own[s] || HN.seen[s] ? '' : 'taken' });
+  if (p && G.phase === 'setup') roomCast.set({ n: p.n, off: miss, tab: true, smoke: true, cls: s => HN.kickAsk === s ? 'sel' : far0 && S.hostSeat === s ? 'me' : HN.own[s] || HN.seen[s] ? '' : 'taken', who: sitter });
   clearNo($('roomCast'), need);
   if (!miss.length && /到齐才能开始/.test($('startMsg').textContent)) { $('startMsg').textContent = ''; }
 }
@@ -2042,7 +2121,7 @@ function speechOrder() {
 }
 async function speeches() {
   const tk = token, order = speechOrder();
-  await narrate(`从 ${order[0]} 号开始发言`, order.join(' → ')); if (tk !== token) return;
+  await narrate(`从 ${order[0]} 号开始发言`, `<div class="order">${order.map(s => av(s)).join('<u></u>')}</div>`); if (tk !== token) return;
   await wait(1500); if (tk !== token) return;
   for (const s of order) {
     if (!G.alive[s - 1]) continue;
@@ -2166,14 +2245,14 @@ function chooseBy(role, html, options, limit, def) {
 function pick({ title, text = '', none = '', disabled = [], seats = aliveSeats(), confirmWord = '确认' }) {
   return new Promise(res => {
     let sel = -1;
-    stage(`${nar(title)}${text ? `<p class="hint">${text}</p>` : ''}<div class="grid">${seats.map(s => `<button data-s="${s}" ${disabled.includes(s) ? 'disabled' : ''}>${s}</button>`).join('')}</div><div class="row">${none ? `<button data-s="0">${none}</button>` : ''}<button class="primary" id="ok" disabled>${confirmWord}</button></div>`, () => {
+    stage(`${nar(title)}${text ? `<p class="hint">${tags(text)}</p>` : ''}<div class="grid">${seats.map(s => seatBtn(s, disabled.includes(s))).join('')}</div><div class="row">${none ? `<button data-s="0">${none}</button>` : ''}<button class="primary" id="ok" disabled>${confirmWord}</button></div>`, () => {
       $('stage').onclick = e => {
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         if (b.id === 'ok') { $('stage').onclick = null; res(sel); return; }
         if (b.dataset.s != null) {
           sel = +b.dataset.s;
           for (const x of $('stage').querySelectorAll('button[data-s]')) x.classList.toggle('sel', +x.dataset.s === sel);
-          $('ok').disabled = false; $('ok').textContent = sel > 0 ? confirmWord + ' ' + sel + ' 号' : confirmWord;
+          $('ok').disabled = false; $('ok').innerHTML = sel > 0 ? confirmWord + ' ' + tag(sel) : confirmWord;
         }
       };
     });
@@ -2187,7 +2266,8 @@ function choose(html, options) {
   });
 }
 // 第一句当大字，后面的话小一号
-async function narrate(t, sub = '') { const [a, ...b] = t.split(/(?<=。)/); stage(nar(a.replace(/。$/, '')) + [b.join(''), sub].filter(Boolean).map(x => `<p class="hint">${x}</p>`).join('')); await speak(t); }
+async function narrate(t, sub = '') { const [a, ...b] = t.split(/(?<=。)/); stage(nar(a.replace(/。$/, '')) + (b.length ? `<p class="hint">${tags(b.join(''))}</p>` : '') + sub); await speak(t); }
+const dead = (s, st = '') => nameAt(s) ? av(s, st) : `<span style="${st}">${s}</span>`; // 被袭击、死亡的人
 async function idle() { stage(nar('请等待')); loop('tick'); await wait(6000 + Math.random() * 4000); loop(''); }
 
 async function runNight(tk) {
@@ -2229,7 +2309,7 @@ async function runNight(tk) {
       if (G.potions.save) {
         if (wolfT) {
           const canSave = wolfT !== w || night === 1;
-          const v = await chooseBy('witch', `<div class="narr">今晚被袭击的是</div><div class="deaths"><span>${wolfT}</span></div><p>${canSave ? '要用解药救这位玩家吗？' : '这是你自己，不能自救'}</p>`, canSave ? [['用解药救', 'save', 'primary'], ['不救', 'no']] : [['知道了', 'no']], canSave ? ACT_MS : SEE_MS, 'no');
+          const v = await chooseBy('witch', `<div class="narr">今晚被袭击的是</div><div class="deaths">${dead(wolfT)}</div><p>${canSave ? '要用解药救这位玩家吗？' : '这是你自己，不能自救'}</p>`, canSave ? [['用解药救', 'save', 'primary'], ['不救', 'no']] : [['知道了', 'no']], canSave ? ACT_MS : SEE_MS, 'no');
           saved = v === 'save';
         } else {
           await chooseBy('witch', `<div class="narr">今晚没有人被袭击</div>`, [['知道了', 'no']], SEE_MS, 'no');
@@ -2252,7 +2332,7 @@ async function runNight(tk) {
       loop('tick');
       const t = await pickBy('seer', { title: '预言家：查验谁？', disabled: [seatOf('seer')], confirmWord: '查验', limit: ACT_MS }); if (!live()) return;
       const bad = roles[t - 1] === 'wolf';
-      if (t) await chooseBy('seer', `<div class="narr">${t} 号是</div><div class="big ${bad ? 'wolf' : 'good'}">${bad ? '狼人' : '好人'}</div>`, [['我看清了', 'ok', 'primary']], SEE_MS, 'ok'); // 没选就是这一晚没验
+      if (t) await chooseBy('seer', `<div class="narr">${tag(t)}是</div><div class="big ${bad ? 'wolf' : 'good'}">${bad ? '狼人' : '好人'}</div>`, [['我看清了', 'ok', 'primary']], SEE_MS, 'ok'); // 没选就是这一晚没验
       loop('');
     } else await idle();
     if (!live()) return;
@@ -2284,7 +2364,7 @@ async function runNight(tk) {
   if (deaths.length) {
     turn('dead'); boom(); drawAlive();
     const th = $('theater'); th.classList.remove('shake'); void th.offsetWidth; th.classList.add('shake');
-    stage(`<div class="narr">昨晚死亡的是</div><div class="deaths">${deaths.map((d, i) => `<span style="animation-delay:${0.3 + i * 0.5}s">${d.seat}</span>`).join('')}</div>`);
+    stage(`<div class="narr">昨晚死亡的是</div><div class="deaths">${deaths.map((d, i) => dead(d.seat, `animation-delay:${0.3 + i * 0.5}s`)).join('')}</div>`);
     await speak(dawn); await wait(1500); turn('');
   } else {
     stage(`<div class="peace">平安夜</div><p class="hint">昨晚没有人死亡</p>`); shimmer(); sparks();
@@ -2355,7 +2435,7 @@ async function vote(pk) {
     const draw = () => {
       const total = Object.values(votes).reduce((a, b) => a + b, 0), max = Math.max(1, ...Object.values(votes));
       stage(`${nar(head, 'animation:none')}<p class="hint">已记 ${total} / ${voters.length} 票</p>
-      ${cands.map(s => `<div class="tally"><b>${s} 号</b><div><div class="bar" style="width:${votes[s] / max * 100}%"></div></div><button data-s="${s}" data-d="-1" aria-label="${s}号减一票" ${votes[s] ? '' : 'disabled'}>−</button><output>${votes[s]}</output><button data-s="${s}" data-d="1" aria-label="${s}号加一票" ${total >= voters.length ? 'disabled' : ''}>+</button></div>`).join('')}
+      ${cands.map(s => `<div class="tally">${av(s)}<div><div class="bar" style="width:${votes[s] / max * 100}%"></div></div><button data-s="${s}" data-d="-1" aria-label="${s}号减一票" ${votes[s] ? '' : 'disabled'}>−</button><output>${votes[s]}</output><button data-s="${s}" data-d="1" aria-label="${s}号加一票" ${total >= voters.length ? 'disabled' : ''}>+</button></div>`).join('')}
       <div class="row stick"><button class="primary" id="vDone" ${(pk ? total >= voters.length : total) ? '' : 'disabled'}>公布结果</button>${pk ? '' : '<button id="vNone">无人出局</button>'}<button id="vBack">返回</button></div>`, () => {
         $('stage').onclick = e => {
           const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -2397,7 +2477,7 @@ async function vote(pk) {
 let slate = ''; // 这一轮的票型，公布结果时放在大字下面
 function ballot(res, by, max) {
   const l = Object.keys(res).filter(s => res[s]).sort((a, b) => res[b] - res[a] || a - b);
-  return `<div class="ballot${l.length > 6 ? ' two' : ''}">${l.map((s, i) => `<div class="${res[s] === max ? 'top' : ''}" style="--i:${i}"><b>${s}</b><span>${by && by[s] ? by[s].map(v => `<i>${v}</i>`).join('') : `<u style="width:${res[s] / max * 100}%"></u>`}</span><em>${res[s]} 票</em></div>`).join('')}</div>`;
+  return `<div class="ballot${l.length > 6 ? ' two' : ''}">${l.map((s, i) => `<div class="${res[s] === max ? 'top' : ''}" style="--i:${i}">${nameAt(s) ? av(s) : `<b>${s}</b>`}<span>${by && by[s] ? by[s].map(v => nameAt(v) ? av(v) : `<i>${v}</i>`).join('') : `<u style="width:${res[s] / max * 100}%"></u>`}</span><em>${res[s]} 票</em></div>`).join('')}</div>`;
 }
 
 async function exile(s, detail) {
@@ -2405,7 +2485,7 @@ async function exile(s, detail) {
   if (roles[s - 1] === 'idiot' && G.idiot !== s) {
     G.idiot = s; addLog(`第 ${G.night} 天：${s} 号被投出，翻牌是白痴，免死（${detail}）`); saveG(); drawAlive();
     chime(); stage(slate); speak(`${s} 号被投票出局。${s} 号翻牌，是白痴，免于出局，之后不能投票。`);
-    await reveal(s + ' 号', '白痴 · 免死', 'gold');
+    await reveal(tag(s), '白痴 · 免死', 'gold');
     return drawDay();
   }
   const tk = token, lw = died(s);
@@ -2414,7 +2494,7 @@ async function exile(s, detail) {
   addLog(`第 ${G.night} 天：${s} 号被放逐（${detail}）`); saveG(); drawAlive();
   boom(); turn('dead'); stage(slate);
   speak(`${s} 号被投票出局。`);
-  await reveal(s + ' 号', '出局', 'red', true);
+  await reveal(tag(s), '出局', 'red', true);
   if (afterDeath()) return;
   G.dawn = `${s} 号被放逐。`; saveG();
   if (lw && !(await lastWords([s], tk))) return;
@@ -2442,7 +2522,7 @@ async function shootDo(s, t) {
   G.alive[t - 1] = false; addLog(`${s} 号猎人开枪带走 ${t} 号`); saveG(); drawAlive();
   boom(); setTimeout(boom, 180);
   speak(`${s} 号是猎人，开枪带走了 ${t} 号。`);
-  await reveal(t + ' 号', '被猎人带走', 'red', true);
+  await reveal(tag(t), '被猎人带走', 'red', true);
   if (afterDeath()) return;
   if (lw && !(await lastWords([t], tk))) return;
   drawDay();
@@ -2462,7 +2542,7 @@ async function boomDo(s) {
   G.alive[s - 1] = false; addLog(`第 ${G.night} 天：${s} 号狼人自爆`); saveG(); drawAlive();
   turn('wolf'); howl(); boom();
   speak(`${s} 号狼人自爆，直接进入黑夜。`);
-  await reveal(s + ' 号', '狼人自爆', 'red', true);
+  await reveal(tag(s), '狼人自爆', 'red', true);
   if (tk !== token) return;
   if (afterDeath()) return;
   G.phase = 'night'; saveG(); token++; runNight(token);
@@ -2472,7 +2552,7 @@ function drawOver() {
   const roles = R();
   stage(`${nar(G.winner === 'good' ? '好人获胜' : '狼人获胜')}<div id="oList"></div>
   <div class="row"><button id="oShow">公布所有身份</button><button class="primary" id="oNew">去开下一局</button></div>`, () => {
-    $('oShow').onclick = () => { $('oShow').hidden = true; $('oList').innerHTML = `<div class="cast-list">${roles.map((k, i) => `<span class="${G.alive[i] ? '' : 'd'}"><img src="${pic('pt-' + k)}" alt=""><b>${i + 1}</b><small>${roleInfo(k).n}</small></span>`).join('')}</div>`; $('stage').scrollTop = 0; };
+    $('oShow').onclick = () => { $('oShow').hidden = true; $('oList').innerHTML = `<div class="cast-list">${roles.map((k, i) => `<span class="${G.alive[i] ? '' : 'd'}"><img src="${pic('pt-' + k)}" alt="">${nameAt(i + 1) ? av(i + 1) : `<b>${i + 1}</b>`}<small>${roleInfo(k).n}</small></span>`).join('')}</div>`; $('stage').scrollTop = 0; };
     $('oNew').onclick = () => { scene('off'); turn(''); newRound(); G.phase = 'setup'; saveG(); renderHost(); show(); showStep(2, true); };
   });
 }
