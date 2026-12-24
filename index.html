@@ -220,8 +220,6 @@ main:has(#hostGame:not([hidden])) .ver,main:has(#cardBox:not([hidden])) .ver{dis
 .netdot{position:absolute;left:0;right:0;bottom:5px;margin:0;text-align:center;font-size:12px;color:var(--dim);pointer-events:none}
 .netdot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:var(--red);vertical-align:1px}
 .netdot.ok::before{background:#e6b765;box-shadow:0 0 7px #e6b765}
-#tiltBtn{position:absolute;left:14px;top:max(10px,env(safe-area-inset-top));min-height:36px;padding:4px 10px;font-size:12px;white-space:nowrap}
-.hold.run #tiltBtn,.hold[data-s=scan] #tiltBtn,.hold[data-s=open] #tiltBtn{visibility:hidden}
 html.dual{scroll-snap-type:y proximity}
 html.dual .scene,html.dual .theater{scroll-snap-align:start}
 .toCard{position:absolute;right:62px;top:max(12px,env(safe-area-inset-top));min-height:40px;padding:4px 12px;font-size:14px;z-index:3}
@@ -550,7 +548,6 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 <button class="h-side" id="skillBtn" hidden>使用技能</button>
 <button class="h-side" id="voteOpen" hidden>举牌</button>
 <button class="h-side" id="changeSeat" hidden>换座位</button>
-<button id="tiltBtn" class="ghost" type="button" hidden>开启倾斜感应</button>
 <button id="toHost" class="toCard" type="button" hidden>法官</button>
 <p class="netdot" id="netMsg" hidden></p>
 </div>
@@ -623,7 +620,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.23-4</p>
+<p class="ver" id="ver">版本 12.23-5</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1406,8 +1403,8 @@ function holdStart(x, y) {
   }, HOLD_MS);
 }
 function holdEnd() { if ($('card').dataset.s !== 'idle') hideCard(); else holdPtr = null; }
-/* 全息反光：按住时移动手指；设备允许时也跟随手机倾斜 */
-const tilt = { x: 0, y: 0, cx: 0, cy: 0, gyro: false, on: false, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+/* 全息反光：按住时跟着手指移动 */
+const tilt = { x: 0, y: 0, cx: 0, cy: 0, on: false, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) };
 function tiltTick() {
   if (!revealed) { tilt.on = false; return; }
   requestAnimationFrame(tiltTick);
@@ -1425,7 +1422,7 @@ function tiltTick() {
   z.addEventListener('pointermove', e => {
     if (e.pointerId !== holdPtr) return;
     if ($('card').dataset.s === 'scan') { hx = e.clientX; hy = e.clientY; $('hRing').style.transform = `translate(${hx}px,${hy}px) rotate(-90deg)`; }
-    if (!tilt.gyro) { tilt.x = clamp(e.clientX / innerWidth * 2 - 1); tilt.y = clamp(e.clientY / innerHeight * 2 - 1); }
+    tilt.x = clamp(e.clientX / innerWidth * 2 - 1); tilt.y = clamp(e.clientY / innerHeight * 2 - 1);
   });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(t, e => { if (e.pointerId === holdPtr) holdEnd(); });
   z.addEventListener('contextmenu', e => e.preventDefault());
@@ -1436,36 +1433,6 @@ function tiltTick() {
   });
   z.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') holdEnd(); });
   addEventListener('blur', holdEnd);
-  // 手机倾斜：多数安卓直接可用；iPhone 要用户点一次按钮授权，之后每次打开页面在第一次松手时自动恢复
-  const DOE = window.DeviceOrientationEvent, tb = $('tiltBtn');
-  const onTilt = e => {
-    if (e.gamma == null || e.beta == null) return;
-    tilt.gyro = true; tilt.x = clamp(e.gamma / 28); tilt.y = clamp((e.beta - 45) / 28);
-  };
-  let tiltOn = false;
-  const listen = () => { if (!tiltOn) { tiltOn = true; addEventListener('deviceorientation', onTilt); } };
-  if (DOE && !tilt.still) {
-    if (typeof DOE.requestPermission !== 'function') listen();
-    else {
-      const ask = async byButton => {
-        let r = 'denied';
-        try { r = await DOE.requestPermission(); } catch {}
-        if (r === 'granted') {
-          listen(); tb.hidden = true;
-          try { localStorage.setItem('lrs-tilt', '1'); } catch {}
-        } else {
-          try { localStorage.removeItem('lrs-tilt'); } catch {}
-          if (byButton) { tb.textContent = '未获授权，用手指滑动也可以'; tb.disabled = true; }
-        }
-      };
-      let remembered = false;
-      try { remembered = localStorage.getItem('lrs-tilt') === '1'; } catch {}
-      tb.hidden = false;
-      tb.onclick = () => ask(true);
-      // 以前授权过：在第一次松手（算一次用户操作）时悄悄恢复，不用再点按钮
-      if (remembered) z.addEventListener('pointerup', () => { if (!tiltOn) ask(false); }, { once: true });
-    }
-  }
 }
 $('code').oninput = e => { PL.banner = ''; PL.st = null; S.code = e.target.value; S.seat = 0; pendingSeat = 0; revealed = false; saveUI(); renderMe(); };
 $('seatOk').onclick = e => {
