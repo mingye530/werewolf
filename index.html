@@ -620,7 +620,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.23-5</p>
+<p class="ver" id="ver">版本 12.23-6</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1029,7 +1029,7 @@ function plSync() { // 不是法官的手机：听房间广播，坐下后定时
   const hi = () => {
     if (Net.on !== plOn) return;
     if (S.seat && parseCode(S.code)) Net.send({ t: 'hi', seat: S.seat, dev: DEVID, nm: myName() });
-    if (Date.now() - PL.heard > 5000) Net.send({ t: 'who' });
+    if (!PL.room || Date.now() - PL.heard > 5000) Net.send({ t: 'who' }); // 刚打开时先问清楚谁坐哪儿
     plMsg(); wakeSync(); route();
   };
   PL.timer = setInterval(hi, 2000); hi();
@@ -1055,7 +1055,7 @@ function plRoom(m) {
   }
   const first = !PL.ever[np.code]; PL.ever[np.code] = 1;
   const t = (m.taken || []).slice().sort().join() + JSON.stringify(m.sn || 0);
-  if (first || t !== PL.tk) { PL.tk = t; PL.taken = m.taken || []; if (!S.seat && PL.taken.includes(pendingSeat) && !PL.claim) pendingSeat = 0; renderMe(); } else plMsg();
+  if (first || t !== PL.tk) { PL.tk = t; PL.taken = m.taken || []; if (!S.seat && PL.taken.includes(pendingSeat) && !PL.claim) pendingSeat = 0; renderMe(); plFaces(); } else plMsg();
   route();
 }
 const plLive = () => Date.now() - PL.seen < 12000;
@@ -1096,7 +1096,7 @@ function plOn(m) {
     PL.spEnd = m.on && m.spl ? Date.now() + m.spl : 0;
     if (!m.on) { PL.ask = null; outEnd(); plDraw(); }
     else if (PL.ask && PL.ask.local && !plSkillKind()) { PL.ask = null; plDraw(); }
-    plMsg(); plGame(); wakeSync(); plAmb(m); return;
+    plMsg(); plGame(); plDay(); wakeSync(); plAmb(m); return;
   }
   if (m.t === 'fx') { plFx(m); return; }
   if (m.t === 'got' && PL.out && PL.out.id === m.id && m.seat === S.seat) { outEnd(); return; }
@@ -1155,15 +1155,30 @@ function plMates() {
   const t = Object.keys(PL.mates).map(k => `${k} 号选了 ${PL.mates[k] > 0 ? PL.mates[k] + ' 号' : PL.ask.none || '不选'}`).join('，');
   put(el, tags(esc(t)));
 }
+function plDay() { // 白天投票时身后是晨光里的城堡，夜里保持黑
+  const lit = !!PL.ask && !!PL.st && PL.st.ph === 'day', box = $('act');
+  box.classList.toggle('day', lit); if (lit) box.style.setProperty('--pic', `url("${pic('c' + String(PL.st.alive.length).padStart(2, '0') + 'd')}")`);
+}
+// 选人页里带头像的部分。刚打开页面时，操作可能比“谁坐哪儿”先到，名单到了再补画一次；已经选的、正在打的字都不动
+function plFaces() {
+  const a = PL.ask; if (!a || a.kind !== 'pick') return;
+  put($('actGrid'), a.seats.map(s => seatBtn(s, a.disabled.includes(s) || (a.noSelf && s === S.seat))).join(''));
+  if (a.text) put($('actTxt'), tags(a.text));
+  plSel(); plMates(); chatDraw();
+}
+function plSel() {
+  if (PL.sel < 0) return;
+  for (const x of $('act').querySelectorAll('button[data-s]')) x.classList.toggle('sel', +x.dataset.s === PL.sel);
+  $('actOk').disabled = false; put($('actOk'), PL.sel > 0 ? PL.ask.confirmWord + ' ' + tag(PL.sel) : PL.ask.confirmWord);
+}
 function plDraw() {
   const box = $('act'), a = PL.ask;
   box.hidden = !a; document.body.classList.toggle('acting', !!a);
-  const lit = !!a && !!PL.st && PL.st.ph === 'day', pn = lit && PL.st.alive.length; // 白天投票时身后是晨光里的城堡，夜里保持黑
-  box.classList.toggle('day', lit); if (lit) box.style.setProperty('--pic', `url("${pic('c' + String(pn).padStart(2, '0') + 'd')}")`);
+  plDay();
   if (!a) { box.innerHTML = ''; return; }
   if (a.kind === 'pick') {
-    box.innerHTML = `<div class="act-in">${a.limit ? '<div class="wick" id="actW"><i></i><b></b></div><p class="sec" id="actT"></p>' : ''}<div class="sp"><i class="a-moon"></i></div>${nar(a.title)}${a.text ? `<p>${tags(a.text)}</p>` : ''}<div class="grid">${a.seats.map(s => seatBtn(s, a.disabled.includes(s) || (a.noSelf && s === S.seat))).join('')}</div><p class="hint" id="actMates"></p><div class="sp"></div>${a.chat ? '<div class="chat"><div class="chat-log" id="chatLog"></div><div class="row"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="和狼队友说" aria-label="和狼队友说"><button id="chatSend">发送</button></div></div>' : ''}<div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
-    plMates(); chatDraw();
+    box.innerHTML = `<div class="act-in">${a.limit ? '<div class="wick" id="actW"><i></i><b></b></div><p class="sec" id="actT"></p>' : ''}<div class="sp"><i class="a-moon"></i></div>${nar(a.title)}${a.text ? '<p id="actTxt"></p>' : ''}<div class="grid" id="actGrid"></div><p class="hint" id="actMates"></p><div class="sp"></div>${a.chat ? '<div class="chat"><div class="chat-log" id="chatLog"></div><div class="row"><input id="chatIn" maxlength="60" autocomplete="off" placeholder="和狼队友说" aria-label="和狼队友说"><button id="chatSend">发送</button></div></div>' : ''}<div class="row">${a.none ? `<button data-s="0">${a.none}</button>` : ''}<button class="primary" id="actOk" disabled>${a.confirmWord}</button></div></div>`;
+    plFaces();
   } else {
     box.innerHTML = `<div class="act-in">${a.limit ? '<div class="wick" id="actW"><i></i><b></b></div><p class="sec" id="actT"></p>' : ''}<div class="sp"><i class="a-moon"></i></div>${a.html}<div class="sp"></div><div class="row">${a.options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
   }
@@ -1236,9 +1251,7 @@ $('act').onclick = e => {
   if (b.dataset.v != null) return plAnswer(b.dataset.v);
   if (b.id === 'actOk') return plAnswer(PL.sel);
   if (b.dataset.s != null) {
-    PL.sel = +b.dataset.s;
-    for (const x of $('act').querySelectorAll('button[data-s]')) x.classList.toggle('sel', +x.dataset.s === PL.sel);
-    $('actOk').disabled = false; $('actOk').innerHTML = PL.sel > 0 ? a.confirmWord + ' ' + tag(PL.sel) : a.confirmWord;
+    PL.sel = +b.dataset.s; plSel();
     if (!a.solo && !a.local) Net.send({ t: 'sel', id: a.id, seat: S.seat, v: PL.sel });
   }
 };
