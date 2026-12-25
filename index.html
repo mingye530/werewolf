@@ -622,7 +622,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.24-2</p>
+<p class="ver" id="ver">版本 12.24-3</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1706,7 +1706,7 @@ function duck(d) { if (A.ctx) ramp(A.amb.gain, d ? 0.3 : 1, 0.4); }
 function scene(s) {
   A.scene = s === 'off' ? '' : s;
   if (!A.ctx) return;
-  const sf = sfxOn();
+  const sf = sfxOn(); if (s !== 'day' || !sf) carolOff();
   ramp(A.nightBus.gain, sf && s === 'night' ? 1 : 0, 3);
   ramp(A.dayBus.gain, sf && s === 'day' ? 1 : 0, 3);
   clearInterval(A.birds);
@@ -1760,7 +1760,7 @@ function bell(f, at, vol = 0.22) {
 }
 function chime() { if (!on()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => bell(f, t + i * 0.22)); }
 function boom() {
-  if (!on()) return;
+  carolOff(); if (!on()) return;
   const c = A.ctx, t = now(), o = c.createOscillator(), g = c.createGain();
   o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.2);
   env(g, t, 0.01, 0.9, 1.8); o.connect(g); g.connect(A.master); g.connect(A.rev); o.start(t); o.stop(t + 2);
@@ -1778,20 +1778,50 @@ function whoosh() {
 }
 function shimmer() { if (!on()) return; const t = now(); [1319, 1568, 1976, 2637].forEach((f, i) => bell(f, t + i * 0.09, 0.07)); }
 function fanfare(good) {
-  if (!on()) return;
+  carolOff(); if (!on()) return;
   const t = now();
   if (good) [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => bell(f, t + i * 0.16, 0.2));
   else { howl(0, 1); howl(0.5, 0.82); [220, 262, 330].forEach((f, i) => bell(f, t + 1 + i * 0.3, 0.2)); }
 }
 
+/* 平安夜：昨晚没人死，就用八音盒放一遍《平安夜》（Gruber，1818 年的老曲子）。
+   每个音是“离 C5 几个半音:几拍”，不写拍数就是一拍；AL 是低声部，CH 是每小节的和弦 */
+const CAROL = {
+  me: '7:1.5 9:.5 7 4:3 7:1.5 9:.5 7 4:3 14:2 14 11:3 12:2 12 7:3 9:2 9 12:1.5 11:.5 9 7:1.5 9:.5 7 4:3 9:2 9 12:1.5 11:.5 9 7:1.5 9:.5 7 4:3 14:2 14 17:1.5 14:.5 11 12:3 16:3 12 7 4 7:1.5 5:.5 2 0:6',
+  al: '4 5 4 0 4 5 4 0 5 5 2 4 4 4 5 5 9 7 5 4 5 4 0 5 5 9 7 5 4 5 4 0 11 11 14 11 7 7 12 4 4 0 2 2 -1 -8',
+  ch: 'CCCCGGCCFFCCFFCCGGCCCGCC', C: [-12, -5, -8], G: [-10, -5, -7], F: [-12, -3, -7], beat: .52
+};
+function carolOff() {
+  const g = A.carol; if (!g) return;
+  A.carol = null; ramp(g.gain, 0, .8); setTimeout(() => g.disconnect(), 1200);
+}
+function carol(go = 1) {
+  carolOff(); if (!go || !on()) return;
+  const c = A.ctx, g = A.carol = c.createGain(), wet = c.createGain(), T = now() + .15, B = CAROL.beat;
+  g.gain.value = 1.5; g.connect(A.amb); wet.gain.value = .4; g.connect(wet); wet.connect(A.rev);
+  const note = (semi, at, vol, sec, type = 'sine', mul = 1) => {
+    const o = c.createOscillator(), e = c.createGain(); o.type = type; o.frequency.value = 523.25 * 2 ** (semi / 12) * mul;
+    env(e, at, .006, vol, sec); o.connect(e); e.connect(g); o.start(at); o.stop(at + sec + .1);
+  };
+  const al = CAROL.al.split(' '); let b = 0;
+  CAROL.me.split(' ').forEach((x, i) => {
+    const [n, d = 1] = x.split(':'), at = T + b * B;
+    note(+n, at, .17, 1.5 + d * .3); note(+n, at, .035, .3, 'sine', 4); note(+al[i], at, .055, 1.4);
+    b += +d;
+  });
+  [...CAROL.ch].forEach((k, i) => CAROL[k].forEach((n, j) => note(n, T + (i * 3 + j) * B, .05, 1, 'triangle')));
+  setTimeout(() => { if (A.carol === g) carolOff(); }, (b * B + 3) * 1000);
+}
+
 /* 异地：法官手机放的每一声，玩家的手机也跟着放 */
-const FX = { scene, loop, howl, whoosh, boom, chime, shimmer, fanfare };
+const FX = { scene, loop, howl, whoosh, boom, chime, shimmer, fanfare, carol };
 let deep = 0; // fanfare 里面还会用到 howl，只发最外面那一声
 const share = k => (...a) => {
   try { if (!deep && G.far && G.phase !== 'setup' && sfxOn()) Net.send({ t: 'fx', k, a }); } catch {}
   deep++; try { FX[k](...a); } finally { deep--; }
 };
-scene = share('scene'); loop = share('loop'); howl = share('howl'); whoosh = share('whoosh'); boom = share('boom'); chime = share('chime'); shimmer = share('shimmer'); fanfare = share('fanfare');
+scene = share('scene'); loop = share('loop'); howl = share('howl'); whoosh = share('whoosh'); boom = share('boom'); chime = share('chime'); shimmer = share('shimmer'); fanfare = share('fanfare'); carol = share('carol');
+const hushCarol = () => { if (A.carol) carol(0); }; // 有人要发言、要投票了，音乐就停
 function plFx(m) {
   if (G.phase !== 'setup' || !(PL.room && PL.room.far) || !Object.keys(FX).includes(m.k)) return;
   if (m.k !== 'scene' && m.k !== 'loop' && !(A.ctx && A.ctx.state === 'running')) return; // 还没解锁：错过的单次音效不补放
@@ -1804,6 +1834,7 @@ function plAmb(m) {
   if (!m.on || !m.fx || !(PL.room && PL.room.far)) return plHush();
   if (m.ph !== PL.ph) { PL.ph = m.ph; if ((m.ph === 'night' || m.ph === 'day') && A.scene !== m.ph) FX.scene(m.ph); }
   if ((m.lp || '') !== (A.kind || '')) FX.loop(m.lp);
+  if (m.sp) carolOff();
   plDuck();
 }
 // 念播报、有人发言的时候，背景声压低
@@ -2160,7 +2191,7 @@ function speechOrder() {
   return out;
 }
 async function speeches() {
-  const tk = token, order = speechOrder();
+  const tk = token, order = speechOrder(); hushCarol();
   await narrate(`从 ${order[0]} 号开始发言`, `<div class="order">${order.map(s => av(s)).join('<u></u>')}</div>`); if (tk !== token) return;
   await wait(1500); if (tk !== token) return;
   for (const s of order) {
@@ -2409,7 +2440,8 @@ async function runNight(tk) {
     await speak(dawn); await wait(1500); turn('');
   } else {
     stage(`<div class="peace">平安夜</div><p class="hint">昨晚没有人死亡</p>`); shimmer(); sparks();
-    await speak(dawn); await wait(1500);
+    await speak(dawn); if (!live()) return;
+    HN.hush = false; carol(); await wait(sfxOn() ? 6500 : 1500); // 这一页停到唱完第一句，音乐接着放到有人发言
   }
   HN.hush = false;
   if (!live()) return;
@@ -2449,7 +2481,7 @@ function drawDay() {
 function voted(k, s, res, by) { G.vr = { n: Date.now().toString(36), k, s, by, res: Object.fromEntries(Object.entries(res || {}).filter(x => x[1])) }; }
 async function vote(pk) {
   const tk = token;
-  G.vr = null; saveG();
+  G.vr = null; saveG(); hushCarol();
   const voters = aliveSeats().filter(s => s !== G.idiot && !(pk && pk.includes(s)));
   const cands = pk ? pk.filter(s => G.alive[s - 1]) : aliveSeats();
   const head = pk ? `在 ${cands.join('、')} 号之间投票` : '投票放逐';
