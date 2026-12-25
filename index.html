@@ -622,7 +622,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.24-4</p>
+<p class="ver" id="ver">版本 12.24-5</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -730,7 +730,7 @@ const ROLES = [
   { k: 'witch', n: '女巫', team: 'god', max: 1 },
   { k: 'hunter', n: '猎人', team: 'god', max: 1 },
   { k: 'guard', n: '守卫', team: 'god', max: 1 },
-  { k: 'idiot', n: '白痴', team: 'god', max: 1 },
+  { k: 'idiot', n: '白痴', team: 'god', folk: true, max: 1 }, // folk：既算神，也算民
   { k: 'villager', n: '村民', team: 'villager', max: 9 }
 ];
 const DEFAULT_COUNTS = [3, 1, 1, 1, 0, 0, 3];
@@ -827,11 +827,13 @@ function resolveNight(a) {
 function checkWin(roles, alive, rule) {
   let w = 0, g = 0, v = 0, gT = 0, vT = 0;
   roles.forEach((k, i) => {
-    const t = roleInfo(k).team;
-    if (t === 'god') gT++;
-    if (t === 'villager') vT++;
+    const r = roleInfo(k), god = r.team === 'god', folk = r.team === 'villager' || !!r.folk;
+    if (god) gT++;
+    if (folk) vT++;
     if (!alive[i]) return;
-    if (t === 'wolf') w++; else if (t === 'god') g++; else v++;
+    if (r.team === 'wolf') w++;
+    if (god) g++;
+    if (folk) v++;
   });
   if (w === 0) return 'good';
   if (rule === 'all') return (g + v === 0) ? 'wolf' : null;
@@ -1382,7 +1384,7 @@ function renderMe() {
   plSync();
 }
 const HOLD_MS = 550;
-const TEAM = { wolf: '狼人阵营', god: '神职', villager: '平民' };
+const TEAM = { wolf: '狼人阵营', god: '神职', villager: '平民' }, teamName = r => TEAM[r.team] + (r.folk ? ' · ' + TEAM.villager : '');
 let holdT = 0, holdPtr = null, hx = 0, hy = 0;
 function setHold(st) {
   $('card').dataset.s = st; document.body.dataset.hold = st;
@@ -1397,7 +1399,7 @@ function drawCard() {
     const m = roles.map((r, i) => r === 'wolf' && i + 1 !== S.seat ? i + 1 : 0).filter(Boolean);
     mates = `<div class="h-mates">${m.length ? '队友' + m.map(x => av(x)).join('') : '你是唯一的狼'}</div>`;
   }
-  box.insertAdjacentHTML('beforeend', `<div class="h-who"><div class="h-name">${info.n}</div><div class="h-team">${TEAM[info.team]}</div></div>${mates}`);
+  box.insertAdjacentHTML('beforeend', `<div class="h-who"><div class="h-name">${info.n}</div><div class="h-team">${teamName(info)}</div></div>${mates}`);
   setHold('open'); filmRole(k, box);
   if (!tilt.on && !tilt.still) { tilt.on = true; requestAnimationFrame(tiltTick); }
 }
@@ -1517,7 +1519,7 @@ const PLAY = {
   witch: [['夜里', '有一瓶解药、一瓶毒药，整局各用一次，同一晚只能用一瓶。'], ['解药', '救当晚被袭击的人，只有第一晚能救自己。用掉以后，就不再知道谁被袭击。'], ['毒药', '毒死一个人，守卫也挡不住。'], GOOD_WIN],
   hunter: [['出局时', '被狼人袭击或被投票出局，可以开枪带走一个人。被女巫毒死就不能开枪。'], GOOD_WIN],
   guard: [['夜里', '守护一个人，当晚不会被狼人杀死，也可以守自己。'], ['注意', '不能连续两晚守同一个人。守卫和解药落在同一个人身上，这个人还是会死。'], GOOD_WIN],
-  idiot: [['白天', '第一次被投票出局时翻牌，免于出局，之后不能再投票。'], ['夜里', '没有行动，被袭击照样会死。'], GOOD_WIN],
+  idiot: [['白天', '第一次被投票出局时翻牌，免于出局，之后不能再投票。'], ['夜里', '没有行动，被袭击照样会死。'], ['胜负', '既算神职，也算村民。'], GOOD_WIN],
   villager: [['夜里', '没有行动，闭眼等天亮。'], ['白天', '听发言找出狼人，投票让他们出局。'], GOOD_WIN]
 };
 const RORD = ['wolf', 'villager', 'seer', 'witch', 'hunter', 'guard', 'idiot'];
@@ -1541,7 +1543,7 @@ function rvFly(i, back) {
 }
 function roleOpen(i) {
   if (RV.on) return; RV.on = true;
-  if (!$('rvRow').firstChild) $('rvRow').innerHTML = RORD.map(k => { const r = roleInfo(k); return `<article class="rpage" data-t="${r.team}"><img src="${pic(k)}" alt="" decoding="async"><div class="rv-txt"><h2>${r.n}<small>${TEAM[r.team]}</small></h2><dl>${PLAY[k].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div></article>`; }).join('');
+  if (!$('rvRow').firstChild) $('rvRow').innerHTML = RORD.map(k => { const r = roleInfo(k); return `<article class="rpage" data-t="${r.team}"><img src="${pic(k)}" alt="" decoding="async"><div class="rv-txt"><h2>${r.n}<small>${teamName(r)}</small></h2><dl>${PLAY[k].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div></article>`; }).join('');
   $('rview').getAnimations().forEach(a => a.cancel());
   $('rview').hidden = false; document.querySelector('main').inert = true; document.documentElement.style.overflow = 'hidden';
   $('rvRow').scrollLeft = i * $('rvRow').clientWidth; rvSync();
@@ -2156,8 +2158,8 @@ function hostDo(m) {
 const SPEECH_MS = 120000;
 // 女巫、预言家夜里的操作限时：做选择 30 秒，只是看一眼结果的 15 秒。到时间算不操作
 const ACT_MS = 30000, SEE_MS = 15000;
-// 叫到已经出局的角色时停留多久
-const OUT_MS = 10000;
+// 叫到已经出局的角色时停留多久：每次在 5 到 15 秒之间随机
+const outMs = () => 5000 + Math.random() * 10000;
 // 狼人要商量，给 60 秒，没选到一起重选也算在这 60 秒里。到时间：选了的人意见一致就按那个，否则空刀
 const WOLF_MS = 60000;
 function speakTurn(seat, title, say, more) {
@@ -2342,7 +2344,7 @@ function choose(html, options) {
 async function narrate(t, sub = '') { const [a, ...b] = t.split(/(?<=。)/); stage(nar(a.replace(/。$/, '')) + (b.length ? `<p class="hint">${tags(b.join(''))}</p>` : '') + sub); await speak(t); }
 const dead = (s, st = '') => nameAt(s) ? av(s, st) : `<span style="${st}">${s}</span>`; // 被袭击、死亡的人
 // 这个角色已经出局（或女巫两瓶药都用完）：照样叫、照样停一会儿，声音也一样
-async function idle() { const tk = token; stage(nar('请等待')); loop('tick'); await wait(OUT_MS); if (tk === token) loop(''); }
+async function idle() { const tk = token; stage(nar('请等待')); loop('tick'); await wait(outMs()); if (tk === token) loop(''); }
 
 async function runNight(tk) {
   if (tk !== token) return;
