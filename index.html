@@ -622,7 +622,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.24-3</p>
+<p class="ver" id="ver">版本 12.24-4</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -2156,6 +2156,8 @@ function hostDo(m) {
 const SPEECH_MS = 120000;
 // 女巫、预言家夜里的操作限时：做选择 30 秒，只是看一眼结果的 15 秒。到时间算不操作
 const ACT_MS = 30000, SEE_MS = 15000;
+// 叫到已经出局的角色时停留多久
+const OUT_MS = 10000;
 // 狼人要商量，给 60 秒，没选到一起重选也算在这 60 秒里。到时间：选了的人意见一致就按那个，否则空刀
 const WOLF_MS = 60000;
 function speakTurn(seat, title, say, more) {
@@ -2339,8 +2341,8 @@ function choose(html, options) {
 // 第一句当大字，后面的话小一号
 async function narrate(t, sub = '') { const [a, ...b] = t.split(/(?<=。)/); stage(nar(a.replace(/。$/, '')) + (b.length ? `<p class="hint">${tags(b.join(''))}</p>` : '') + sub); await speak(t); }
 const dead = (s, st = '') => nameAt(s) ? av(s, st) : `<span style="${st}">${s}</span>`; // 被袭击、死亡的人
-// 这个角色已经出局（或女巫两瓶药都用完）：照样叫、照样等满一次操作的时间，声音也一样，听不出来
-async function idle() { const tk = token; stage(nar('请等待')); loop('tick'); await wait(ACT_MS); if (tk === token) loop(''); }
+// 这个角色已经出局（或女巫两瓶药都用完）：照样叫、照样停一会儿，声音也一样
+async function idle() { const tk = token; stage(nar('请等待')); loop('tick'); await wait(OUT_MS); if (tk === token) loop(''); }
 
 async function runNight(tk) {
   if (tk !== token) return;
