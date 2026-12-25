@@ -293,9 +293,12 @@ body[data-hold=scan] .h-art{inset:0}
 .act.day{--w:max(min(100vw,max(430px,62vh)),52vh);background:linear-gradient(rgba(10,6,4,0),rgba(10,6,4,.08) 26%,rgba(10,6,4,.84) 45%,#0a0604 58%),var(--pic) 50% calc(10vh - var(--w)*.617)/var(--w) auto no-repeat #0a0604}
 .act .narr,.act .narr.mid{margin-top:14px;font-size:clamp(27px,8.4vw,38px)}
 .act p{margin:8px 0 0;text-align:center;font-size:17px}
+#actTxt{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 .act .big,.act .big.wolf,.act .big.good{margin:14px 0 0;text-align:center;font-size:58px;color:var(--ink);text-shadow:none}
 .act .row{position:sticky;bottom:0;margin-top:22px;padding:14px 0 4px;background:linear-gradient(transparent,#0a0604 34%)}
 .act .row button{min-height:56px}
+.act-in>.row{animation:ready .8s}
+@keyframes ready{0%,55%{opacity:.3}}
 .act .row.solo button{flex:1}
 body.acting{overflow:hidden}
 .wick{position:relative;height:5px;margin:16px 14px 0;border-radius:3px;background:#2b1b10;box-shadow:inset 0 0 0 1px #5a3c1d}
@@ -641,7 +644,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.25-3</p>
+<p class="ver" id="ver">版本 12.25-4</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -991,6 +994,8 @@ const I18N = (() => {
 守卫：今晚守护谁？|Guard: who do you protect?|Garde : qui protéger ?
 不守护|Nobody|Personne
 守护|Protect|Protéger
+上局第一晚死的是 %l|First night of last game: {1} died|Première nuit, partie précédente : [le {1} est mort~les {1} sont morts]
+上局第一晚死的是 %l。选的一样才算数|First night of last game: {1} died. You must all pick the same player.|Première nuit, partie précédente : [le {1} est mort~les {1} sont morts]. Choisissez tous le même joueur.
 昨晚守了 %n|Last night you protected {1}|La nuit dernière, tu as protégé le {1}
 狼人：今晚袭击谁？|Werewolves: who do you attack?|Loups-garous : qui attaquer ?
 空刀（不袭击）|Nobody|Personne
@@ -1007,7 +1012,6 @@ const I18N = (() => {
 要用毒药吗？|Use the poison?|Utiliser le poison ?
 不用毒药|No poison|Pas de poison
 毒|Poison|Empoisonner
-两瓶药都用完了|Both potions are used up|Les deux potions sont utilisées
 预言家：查验谁？|Seer: who do you check?|Voyante : qui sonder ?
 查验|Check|Sonder
 是| is| est
@@ -1117,9 +1121,9 @@ const I18N = (() => {
 <script>
 {
   /* 暗号：法官的能建房间，玩家的不能；玩家的另有英语、法语两种。这里只放校验值，不放原文 */
-  const HOST = 'e607ab27b1938a7cd0f36e45e37ac7ba', LANGS = { [HOST]: 'zh', a4cb54effb677eb37b396411a1911f: 'zh', d7ed0ab6fb5b799e1edc991d1412bb47: 'en', '999ef7444a3303cf340ea926e6851961': 'fr' };
+  const HOST = 'e607ab27b1938a7cd0f36e45e37ac7ba', LANGS = { [HOST]: 'zh', a4cb54effb677eb37b396411a1911f: 'zh', c0877c7fad62069a40d1fd08b7949a1: 'en', '43d326cb44beeb465d3d55f81f41a52f': 'fr' };
   const KEY = ((location.hash.match(/dev=(\w+)/) || [])[1] || '') + 'lrs-pass';
-  const h = s => cyrb128(String(s).trim().toLowerCase().replace(/[\u2010-\u2015\u2212\uff0d]/g, '-')).map(x => (x >>> 0).toString(16)).join('');
+  const h = s => cyrb128(String(s).trim().toLowerCase()).map(x => (x >>> 0).toString(16)).join('');
   const el = id => document.getElementById(id), g = el('gate'), inp = el('gatePw');
   let pass = '', film = null, busy = false;
   try { pass = localStorage.getItem(KEY) || ''; } catch {}
@@ -1296,6 +1300,7 @@ function plSync() { // 不是法官的手机：听房间广播，坐下后定时
 }
 // 收到法官手机的房间广播：第一次听到、或者法官开了新的一局，就换过去；新一局里座位沿用
 function plRoom(m) {
+  firstKeep(m.first);
   const np = parseCode(m.c); if (!np || !m.j || hostedHere(np)) return; // 没有 j 的是旧版页面建的房间，不认
   const cur = parseCode(S.code), fresh = Date.now() - PL.heard < 12000;
   if (!cur || cur.code !== np.code) {
@@ -1437,7 +1442,7 @@ function plSel() {
 function plDraw() {
   const box = $('act'), a = PL.ask;
   box.hidden = !a; document.body.classList.toggle('acting', !!a);
-  const id = a ? a.id : ''; if (PL.shown !== id) { PL.shown = id; PL.shownAt = Date.now(); PL.down = 0; }
+  const id = a ? a.id : ''; if (PL.shown !== id) { PL.shown = id; PL.shownAt = Date.now(); PL.held = fingers; }
   plDay();
   if (!a) { box.innerHTML = ''; return; }
   if (a.kind === 'pick') {
@@ -1522,12 +1527,17 @@ function plDo(k, v) { // 发给主持手机，反复发到它回“办了”为�
   d.iv = setInterval(go, 1500); go();
 }
 function outEnd() { if (PL.out) clearInterval(PL.out.iv); PL.out = null; }
-// 防误触：页面是突然弹出来的，按钮正好在“按住看身份”的位置。弹出来之前就按着的手指、刚弹出来就点到的，都不算
-const FRESH_MS = 600;
-$('act').addEventListener('pointerdown', () => { PL.down = Date.now(); }, true);
+// 防误触：页面是突然弹出来的，按钮正好在“按住看身份”的位置，刚弹出来就点到的不算。这段时间按钮是暗的（.act-in>.row）。
+// 弹出来时手指已经按着的，松手那一下也不算。不能反过来要求“先看到手指按下”才算：有的手机不一定给这个信号，等不到的话按钮就怎么点都没反应
+const FRESH_MS = 800;
+let fingers = 0;
+for (const t of ['touchstart', 'touchend', 'touchcancel']) document.addEventListener(t, e => {
+  fingers = e.touches.length;
+  if (t === 'touchstart') PL.held = 0; else if (PL.held && !fingers) setTimeout(() => { PL.held = 0; }, 400);
+}, { capture: true, passive: true });
 $('act').onclick = e => {
   const a = PL.ask, b = e.target.closest('button'); if (!a || !b || b.disabled) return;
-  if (e.detail && window.PointerEvent && !(PL.down - PL.shownAt >= FRESH_MS)) return;
+  if (e.detail && (PL.held || Date.now() - PL.shownAt < FRESH_MS)) { PL.held = 0; return; }
   if (b.id === 'chatSend') return chatSend();
   if (b.dataset.v != null) return plAnswer(b.dataset.v);
   if (b.id === 'actOk') return plAnswer(PL.sel);
@@ -2265,7 +2275,14 @@ function pushState() { try { if (G.phase !== 'setup' && G.remote && hostWatching
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
 const saveOwn = () => { const d = Object.values(HN.own); for (const k of Object.keys(HN.nm)) if (!d.includes(k)) delete HN.nm[k]; store.set('lrs-own', { t: HN.code, own: HN.own, nm: HN.nm }); };
 const setName = m => { const nm = cleanName(m.nm); if (nm && m.dev && HN.own[m.seat] === m.dev && HN.nm[m.dev] !== nm) { HN.nm[m.dev] = nm; saveOwn(); } }; // 坐下的人叫什么
-const roomMsg = () => ({ t: 'room', taken: Object.keys(HN.own).map(Number), own: HN.own, who: Object.values(HN.own).map(d => HN.nm[d]).filter(Boolean), sn: Object.fromEntries(Object.keys(HN.own).map(k => [k, HN.nm[HN.own[k]]]).filter(x => x[1])), h: DEVID, j: 1, g: G.phase !== 'setup', r: !!G.remote, far: isFar() });
+/* 两局的第一晚不能都杀同一个人：记下最近一局第一晚死的人，下一局第一晚狼人和女巫都不能选。
+   换座位也认得：先看名字，没有名字看手机，都没有才看座位号。跟着房间广播发出去，下一局换别的手机当法官也有效 */
+const FIRST = 'lrs-first', personAt = s => [HN.nm[HN.own[s]] || '', HN.own[s] || '', s];
+const samePerson = (a, b) => a[0] && b[0] ? a[0] === b[0] : a[1] && b[1] ? a[1] === b[1] : !a[1] && !b[1] && a[2] === b[2];
+const firstGet = () => { const f = store.get(FIRST); return f && f.at > 0 && Array.isArray(f.who) ? f : { at: 0, who: [] }; };
+const firstKeep = f => { if (f && f.at > firstGet().at && Array.isArray(f.who)) store.set(FIRST, { at: f.at, who: f.who.filter(Array.isArray).slice(0, 4) }); };
+const firstSeats = () => { const w = firstGet().who; return aliveSeats().filter(s => w.some(x => samePerson(x, personAt(s)))); };
+const roomMsg = () => ({ t: 'room', first: firstGet(), taken: Object.keys(HN.own).map(Number), own: HN.own, who: Object.values(HN.own).map(d => HN.nm[d]).filter(Boolean), sn: Object.fromEntries(Object.keys(HN.own).map(k => [k, HN.nm[HN.own[k]]]).filter(x => x[1])), h: DEVID, j: 1, g: G.phase !== 'setup', r: !!G.remote, far: isFar() });
 const hostWatching = () => Net.on === hostOn;
 // 房间算“开着”：这部手机建了房间（到了第二步），或者已经开局
 const roomOpen = () => G.phase !== 'setup' || (S.role === 'host' && hostStep >= 2);
@@ -2555,7 +2572,7 @@ async function agreeBy(role, o) {
   for (;;) {
     const left = end ? end - Date.now() : 0; if (end && left < 1000) return 0;
     let to = seatsOf(role); const on = to.filter(s => hostLive().includes(s)); if (on.length) to = on; // 连不上的手机不等
-    const r = await askTeam(to, { kind: 'pick', title: o.title, text: note || (to.length > 1 ? '选的一样才算数' : ''), none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认', chat: G.far && to.length > 1 ? G.code + '-' + G.night : '', limit: left });
+    const r = await askTeam(to, { kind: 'pick', title: o.title, text: note || [o.text, to.length > 1 ? '选的一样才算数' : ''].filter(Boolean).join('。'), none: o.none || '', disabled: o.disabled || [], seats: o.seats || aliveSeats(), confirmWord: o.confirmWord || '确认', chat: G.far && to.length > 1 ? G.code + '-' + G.night : '', limit: left });
     if (typeof r === 'number') return r;
     note = '刚才没选到一起：' + Object.keys(r).map(k => `${k} 号选了 ${r[k] > 0 ? r[k] + ' 号' : (o.none || '不选')}`).join('，') + '。请商量后重新选。';
   }
@@ -2621,6 +2638,7 @@ async function runNight(tk) {
   await narrate('天黑请闭眼。'); if (!live()) return;
   await wait(3000); if (!live()) return;
   let guardT = 0, wolfT = 0, saved = false, poisonT = 0;
+  const spare = night === 1 ? firstSeats() : [], spareTxt = spare.length ? '上局第一晚死的是 ' + spare.map(s => s + ' 号').join('、') : '';
 
   if (has('guard')) {
     turn('guard'); shimmer();
@@ -2636,7 +2654,7 @@ async function runNight(tk) {
   await wait(1200); if (!live()) return;
   await narrate('狼人请睁眼。狼人请互相确认身份，统一意见，选择今晚要袭击的人。'); if (!live()) return;
   loop('beat');
-  wolfT = await pickBy('wolf', { title: '狼人：今晚袭击谁？', none: '空刀（不袭击）', confirmWord: '袭击', limit: WOLF_MS }); loop(''); if (!live()) return;
+  wolfT = await pickBy('wolf', { title: '狼人：今晚袭击谁？', none: '空刀（不袭击）', disabled: spare, text: spareTxt, confirmWord: '袭击', limit: WOLF_MS }); loop(''); if (!live()) return;
   await narrate('狼人请闭眼。'); turn(''); if (!live()) return;
   await wait(1500); if (!live()) return;
 
@@ -2657,8 +2675,7 @@ async function runNight(tk) {
         }
       } else info = G.cured ? `解药第 ${G.cured[0]} 晚用在了 ${G.cured[1]} 号身上` : '解药已用完';
       if (!live()) return;
-      if (!saved && G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info, none: '不用毒药', disabled: [w], confirmWord: '毒', limit: ACT_MS });
-      else if (!saved) await chooseBy('witch', `<div class="narr">两瓶药都用完了</div>`, [['知道了', 'no']], SEE_MS, 'no');
+      if (!saved && G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info || spareTxt, none: '不用毒药', disabled: [w, ...spare], confirmWord: '毒', limit: ACT_MS });
       loop('');
     } else await idle();
     if (!live()) return;
@@ -2690,6 +2707,7 @@ async function runNight(tk) {
   G.night = night;
   const words = [];
   G.nightDead = deaths.map(d => d.seat);
+  if (night === 1) store.set(FIRST, { at: Math.max(Date.now(), firstGet().at + 1), who: G.nightDead.map(personAt) });
   for (const d of deaths) {
     if (died(d.seat)) words.push(d.seat);
     G.alive[d.seat - 1] = false;
