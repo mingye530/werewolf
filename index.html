@@ -622,7 +622,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.24-1</p>
+<p class="ver" id="ver">版本 12.24-2</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1688,12 +1688,6 @@ function audioInit() {
       const nl = c.sampleRate * 2, nb = c.createBuffer(1, nl, c.sampleRate), nd = nb.getChannelData(0);
       for (let i = 0; i < nl; i++) nd[i] = Math.random() * 2 - 1;
       A.noise = nb;
-      // 风声
-      const src = c.createBufferSource(); src.buffer = nb; src.loop = true;
-      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.8;
-      const l1 = c.createOscillator(); l1.frequency.value = 0.07; const l1g = c.createGain(); l1g.gain.value = 320; l1.connect(l1g); l1g.connect(bp.frequency);
-      const wg = c.createGain(); wg.gain.value = 0.16; const l2 = c.createOscillator(); l2.frequency.value = 0.13; const l2g = c.createGain(); l2g.gain.value = 0.09; l2.connect(l2g); l2g.connect(wg.gain);
-      src.connect(bp); bp.connect(wg); wg.connect(A.nightBus); src.start(); l1.start(); l2.start();
       // 虫鸣
       const cr = c.createOscillator(); cr.frequency.value = 4300;
       const g1 = c.createGain(); g1.gain.value = 0.5; const p1 = c.createOscillator(); p1.type = 'square'; p1.frequency.value = 16; const p1g = c.createGain(); p1g.gain.value = 0.5; p1.connect(p1g); p1g.connect(g1.gain);
