@@ -370,7 +370,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .who button span,.pals button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:min(100%,4.4em);overflow:hidden;overflow-wrap:anywhere}
 .pals button{font-size:min(12px,3.25vw)}
 .pals{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 4px;margin-top:14px}
-.fc{display:grid;place-items:center;width:min(46px,100% - 5px);aspect-ratio:1;border-radius:24%;background:#24160d url(img/friends.webp?v=1) 0 0/500% 300%;box-shadow:0 0 0 1.5px var(--brass-lo),0 3px 9px rgba(0,0,0,.6);font-style:normal}
+.fc{display:grid;place-items:center;width:min(46px,100% - 5px);aspect-ratio:1;border-radius:24%;background:#24160d url(img/friends.webp?v=2) 0 0/500% 300%;box-shadow:0 0 0 1.5px var(--brass-lo),0 3px 9px rgba(0,0,0,.6);font-style:normal}
 .fc.tx{background:linear-gradient(#5d3f1f,#2c1a0d);font:900 21px/1 var(--serif);color:var(--brass-hi)}
 .fc.add,.fc.no0{background:rgba(15,9,5,.55);box-shadow:none;border:1.5px dashed rgba(183,140,80,.5);font:400 24px/1 var(--serif);color:var(--dim)}
 .fc.no0{font-weight:900;font-size:18px;color:var(--faint)}
@@ -622,7 +622,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.25-1</p>
+<p class="ver" id="ver">版本 12.25-2</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1002,7 +1002,7 @@ function curCode() {
 const PL = { st: null, doing: null, banner: '', seen: 0, heard: 0, ask: null, sel: -1, mates: {}, done: {}, out: null, timer: 0, ever: {}, hostId: '', taken: [], claim: null, note: '' };
 let DEVID = store.get('lrs-dev'); if (!DEVID) { DEVID = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('lrs-dev', DEVID); }
 // 选座位：联网时先向主持手机认领，它同意了才锁定
-const FRIENDS = ['真心', '口十日月', '杨景然', '特特', '苏菲', '全全', '星星', 'Rita', '张蕊', '赵一蔺', '沐糯朵']; // 顺序和 img/friends.webp 里的头像一致：每行五个，共三行
+const FRIENDS = ['真心', '口十日月', '杨景然', '特特', '苏菲', '全全', '星星', 'Rita', '张蕊', '赵一蔺', '沐糯朵', '黑米']; // 顺序和 img/friends.webp 里的头像一致：每行五个，共三行
 const esc = t => t.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const face = nm => { const i = FRIENDS.indexOf(nm); return i < 0 ? `<i class="fc tx">${esc([...nm][0] || '')}</i>` : `<i class="fc" style="background-position:${i % 5 * 25}% ${Math.floor(i / 5) * 50}%"></i>`; }; // 名单外的人用名字的第一个字
 const cleanName = t => [...String(t == null ? '' : t).replace(/\s+/g, ' ').trim()].slice(0, 12).join(''), myName = () => cleanName(store.get('lrs-name'));
