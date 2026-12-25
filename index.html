@@ -216,7 +216,8 @@ main:has(#hostGame:not([hidden])) .ver,main:has(#cardBox:not([hidden])) .ver{dis
 .hold[data-s=scan] .h-pad,.hold[data-s=open] .h-pad{transform:scale(.94);filter:brightness(.8)}
 .hold[data-s=scan] .h-pad::after,.hold[data-s=open] .h-pad::after{animation:none;opacity:0}
 .h-side{position:absolute;bottom:calc(max(3vh,14px) + min(12vh,94px) - 25px);min-height:50px;padding:6px 12px;font-size:15px}
-#skillBtn{left:16px}#voteOpen,#voteSee,#changeSeat{right:16px}
+#skillBtn{left:16px;padding:6px 9px;font-size:14px;white-space:nowrap}#voteOpen,#voteSee,#changeSeat{right:16px}
+@media(max-width:350px){#skillBtn{left:8px;padding:6px 7px}#voteOpen,#voteSee,#changeSeat{right:8px}}
 .netdot{position:absolute;left:0;right:0;bottom:5px;margin:0;text-align:center;font-size:12px;color:var(--dim);pointer-events:none}
 .netdot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:var(--red);vertical-align:1px}
 .netdot.ok::before{background:#e6b765;box-shadow:0 0 7px #e6b765}
@@ -546,7 +547,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 <div class="h-tip" aria-hidden="true">按住看身份</div>
 <div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.5 2.2A10 10 0 1 0 21.8 15.6 8.6 8.6 0 0 1 15.5 2.2Z"/></svg></div></div>
-<button class="h-side" id="skillBtn" hidden>使用技能</button>
+<button class="h-side" id="skillBtn" hidden>自爆 / 开枪</button>
 <button class="h-side" id="voteOpen" hidden>举牌</button>
 <button class="h-side" id="voteSee" hidden>投票结果</button>
 <button class="h-side" id="changeSeat" hidden>换座位</button>
@@ -622,7 +623,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.24-5</p>
+<p class="ver" id="ver">版本 12.24-6</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1181,6 +1182,7 @@ function plSel() {
 function plDraw() {
   const box = $('act'), a = PL.ask;
   box.hidden = !a; document.body.classList.toggle('acting', !!a);
+  const id = a ? a.id : ''; if (PL.shown !== id) { PL.shown = id; PL.shownAt = Date.now(); PL.down = 0; }
   plDay();
   if (!a) { box.innerHTML = ''; return; }
   if (a.kind === 'pick') {
@@ -1200,7 +1202,7 @@ const nar = (t, st) => { const l = t.replace(/<[^>]*>/g, '').length + (t.match(/
 setInterval(actTick, 250);
 function plAnswer(v) {
   const a = PL.ask; if (!a) return;
-  if (a.local) { // 自己点开的“使用技能”
+  if (a.local) { // 自己点开的“自爆 / 开枪”
     PL.ask = null; plDraw();
     if (a.local === 'boom' && v === 'yes') plDo('boom', 0);
     if (a.local === 'shoot' && +v > 0) plDo('shoot', +v);
@@ -1213,7 +1215,7 @@ function plAnswer(v) {
   const go = () => { if (PL.out !== o) return; if (++o.n > 120) return outEnd(); Net.send({ t: 'act', id: a.id, seat: S.seat, v }); };
   o.iv = setInterval(go, 1500); go();
 }
-/* 局势：主持手机每隔几秒广播一次第几天、谁还活着。白天每个人都有一个一模一样的“使用技能”按钮，
+/* 局势：主持手机每隔几秒广播一次第几天、谁还活着。白天每个人都有一个一模一样的“自爆 / 开枪”按钮，
    点开后只有狼人（自爆）和可以开枪的猎人看到真正的选项，别人瞄到按钮也看不出身份 */
 function plRole() { const p = parseCode(S.code); return p && S.seat ? deal(p)[S.seat - 1] : ''; }
 function plSkillKind() {
@@ -1255,7 +1257,7 @@ function plSkill() {
   const k = plSkillKind(), st = PL.st; if (!st || PL.ask) return;
   if (k === 'boom') PL.ask = { id: 'local', local: 'boom', kind: 'choose', html: nar('狼人自爆'), options: [['确定自爆', 'yes', 'primary'], ['返回', 'no']] };
   else if (k === 'shoot') PL.ask = { id: 'local', local: 'shoot', kind: 'pick', title: '猎人开枪，带走谁？', text: '', none: '返回', disabled: [S.seat], seats: st.alive.map((a, i) => a ? i + 1 : 0).filter(Boolean), confirmWord: '带走' };
-  else PL.ask = { id: 'local', local: 'none', kind: 'choose', html: nar('现在没有可以用的技能'), options: [['返回', 'no']] };
+  else PL.ask = { id: 'local', local: 'none', kind: 'choose', html: nar('你现在不能自爆或开枪'), options: [['返回', 'no']] };
   PL.sel = -1; PL.mates = {}; hideCard(); plDraw();
 }
 function plDo(k, v) { // 发给主持手机，反复发到它回“办了”为止
@@ -1265,14 +1267,19 @@ function plDo(k, v) { // 发给主持手机，反复发到它回“办了”为�
   d.iv = setInterval(go, 1500); go();
 }
 function outEnd() { if (PL.out) clearInterval(PL.out.iv); PL.out = null; }
+// 防误触：页面是突然弹出来的，按钮正好在“按住看身份”的位置。弹出来之前就按着的手指、刚弹出来就点到的，都不算
+const FRESH_MS = 600;
+$('act').addEventListener('pointerdown', () => { PL.down = Date.now(); }, true);
 $('act').onclick = e => {
   const a = PL.ask, b = e.target.closest('button'); if (!a || !b || b.disabled) return;
+  if (e.detail && window.PointerEvent && !(PL.down - PL.shownAt >= FRESH_MS)) return;
   if (b.id === 'chatSend') return chatSend();
   if (b.dataset.v != null) return plAnswer(b.dataset.v);
   if (b.id === 'actOk') return plAnswer(PL.sel);
   if (b.dataset.s != null) {
     PL.sel = +b.dataset.s; plSel();
     if (!a.solo && !a.local) Net.send({ t: 'sel', id: a.id, seat: S.seat, v: PL.sel });
+    if (!PL.sel) plAnswer(0); // “不用毒药”“弃票”这类按钮点一下就算数，不用再点确认
   }
 };
 
@@ -1514,7 +1521,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hideC
    玩法写的是这个页面里真正执行的规则，改规则时要一起改 */
 const GOOD_WIN = ['获胜', '狼人全部出局。'];
 const PLAY = {
-  wolf: [['夜里', '和狼队友商量，袭击一个人，也可以空刀。大家选的一样才算数。'], ['白天', '可以自爆：自己出局，马上进入黑夜。'], ['获胜', '神职全部出局，或者村民全部出局。屠城模式要好人全部出局。']],
+  wolf: [['夜里', '和狼队友商量，袭击一个人，也可以空刀。大家选的一样才算数。'], ['白天', '可以点“自爆 / 开枪”自爆：自己出局，没有遗言，马上进入黑夜。'], ['获胜', '神职全部出局，或者村民全部出局。屠城模式要好人全部出局。']],
   seer: [['夜里', '查验一个人，知道这个人是好人还是狼人。'], GOOD_WIN],
   witch: [['夜里', '有一瓶解药、一瓶毒药，整局各用一次，同一晚只能用一瓶。'], ['解药', '救当晚被袭击的人，只有第一晚能救自己。用掉以后，就不再知道谁被袭击。'], ['毒药', '毒死一个人，守卫也挡不住。'], GOOD_WIN],
   hunter: [['出局时', '被狼人袭击或被投票出局，可以开枪带走一个人。被女巫毒死就不能开枪。'], GOOD_WIN],
@@ -1851,7 +1858,7 @@ document.addEventListener('visibilitychange', () => { if (A.ctx && G.phase === '
 setInterval(() => { if (G.phase === 'setup' && (A.scene || A.kind) && (!S.seat || !plLive())) plHush(); }, 3000); // 听不到法官手机了就停
 
 /* ---------- 主持手机 ---------- */
-const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false, deadN: 0, spoke: 0, vr: null });
+const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false, deadN: 0, spoke: 0, vr: null, cured: null });
 let G;
 const loadG = () => {
   G = Object.assign(freshGame(), isJudge() && store.get('lrs-judge') || {});
@@ -2319,13 +2326,13 @@ function chooseBy(role, html, options, limit, def) {
 // 夜里在主持手机上选座位。返回座位号，0 = 不选
 function pick({ title, text = '', none = '', disabled = [], seats = aliveSeats(), confirmWord = '确认' }) {
   return new Promise(res => {
-    let sel = -1;
+    let sel = -1; const t0 = Date.now();
     stage(`${nar(title)}${text ? `<p class="hint">${tags(text)}</p>` : ''}<div class="grid">${seats.map(s => seatBtn(s, disabled.includes(s))).join('')}</div><div class="row">${none ? `<button data-s="0">${none}</button>` : ''}<button class="primary" id="ok" disabled>${confirmWord}</button></div>`, () => {
       $('stage').onclick = e => {
-        const b = e.target.closest('button'); if (!b || b.disabled) return;
+        const b = e.target.closest('button'); if (!b || b.disabled || (e.detail && Date.now() - t0 < FRESH_MS)) return;
         if (b.id === 'ok') { $('stage').onclick = null; res(sel); return; }
         if (b.dataset.s != null) {
-          sel = +b.dataset.s;
+          sel = +b.dataset.s; if (!sel) { $('stage').onclick = null; res(0); return; } // “不用毒药”这类按钮点一下就算数
           for (const x of $('stage').querySelectorAll('button[data-s]')) x.classList.toggle('sel', +x.dataset.s === sel);
           $('ok').disabled = false; $('ok').innerHTML = sel > 0 ? confirmWord + ' ' + tag(sel) : confirmWord;
         }
@@ -2335,8 +2342,9 @@ function pick({ title, text = '', none = '', disabled = [], seats = aliveSeats()
 }
 function choose(html, options) {
   return new Promise(res => {
+    const t0 = Date.now();
     stage(html + `<div class="row">${options.map(([t, v, cls]) => `<button class="${cls || ''}" data-v="${v}">${t}</button>`).join('')}</div>`, () => {
-      $('stage').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; $('stage').onclick = null; res(b.dataset.v); };
+      $('stage').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b || (e.detail && Date.now() - t0 < FRESH_MS)) return; $('stage').onclick = null; res(b.dataset.v); };
     });
   });
 }
@@ -2390,7 +2398,7 @@ async function runNight(tk) {
         } else {
           await chooseBy('witch', `<div class="narr">今晚没有人被袭击</div>`, [['知道了', 'no']], SEE_MS, 'no');
         }
-      } else info = '解药已用完';
+      } else info = G.cured ? `解药第 ${G.cured[0]} 晚用在了 ${G.cured[1]} 号身上` : '解药已用完';
       if (!live()) return;
       if (!saved && G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info, none: '不用毒药', disabled: [w], confirmWord: '毒', limit: ACT_MS });
       else if (!saved) await chooseBy('witch', `<div class="narr">两瓶药都用完了</div>`, [['知道了', 'no']], SEE_MS, 'no');
@@ -2419,7 +2427,7 @@ async function runNight(tk) {
   // 结算
   stateMsg(); HN.hush = true;
   const deaths = resolveNight({ wolf: wolfT, guard: guardT, save: saved, poison: poisonT });
-  if (saved) G.potions.save = false;
+  if (saved) { G.potions.save = false; G.cured = [night, wolfT]; }
   if (poisonT) G.potions.poison = false;
   G.lastGuard = guardT;
   G.night = night;
