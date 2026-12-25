@@ -245,6 +245,25 @@ body[data-hold=scan] .h-art{inset:0}
 .h-mates .av{--a:52px;margin-left:7px}
 @media(max-aspect-ratio:1/1) and (min-aspect-ratio:53/100){.hold,.h-in{--fy:16%}}
 
+/* ---------- 英语、法语：字母比汉字长 ---------- */
+.lat .g-box h2{font-size:min(10.6cqw,50px);letter-spacing:0}
+.lat .g-box input{letter-spacing:.08em;text-indent:0;text-align:center}
+.lat .h-seat>i{display:none}
+.lat .h-tip{letter-spacing:.03em;font-size:18px;margin-bottom:5px}
+.lat .h-name{font-size:min(14.4cqw,8.6vh);letter-spacing:.01em;text-indent:0;white-space:nowrap}
+.lat .h-team{letter-spacing:.06em;text-indent:0;margin-top:9px}
+.lat #skillBtn{white-space:normal;width:min-content;line-height:1.3}
+.lat .netdot{font-size:11px;line-height:1.3;padding:0 10px;text-wrap:balance}
+.lat .rcard span{font-size:18px;letter-spacing:0}
+.lat .rcard:nth-child(3) span,.lat .rcard:nth-child(4) span,.lat .rcard:nth-child(5) span{font-size:min(4.2vw,18px)}
+.lat .rv-txt h2{flex-wrap:wrap;gap:4px 14px;white-space:nowrap;font-size:min(10cqw,42px)}
+.lat .rv-txt h2 small{letter-spacing:.03em}
+.lat .act .big,.lat .act .big.wolf,.lat .act .big.good{font-size:min(12.6vw,54px);white-space:nowrap}
+.lat .act .row button{padding:8px min(2.6vw,12px);letter-spacing:.01em;font-size:min(4.5vw,17px)}
+.lat .act p,.lat .h-say,.lat .h-sub{text-wrap:balance}
+@media(max-height:620px){.lat .rv-txt{max-height:68%}}
+.lat .plac.abs .pln{font-size:min(15vw,10.6vh)}
+
 /* ---------- 举牌（法官手机计票时用） ---------- */
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;width:min(100vw,max(430px,62vh));max-height:88vh;overflow:auto;margin:0 auto;padding:22px 22px max(22px,env(safe-area-inset-bottom));border-top:1px solid var(--brass-lo);border-radius:16px 16px 0 0;background:linear-gradient(#24160c,#120a06);box-shadow:0 -18px 60px #000;animation:up .35s ease}
 @keyframes up{from{opacity:0;transform:translateY(24px)}}
@@ -370,7 +389,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .who button span,.pals button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:min(100%,4.4em);overflow:hidden;overflow-wrap:anywhere}
 .pals button{font-size:min(12px,3.25vw)}
 .pals{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 4px;margin-top:14px}
-.fc{display:grid;place-items:center;width:min(46px,100% - 5px);aspect-ratio:1;border-radius:24%;background:#24160d url(img/friends.webp?v=2) 0 0/500% 300%;box-shadow:0 0 0 1.5px var(--brass-lo),0 3px 9px rgba(0,0,0,.6);font-style:normal}
+.fc{display:grid;place-items:center;width:min(46px,100% - 5px);aspect-ratio:1;border-radius:24%;background:#24160d url(img/friends.webp?v=3) 0 0/500% 300%;box-shadow:0 0 0 1.5px var(--brass-lo),0 3px 9px rgba(0,0,0,.6);font-style:normal}
 .fc.tx{background:linear-gradient(#5d3f1f,#2c1a0d);font:900 21px/1 var(--serif);color:var(--brass-hi)}
 .fc.add,.fc.no0{background:rgba(15,9,5,.55);box-shadow:none;border:1.5px dashed rgba(183,140,80,.5);font:400 24px/1 var(--serif);color:var(--dim)}
 .fc.no0{font-weight:900;font-size:18px;color:var(--faint)}
@@ -622,7 +641,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.25-2</p>
+<p class="ver" id="ver">版本 12.25-3</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -864,15 +883,248 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
 }
 </script>
 <script>
+/* 英语、法语：页面里的字（包括法官手机发来的操作和播报）都照旧写中文，显示之前在这里换成这部手机的语言。
+   每行一句：中文|英语|法语。%n 是“几号”，%l 是一串“几号、几号”，%c 是数字，%s 是别的字；译文里用 {1} {2} 取出来。
+   [单数~复数] 看前面取到几个人、几票。查不到的字（名字、聊天）原样显示。改中文时，这里要一起改 */
+const I18N = (() => {
+  const TXT = `
+天黑请闭眼|Close your eyes|Fermez les yeux
+暗号|Password|Mot de passe
+进城|Enter|Entrer
+返回|Back|Retour
+暗号不对，再试一次|Wrong password, try again|Mauvais mot de passe, réessaie
+版本 %s|Version {1}|Version {1}
+正在连接……|Connecting…|Connexion…
+换暗号|Password|Mot de passe
+角色|Roles|Rôles
+法官|Host|Meneur
+等法官建房间|Waiting for the host to open the room|En attente du meneur
+连不上主持手机，正在重试……|Can’t reach the host’s phone, retrying…|Téléphone du meneur injoignable, nouvel essai…
+选座位|Pick your seat|Choisis ta place
+%n，你是谁？|{1}, who are you?|{1}, qui es-tu ?
+确定后不能再换|You can’t change this later|Tu ne pourras plus changer
+其他人|Other|Autre
+你的名字|Your name|Ton nom
+重选|Back|Retour
+确定|Confirm|Valider
+正在确认|Confirming|Confirmation :
+……|…|…
+没收到回应，请再点一次|No answer, please tap again|Pas de réponse, réessaie
+%n已被选，请换一个|{1} is taken, pick another one|Le {1} est déjà pris, choisis-en un autre
+座位已被空出，请重新选| was freed, please pick again| : place libérée, choisis à nouveau
+你还是 %n|You are still {1}|Tu es toujours le {1}
+%n|{1}|{1}
+号||
+轮到你发言|Your turn|À toi de parler
+发言完毕|I’m done|J’ai fini
+按住看身份|Hold to see your role|Appuie pour voir ton rôle
+按住看身份，松手隐藏|Hold to see your role, release to hide it|Appuie pour voir ton rôle, relâche pour le cacher
+自爆 / 开枪|Explode / Shoot|Exploser / Tirer
+举牌|Vote card|Carte de vote
+投票结果|Vote results|Résultat du vote
+换座位|Change seat|Changer de place
+弃票|Abstain|S’abstenir
+收起|Close|Fermer
+点一下收起|Tap to close|Touche pour fermer
+点一下收起号码牌|Tap to close the vote card|Touche pour fermer la carte
+角色玩法|How to play the role|Comment jouer le rôle
+上一个角色|Previous role|Rôle précédent
+下一个角色|Next role|Rôle suivant
+关闭|Close|Fermer
+新的一局|New game|Nouvelle partie
+游戏结束|Game over|Partie terminée
+第 %c 天|Day {1}|Jour {1}
+第 %c 晚|Night {1}|Nuit {1}
+夜里在主持手机上操作|At night, play on the host’s phone|La nuit, joue sur le téléphone du meneur
+等待开局|Waiting for the game to start|En attente du début de la partie
+好人获胜|The village wins!|Le village gagne !
+狼人获胜|The werewolves win!|Les loups-garous gagnent !
+%n发言中 %s · 你已出局|{1} is speaking {2} · You are out|Le {1} parle {2} · Tu es hors jeu
+%n发言中 %s|{1} is speaking {2}|Le {1} parle {2}
+%n发言中|{1} is speaking|Le {1} parle
+你已出局|You are out|Tu es hors jeu
+已翻牌，不能投票|Card revealed, you can’t vote|Carte révélée, tu ne votes plus
+狼人|Werewolf|Loup-garou
+村民|Villager|Villageois
+预言家|Seer|Voyante
+女巫|Witch|Sorcière
+猎人|Hunter|Chasseur
+守卫|Guard|Garde
+白痴|Idiot|Idiot
+狼人阵营|Werewolf team|Camp des loups
+神职|Special role|Rôle spécial
+平民|No special power|Sans pouvoir
+神职 · 平民|Special role · Villager|Rôle spécial · Villageois
+队友|Team|Équipe
+你是唯一的狼|You are the only wolf|Tu es le seul loup
+好人|Not a wolf|Pas un loup
+获胜|To win|Victoire
+夜里|Night|Nuit
+白天|Day|Jour
+解药|Antidote|Antidote
+毒药|Poison|Poison
+出局时|When out|Éliminé
+注意|Note|À savoir
+胜负|Team|Camp
+狼人全部出局。|All werewolves are out.|Tous les loups-garous sont éliminés.
+和狼队友商量，袭击一个人，也可以空刀。大家选的一样才算数。|Agree with the other wolves and attack one player, or nobody. It only counts if you all pick the same one.|Mets-toi d’accord avec les autres loups et attaquez un joueur, ou personne. Ça ne compte que si vous choisissez tous le même.
+可以点“自爆 / 开枪”自爆：自己出局，没有遗言，马上进入黑夜。|Tap “Explode / Shoot” to explode: you are out, with no last words, and night falls at once.|Touche « Exploser / Tirer » pour exploser : tu es hors jeu, sans dernières paroles, et la nuit tombe tout de suite.
+神职全部出局，或者村民全部出局。屠城模式要好人全部出局。|All special roles are out, or all villagers are out. In total mode, everyone who isn’t a wolf must be out.|Tous les rôles spéciaux sont éliminés, ou tous les villageois. En mode total, il faut éliminer tous ceux qui ne sont pas des loups.
+查验一个人，知道这个人是好人还是狼人。|Check one player to learn whether they are a werewolf.|Sonde un joueur pour savoir si c’est un loup-garou.
+有一瓶解药、一瓶毒药，整局各用一次，同一晚只能用一瓶。|You have one antidote and one poison. Each works once per game, and only one per night.|Tu as un antidote et un poison. Chacun sert une seule fois par partie, et un seul par nuit.
+救当晚被袭击的人，只有第一晚能救自己。用掉以后，就不再知道谁被袭击。|Saves the player attacked that night. You can save yourself only on the first night. Once it is used, you no longer learn who is attacked.|Sauve le joueur attaqué cette nuit-là. Tu ne peux te sauver toi-même que la première nuit. Une fois utilisé, tu ne sais plus qui est attaqué.
+毒死一个人，守卫也挡不住。|Kills one player. Even the Guard can’t stop it.|Tue un joueur. Même le Garde ne peut pas l’empêcher.
+被狼人袭击或被投票出局，可以开枪带走一个人。被女巫毒死就不能开枪。|If the wolves kill you or you are voted out, you may shoot one player. If the Witch poisons you, you can’t.|Si les loups te tuent ou si le vote t’élimine, tu peux tirer sur un joueur. Si la Sorcière t’empoisonne, tu ne peux pas.
+守护一个人，当晚不会被狼人杀死，也可以守自己。|Protect one player: the wolves can’t kill them that night. You may protect yourself.|Protège un joueur : les loups ne peuvent pas le tuer cette nuit-là. Tu peux te protéger toi-même.
+不能连续两晚守同一个人。守卫和解药落在同一个人身上，这个人还是会死。|You can’t protect the same player two nights in a row. If the Guard and the antidote both save the same player, that player still dies.|Tu ne peux pas protéger le même joueur deux nuits de suite. Si le Garde et l’antidote sauvent le même joueur, il meurt quand même.
+第一次被投票出局时翻牌，免于出局，之后不能再投票。|The first time you are voted out, your card is revealed and you stay in, but you can no longer vote.|La première fois que le vote t’élimine, ta carte est révélée et tu restes en jeu, mais tu ne peux plus voter.
+没有行动，被袭击照样会死。|You do nothing. If you are attacked, you still die.|Tu ne fais rien. Si on t’attaque, tu meurs quand même.
+既算神职，也算村民。|You count both as a special role and as a villager.|Tu comptes à la fois comme rôle spécial et comme villageois.
+没有行动，闭眼等天亮。|You do nothing. Keep your eyes closed until morning.|Tu ne fais rien. Garde les yeux fermés jusqu’au matin.
+听发言找出狼人，投票让他们出局。|Listen, find the werewolves and vote them out.|Écoute, trouve les loups-garous et élimine-les par le vote.
+确认|Confirm|Valider
+不选|nobody|personne
+和狼队友说|Message the wolves|Écrire aux loups
+发送|Send|Envoyer
+选的一样才算数|You must all pick the same player|Vous devez tous choisir le même joueur
+刚才没选到一起：%s。请商量后重新选。|You didn’t agree: {1}. Talk it over and pick again.|Pas d’accord : {1}. Parlez-en et choisissez à nouveau.
+守卫：今晚守护谁？|Guard: who do you protect?|Garde : qui protéger ?
+不守护|Nobody|Personne
+守护|Protect|Protéger
+昨晚守了 %n|Last night you protected {1}|La nuit dernière, tu as protégé le {1}
+狼人：今晚袭击谁？|Werewolves: who do you attack?|Loups-garous : qui attaquer ?
+空刀（不袭击）|Nobody|Personne
+袭击|Attack|Attaquer
+今晚被袭击的是|Attacked tonight|Victime de la nuit
+要用解药救这位玩家吗？|Use the antidote to save this player?|Utiliser l’antidote pour sauver ce joueur ?
+这是你自己，不能自救|This is you. You can’t save yourself.|C’est toi. Tu ne peux pas utiliser l’antidote sur toi.
+用解药救|Save|Sauver
+不救|Don’t save|Ne pas sauver
+知道了|OK|OK
+今晚没有人被袭击|Nobody was attacked tonight|Personne n’a été attaqué cette nuit
+解药第 %c 晚用在了 %n身上|Antidote used on {2} on night {1}|Antidote utilisé sur le {2}, nuit {1}
+解药已用完|The antidote is used up|L’antidote est déjà utilisé
+要用毒药吗？|Use the poison?|Utiliser le poison ?
+不用毒药|No poison|Pas de poison
+毒|Poison|Empoisonner
+两瓶药都用完了|Both potions are used up|Les deux potions sont utilisées
+预言家：查验谁？|Seer: who do you check?|Voyante : qui sonder ?
+查验|Check|Sonder
+是| is| est
+我看清了|Got it|J’ai vu
+平票，再投一轮|Tie: vote again|Égalité : on revote
+投票放逐谁？|Who gets voted out?|Qui éliminer ?
+投|Vote|Voter
+猎人开枪，带走谁？|Hunter: who do you shoot?|Chasseur : qui abattre ?
+带走|Shoot|Abattre
+狼人自爆|Explode?|Exploser ?
+确定自爆|Yes, explode|Oui, exploser
+你现在不能自爆或开枪|You can’t explode or shoot now|Tu ne peux ni exploser ni tirer
+%n出局|{1} is out|Le {1} est éliminé
+%n是白痴，免死|{1} is the Idiot and stays in|Le {1} est l’Idiot : il reste
+平票|Tie|Égalité
+再次平票，无人出局|Another tie, nobody is out|Encore égalité, personne n’est éliminé
+无人出局|Nobody is out|Personne n’est éliminé
+%c 票|{1} vote[~s]|{1} voix
+天黑请闭眼。|Night falls. Everyone, close your eyes.|La nuit tombe. Fermez tous les yeux.
+守卫请睁眼。请选择今晚要守护的人。|Guard, open your eyes. Choose who to protect tonight.|Garde, ouvre les yeux. Choisis qui protéger cette nuit.
+守卫请闭眼。|Guard, close your eyes.|Garde, ferme les yeux.
+狼人请睁眼。狼人请互相确认身份，统一意见，选择今晚要袭击的人。|Werewolves, open your eyes. Recognize each other, agree, and choose who to attack tonight.|Loups-garous, ouvrez les yeux. Reconnaissez-vous, mettez-vous d’accord et choisissez qui attaquer cette nuit.
+狼人请闭眼。|Werewolves, close your eyes.|Loups-garous, fermez les yeux.
+女巫请睁眼。|Witch, open your eyes.|Sorcière, ouvre les yeux.
+女巫请闭眼。|Witch, close your eyes.|Sorcière, ferme les yeux.
+预言家请睁眼。请选择要查验的人。|Seer, open your eyes. Choose who to check.|Voyante, ouvre les yeux. Choisis qui sonder.
+预言家请闭眼。|Seer, close your eyes.|Voyante, ferme les yeux.
+天亮了，请大家睁眼。|It’s morning. Everyone, open your eyes.|Le jour se lève. Ouvrez tous les yeux.
+昨晚死亡的是 %l。|Last night, {1} died.|Cette nuit, [le {1} est mort~les {1} sont morts].
+昨晚是平安夜。|It was a silent night. Nobody died.|Nuit paisible. Personne n’est mort.
+从 %n开始发言|{1} speaks first|Le {1} parle en premier
+%n请发言。|{1}, please speak.|{1}, à toi de parler.
+%n请留遗言。|{1}, your last words, please.|{1}, tes dernières paroles.
+发言结束，开始投票。|Speeches are over. Time to vote.|Fin des discussions. Passons au vote.
+请大家在自己手机上投票。|Everyone, vote on your phone.|Votez tous sur votre téléphone.
+请大家在自己手机上点好要投的号码。|Everyone, pick your vote on your phone.|Choisissez tous votre vote sur votre téléphone.
+请在 %l之间投票，不能弃票。|Vote between {1}. You can’t abstain.|Votez entre les {1}. Impossible de s’abstenir.
+请在 %l之间选好号码，不能弃票。|Choose between {1}. You can’t abstain.|Choisissez entre les {1}. Impossible de s’abstenir.
+准备，三，二，一，举牌！|Ready, three, two, one, show your cards!|Prêts, trois, deux, un, montrez vos cartes !
+没有人可以投票，今天无人出局。|Nobody can vote. Nobody is out today.|Personne ne peut voter. Personne n’est éliminé aujourd’hui.
+今天无人出局。|Nobody is out today.|Personne n’est éliminé aujourd’hui.
+再次平票，今天无人出局。|Another tie. Nobody is out today.|Encore égalité. Personne n’est éliminé aujourd’hui.
+%l平票。请平票的玩家依次发言，然后在他们之间再投一轮。|{1} are tied. They speak in turn, then we vote again between them.|Égalité entre les {1}. Ils parlent à tour de rôle, puis on revote entre eux.
+%n被投票出局。%n翻牌，是白痴，免于出局，之后不能投票。|{1} was voted out. The card shows the Idiot: {2} stays in, but can no longer vote.|Le vote élimine le {1}. Sa carte montre l’Idiot : le {2} reste en jeu, mais ne vote plus.
+%n被投票出局。|{1} was voted out.|Le {1} est éliminé par le vote.
+%n现在不能开枪。|{1} can’t shoot now.|Le {1} ne peut pas tirer maintenant.
+%n是猎人，开枪带走了 %n。|{1} is the Hunter and shot {2}.|Le {1} est le Chasseur et a tiré sur le {2}.
+%n不能自爆。|{1} can’t explode.|Le {1} ne peut pas exploser.
+%n狼人自爆，直接进入黑夜。|{1} is a werewolf and exploded. Night falls at once.|Le {1} est un loup-garou et a explosé. La nuit tombe tout de suite.
+游戏结束，好人获胜！|Game over. The village wins!|Partie terminée. Le village gagne !
+游戏结束，狼人获胜。|Game over. The werewolves win!|Partie terminée. Les loups-garous gagnent !
+%n %s|{1} {2}|{1} {2}`;
+  const CJK = /[\u3001-\u30ff\u3400-\u9fff\uff01-\uffef]|……/, EX = {}, RX = [], HOLE = { n: '(\\d+)[ \\u00a0]?号', l: '((?:\\d+[ \\u00a0]?号?、)*\\d+)[ \\u00a0]?号', c: '(\\d+)', s: '(.+?)' };
+  for (const line of TXT.trim().split('\n')) {
+    const [zh, ...to] = line.split('|'), kinds = [];
+    if (!zh.includes('%')) { EX[zh] = to; continue; }
+    const re = zh.split(/(%[nlcs])/).map(x => /^%[nlcs]$/.test(x) ? (kinds.push(x[1]), HOLE[x[1]]) : x.replace(/[.*+?^$()[\]{}\\/]/g, '\\$&').replace(/ /g, '[ \\u00a0]?')).join('');
+    RX.push([new RegExp('^' + re + '$'), kinds, to]);
+  }
+  let lang = 'zh', memo = {}, ob = null;
+  const at = () => lang === 'fr' ? 1 : 0, tok = n => `\x01${n}\x02`;
+  // 几号选了几号：用箭头写，各种语言都一样
+  const picks = s => { const l = s.split('，').map(x => /^(\d+) ?号选了 ?(?:(\d+) ?号|(.+))$/.exec(x)); return l.every(Boolean) ? l.map(m => `${tok(m[1])} → ${m[2] ? tok(m[2]) : raw(m[3]) || m[3]}`).join(', ') : null; };
+  function find(zh) {
+    if (EX[zh]) return EX[zh][at()];
+    const p = picks(zh); if (p) return p;
+    for (const [re, kinds, to] of RX) {
+      const m = re.exec(zh); if (!m) continue; let many = false;
+      const v = kinds.map((k, i) => { const x = m[i + 1]; if (k === 's') { const y = raw(x); return y == null ? x : y; } if (k === 'c') { many = many || +x > 1; return x; } const l = x.match(/\d+/g).map(tok); many = many || l.length > 1; return l.length < 2 ? l[0] : l.slice(0, -1).join(', ') + (lang === 'fr' ? ' et ' : ' and ') + l[l.length - 1]; });
+      return to[at()].replace(/\[([^~\]]*)~([^\]]*)\]/g, (_, a, b) => many ? b : a).replace(/\{(\d)\}/g, (_, i) => v[i - 1]);
+    }
+    return null;
+  }
+  // 中文字体里的 ’ “ ” … 占一个汉字宽，换成窄的；法语标点前面的空格不换行
+  const fine = t => { t = t.replace(/’/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').replace(/ \/ /g, '\u00a0/ '); return lang === 'fr' ? t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : t; };
+  // 译文，座位号是 \x01号码\x02 这样的记号；不用翻或者查不到就是 null
+  function raw(zh) {
+    if (lang === 'zh' || !CJK.test(zh)) return null;
+    if (memo[zh] === undefined) { const t = find(zh); memo[zh] = t && fine(t); }
+    return memo[zh];
+  }
+  const seat = (n, first) => lang === 'zh' ? n + '\u00a0号' : lang === 'fr' ? (first ? 'N' : 'n') + '°\u00a0' + n : '#' + n;
+  const plain = t => t.replace(/\x01(\d+)\x02/g, (_, n, i) => seat(n, !i));
+  const swap = zh => { const m = /^(\s*)([^]*?)(\s*)$/.exec(zh), t = raw(m[2]); return t == null ? zh : m[1] + plain(t) + m[3]; };
+  // 页面上直接写着的字：出现或改动时马上换掉（在画到屏幕之前）。原文记着，换语言时用得上
+  const was = new WeakMap(), ATTR = ['placeholder', 'aria-label'];
+  const skip = p => !p || p.closest('.fc,#chatLog,[data-n]:not([data-n=""]),script,style');
+  const pair = (o, v) => o && o[1] === v ? o[0] : v;
+  function text(n) { const zh = pair(was.get(n), n.data); if (!CJK.test(zh) || skip(n.parentElement)) return; const t = swap(zh); if (t !== n.data) { was.set(n, [zh, t]); n.data = t; } }
+  function attrs(e) { for (const a of ATTR) { const v = e.getAttribute(a); if (v == null) continue; const o = was.get(e) || {}, zh = pair(o[a], v); if (!CJK.test(zh)) continue; const t = swap(zh); if (t !== v) { o[a] = [zh, t]; was.set(e, o); e.setAttribute(a, t); } } }
+  function walk(n) {
+    if (n.nodeType === 3) return text(n); if (n.nodeType !== 1) return;
+    attrs(n); const w = document.createTreeWalker(n, 5); while (w.nextNode()) w.currentNode.nodeType === 3 ? text(w.currentNode) : attrs(w.currentNode);
+  }
+  return {
+    get lang() { return lang; }, raw, plain, seat,
+    say: zh => { const t = raw(zh); return t == null ? zh : t.replace(/\x01(\d+)\x02/g, (_, n) => (lang === 'fr' ? 'numéro ' : 'number ') + n); }, // 念出来的
+    set(l) {
+      if (l === lang) return; lang = l; memo = {};
+      const h = document.documentElement; h.lang = l === 'zh' ? 'zh-CN' : l; h.classList.toggle('lat', l !== 'zh');
+      document.title = swap('天黑请闭眼'); walk(document.body);
+      if (!ob) { ob = new MutationObserver(list => { for (const r of list) r.type === 'characterData' ? text(r.target) : r.type === 'attributes' ? attrs(r.target) : r.addedNodes.forEach(walk); }); ob.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTR }); }
+    }
+  };
+})();
+</script>
+<script>
 {
-  /* 两种暗号：法官的能建房间，玩家的不能。这里只放校验值，不放原文 */
-  const HOST = 'e607ab27b1938a7cd0f36e45e37ac7ba', PLAYER = 'a4cb54effb677eb37b396411a1911f';
+  /* 暗号：法官的能建房间，玩家的不能；玩家的另有英语、法语两种。这里只放校验值，不放原文 */
+  const HOST = 'e607ab27b1938a7cd0f36e45e37ac7ba', LANGS = { [HOST]: 'zh', a4cb54effb677eb37b396411a1911f: 'zh', d7ed0ab6fb5b799e1edc991d1412bb47: 'en', '999ef7444a3303cf340ea926e6851961': 'fr' };
   const KEY = ((location.hash.match(/dev=(\w+)/) || [])[1] || '') + 'lrs-pass';
-  const h = s => cyrb128(String(s).trim().toLowerCase()).map(x => (x >>> 0).toString(16)).join('');
+  const h = s => cyrb128(String(s).trim().toLowerCase().replace(/[\u2010-\u2015\u2212\uff0d]/g, '-')).map(x => (x >>> 0).toString(16)).join('');
   const el = id => document.getElementById(id), g = el('gate'), inp = el('gatePw');
   let pass = '', film = null, busy = false;
   try { pass = localStorage.getItem(KEY) || ''; } catch {}
-  if (pass !== HOST && pass !== PLAYER) pass = '';
+  if (!LANGS[pass]) pass = '';
+  I18N.set(LANGS[pass] || (/[?&](en|fr)\b/.exec(location.search) || [])[1] || 'zh'); // 还没输暗号时，网址后面加 ?en 或 ?fr，大门也用那种语言
   window.isJudge = () => pass === HOST;
   const fit = () => { if (g.hidden) return; const b = g.firstElementChild, w = b.clientWidth, h = b.clientHeight, y = h / w < 1.92 ? .07 : 0, k = Math.max(w / 900, h / 1950); g.style.setProperty('--fy', y * 100 + '%'); g.querySelectorAll('.g-lamp').forEach((l, i) => { l.style.left = (w - 900 * k) / 2 + [83, 823][i] * k + 'px'; l.style.top = (h - 1950 * k) * y + 363 * k + 'px'; }); };
   addEventListener('resize', fit);
@@ -888,7 +1140,7 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
   g.onsubmit = async e => {
     e.preventDefault(); if (busy) return;
     const v = h(inp.value);
-    if (v !== HOST && v !== PLAYER) {
+    if (!LANGS[v]) {
       el('gateErr').textContent = '暗号不对，再试一次';
       g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
       inp.select(); return;
@@ -896,6 +1148,7 @@ if (false) module.exports = { ROLES, DEFAULT_COUNTS, ALPHA, validCounts, makeCod
     pass = v; try { localStorage.setItem(KEY, pass); } catch {}
     inp.blur();
     busy = true; el('gateErr').textContent = ''; g.classList.add('open');
+    I18N.set(LANGS[pass]);
     if (window.onPass) onPass(); // 门开之前，后面的页面先换好
     const f = film && await Promise.race([film, new Promise(r => setTimeout(r, 900))]);
     if (f) { Film.draw(el('gSeq'), f[0]); el('gSeq').hidden = false; setTimeout(() => g.classList.add('gone'), 1350); await Film.play(el('gSeq'), f, 24, () => true); }
@@ -915,8 +1168,10 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(DEV + k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(DEV + k, JSON.stringify(v)); } catch {} }
 };
+const ROLES_EN = { wolf: ['Wolf', 'Wolves'], villager: ['Villager', 'Villagers'] }, ROLES_FR = { wolf: ['Loup', 'Loups'], villager: ['Villageois', 'Villageois'] };
 const countsText = c => {
-  const parts = [];
+  const parts = [], few = { en: ROLES_EN, fr: ROLES_FR }[I18N.lang];
+  if (few) return sum(c) + (I18N.lang === 'fr' ? ' joueurs\u00a0: ' : ' players: ') + c.map((x, i) => { const r = ROLES[i], w = few[r.k]; return !x ? '' : w ? x + ' ' + w[+(x > 1)] : I18N.raw(r.n); }).filter(Boolean).join(', ');
   c.forEach((x, i) => { if (!x) return; const n = ROLES[i].n; parts.push(ROLES[i].max === 1 ? n : x + n); });
   return parts.join('、') + ' · 共 ' + sum(c) + ' 人';
 };
@@ -1002,7 +1257,7 @@ function curCode() {
 const PL = { st: null, doing: null, banner: '', seen: 0, heard: 0, ask: null, sel: -1, mates: {}, done: {}, out: null, timer: 0, ever: {}, hostId: '', taken: [], claim: null, note: '' };
 let DEVID = store.get('lrs-dev'); if (!DEVID) { DEVID = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('lrs-dev', DEVID); }
 // 选座位：联网时先向主持手机认领，它同意了才锁定
-const FRIENDS = ['真心', '口十日月', '杨景然', '特特', '苏菲', '全全', '星星', 'Rita', '张蕊', '赵一蔺', '沐糯朵', '黑米']; // 顺序和 img/friends.webp 里的头像一致：每行五个，共三行
+const FRIENDS = ['真心', '口十日月', '杨景然', '特特', '苏菲', '全全', '星星', 'Rita', '张蕊', '赵一蔺', '沐糯朵', '黑米', '黑铭']; // 顺序和 img/friends.webp 里的头像一致：每行五个，共三行
 const esc = t => t.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const face = nm => { const i = FRIENDS.indexOf(nm); return i < 0 ? `<i class="fc tx">${esc([...nm][0] || '')}</i>` : `<i class="fc" style="background-position:${i % 5 * 25}% ${Math.floor(i / 5) * 50}%"></i>`; }; // 名单外的人用名字的第一个字
 const cleanName = t => [...String(t == null ? '' : t).replace(/\s+/g, ' ').trim()].slice(0, 12).join(''), myName = () => cleanName(store.get('lrs-name'));
@@ -1010,8 +1265,9 @@ const cleanName = t => [...String(t == null ? '' : t).replace(/\s+/g, ' ').trim(
 const nameAt = s => { s = +s; try { if (S.view === 'host' || G.phase !== 'setup') return HN.nm[HN.own[s]] || ''; } catch {} const m = PL.room && PL.room.sn; return cleanName(m && m[s] || (s && s === S.seat ? myName() : '')); };
 const sitter = s => { const nm = nameAt(s); return nm ? { nm, face: face(nm) } : null; }; // 给城堡的塔用
 const seatLabel = s => `aria-label="${s} 号${nameAt(s) ? ' ' + esc(nameAt(s)) : ''}"`;
-const tag = (s, nm = nameAt(s)) => `<span class="sn">${nm ? face(nm) : ''}${s}\u00a0号</span>`; // 写在句子里
-const tags = t => String(t).replace(/(\d+(?:、\d+)*) ?号/g, (m, l) => l.split('、').map(s => tag(s)).join('、')); // 把一句话里的“几号”都换掉
+const tag = (s, nm = nameAt(s)) => `<span class="sn">${nm ? face(nm) : ''}${I18N.seat(s)}</span>`; // 写在句子里
+const tags = t => { const x = I18N.raw(String(t)); return x == null ? tagsZh(t) : x.replace(/\x01(\d+)\x02/g, (m, s) => tag(s)); };
+const tagsZh = t => String(t).replace(/(\d+(?:、\d+)*) ?号/g, (m, l) => l.split('、').map(s => tag(s)).join('、')); // 把一句话里的“几号”都换掉
 const av = (s, st = '') => { const nm = nameAt(s); return `<div class="av${nm ? '' : ' num'}"${st ? ` style="${st}"` : ''} role="img" ${seatLabel(s)}>${nm ? face(nm) : ''}<em>${s}</em></div>`; };
 const seatBtn = (s, off) => { const nm = nameAt(s); return `<button data-s="${s}" ${seatLabel(s)}${nm ? ' class="av"' : ''}${off ? ' disabled' : ''}>${nm ? face(nm) + `<em>${s}</em>` : s}</button>`; }; // 选人的格子
 const put = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } }; // 内容没变就不重画
@@ -1126,9 +1382,9 @@ function plOn(m) {
 function plSay(m) {
   if (PL.sayN === m.n) return; PL.sayN = m.n; PL.say = m.s; plGame();
   if (m.v) try {
-    const u = new SpeechSynthesisUtterance(m.s); u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; u.rate = vRate();
+    const s = I18N.say(m.s), zh = s === m.s, v = zh ? zhVoice : latVoice(), u = new SpeechSynthesisUtterance(s); u.lang = zh ? 'zh-CN' : { en: 'en-US', fr: 'fr-FR' }[I18N.lang]; if (v) { u.voice = v; u.lang = v.lang; } u.rate = vRate();
     if (speechSynthesis.speaking && Date.now() > PL.sayEnd) speechSynthesis.cancel(); // 切到后台再回来，上一句可能卡住，后面的就都念不出来了
-    PL.sayEnd = Math.max(Date.now(), PL.sayEnd || 0) + 2200 + m.s.length * 400;
+    PL.sayEnd = Math.max(Date.now(), PL.sayEnd || 0) + 2200 + s.length * (zh ? 400 : 110);
     u.onstart = () => { PL.talk = 1; plDuck(); }; u.onend = u.onerror = () => { PL.talk = 0; plDuck(); };
     speechSynthesis.speak(u);
   } catch {}
@@ -1197,7 +1453,7 @@ function actTick() {
 }
 const burn = (w, r) => { if (w) w.style.setProperty('--w', Math.max(0, Math.min(1, r)).toFixed(4)); }; // 计时的蜡烛芯
 // 大字标题：太长就用小一号
-const nar = (t, st) => { const l = t.replace(/<[^>]*>/g, '').length + (t.match(/\d(?=、| ?号)/g) || []).length * 1.5; return `<div class="narr${l > 13 ? ' long' : l > 7 ? ' mid' : ''}"${st ? ` style="${st}"` : ''}>${tags(t).replace(/(\d) (?=[号票人])/g, '$1\u00a0').replace(/[？！，。]$/, '<span class="pu">$&</span>')}</div>`; };
+const nar = (t, st) => { const x = I18N.raw(t), l = x != null ? I18N.plain(x).length * .5 : t.replace(/<[^>]*>/g, '').length + (t.match(/\d(?=、| ?号)/g) || []).length * 1.5; return `<div class="narr${l > 13 ? ' long' : l > 7 ? ' mid' : ''}"${st ? ` style="${st}"` : ''}>${tags(t).replace(/(\d) (?=[号票人])/g, '$1\u00a0').replace(/[？！，。]$/, '<span class="pu">$&</span>')}</div>`; };
 setInterval(actTick, 250);
 function plAnswer(v) {
   const a = PL.ask; if (!a) return;
@@ -1499,7 +1755,7 @@ function placard(s) {
   hideCard();
   const el = $('plac');
   el.className = 'plac' + (s ? '' : ' abs');
-  el.innerHTML = `<div class="pl1">${tag(S.seat)}投</div>${s && nameAt(s) ? face(nameAt(s)).replace('class="fc', 'class="fc big') : ''}<div class="pln">${s || '弃票'}</div><div class="plh">点一下收起</div>`;
+  el.innerHTML = `<div class="pl1">${tag(S.seat)}${{ en: ' votes', fr: ' vote' }[I18N.lang] || '投'}</div>${s && nameAt(s) ? face(nameAt(s)).replace('class="fc', 'class="fc big') : ''}<div class="pln">${s || { en: 'Abstain', fr: 'Blanc' }[I18N.lang] || '弃票'}</div><div class="plh">点一下收起</div>`;
   el.hidden = false; el.focus();
   try { navigator.vibrate && navigator.vibrate(30); } catch {}
   try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch {}
@@ -1575,7 +1831,7 @@ addEventListener('resize', () => { if (RV.on) { const r = $('rvRow'); r.scrollLe
 addEventListener('keydown', e => { if (!RV.on) return; if (e.key === 'Escape') roleShut(); else if (e.key === 'ArrowLeft') rvGo(Math.max(0, RV.i - 1)); else if (e.key === 'ArrowRight') rvGo(Math.min(RORD.length - 1, RV.i + 1)); else return; e.preventDefault(); });
 for (const b of document.querySelectorAll('.repass')) b.onclick = () => askPass();
 // 输对了暗号：按新的身份重新决定这部手机显示什么
-window.onPass = () => { token++; loadG(); showStep(1); renderMe(); renderRoom(); renderHost(); show(); };
+window.onPass = () => { token++; $('seatOk').dataset.k = '-'; loadG(); showStep(1); renderMe(); renderRoom(); renderHost(); show(); plDraw(); plMsg(); };
 
 /* ---------- 开房间 ---------- */
 // 狼人和村民用加减，五个神职点一下就是选上
@@ -1655,6 +1911,8 @@ function loadVoice() {
   } catch {}
 }
 try { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; } catch {}
+// 英语、法语：有高级的声音就用，没有就让手机用它自己默认的
+const latVoice = () => { const re = new RegExp('^' + I18N.lang, 'i'), l = speechSynthesis.getVoices().filter(v => re.test(v.lang) && /Enhanced|Premium|Natural|Neural|Google/i.test(v.name + ' ' + v.voiceURI)); return l.sort((a, b) => b.localService - a.localService)[0] || null; };
 const vRate = () => { let r = 0.95; try { r = +localStorage.getItem('lrs-rate') || 0.95; } catch {} return r; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let token = 0; // 每局一个标记，结束这局后停止旧流程
