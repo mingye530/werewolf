@@ -216,7 +216,7 @@ main:has(#hostGame:not([hidden])) .ver,main:has(#cardBox:not([hidden])) .ver{dis
 .hold[data-s=scan] .h-pad,.hold[data-s=open] .h-pad{transform:scale(.94);filter:brightness(.8)}
 .hold[data-s=scan] .h-pad::after,.hold[data-s=open] .h-pad::after{animation:none;opacity:0}
 .h-side{position:absolute;bottom:calc(max(3vh,14px) + min(12vh,94px) - 25px);min-height:50px;padding:6px 12px;font-size:15px}
-#skillBtn{left:16px}#voteOpen,#changeSeat{right:16px}
+#skillBtn{left:16px}#voteOpen,#voteSee,#changeSeat{right:16px}
 .netdot{position:absolute;left:0;right:0;bottom:5px;margin:0;text-align:center;font-size:12px;color:var(--dim);pointer-events:none}
 .netdot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:var(--red);vertical-align:1px}
 .netdot.ok::before{background:#e6b765;box-shadow:0 0 7px #e6b765}
@@ -458,6 +458,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 @keyframes spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
 .ballot{display:grid;gap:7px 12px;margin:12px 0 4px}
 .ballot.two{grid-template-columns:1fr 1fr}
+.act .ballot{margin-top:18px}
 .ballot>div{display:flex;align-items:center;gap:9px;min-height:38px;padding:4px 10px 4px 4px;border:1px solid rgba(125,85,38,.4);border-radius:6px;background:rgba(28,17,9,.72);animation:rise .5s ease calc(var(--i)*70ms) backwards}
 .ballot>div>b{flex:none;display:grid;place-items:center;width:30px;height:33px;padding-bottom:3px;clip-path:var(--shield);background:linear-gradient(#7d5526,#4b2f13);font:900 17px/1 var(--serif);color:var(--ink)}
 .ballot .av{--a:36px;margin:3px 0 1px 5px}
@@ -547,6 +548,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 <div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.5 2.2A10 10 0 1 0 21.8 15.6 8.6 8.6 0 0 1 15.5 2.2Z"/></svg></div></div>
 <button class="h-side" id="skillBtn" hidden>使用技能</button>
 <button class="h-side" id="voteOpen" hidden>举牌</button>
+<button class="h-side" id="voteSee" hidden>投票结果</button>
 <button class="h-side" id="changeSeat" hidden>换座位</button>
 <button id="toHost" class="toCard" type="button" hidden>法官</button>
 <p class="netdot" id="netMsg" hidden></p>
@@ -620,7 +622,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.23-6</p>
+<p class="ver" id="ver">版本 12.24-1</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1092,10 +1094,12 @@ function plOn(m) {
   }
   if (!S.seat) return;
   if (m.t === 'state') {
+    const sp0 = PL.st && PL.st.sp;
     PL.seen = m.on ? Date.now() : 0; PL.st = m.on && m.ph ? m : null; if (m.on) PL.banner = ''; else PL.say = '';
     PL.spEnd = m.on && m.spl ? Date.now() + m.spl : 0;
     if (!m.on) { PL.ask = null; outEnd(); plDraw(); }
-    else if (PL.ask && PL.ask.local && !plSkillKind()) { PL.ask = null; plDraw(); }
+    else if (PL.ask && PL.ask.local && PL.ask.local !== 'vote' && !plSkillKind()) { PL.ask = null; plDraw(); }
+    plVoted(m, sp0);
     plMsg(); plGame(); plDay(); wakeSync(); plAmb(m); return;
   }
   if (m.t === 'fx') { plFx(m); return; }
@@ -1156,12 +1160,13 @@ function plMates() {
   put(el, tags(esc(t)));
 }
 function plDay() { // 白天投票时身后是晨光里的城堡，夜里保持黑
-  const lit = !!PL.ask && !!PL.st && PL.st.ph === 'day', box = $('act');
+  const lit = !!PL.ask && !!PL.st && (PL.st.ph === 'day' || PL.ask.local === 'vote'), box = $('act');
   box.classList.toggle('day', lit); if (lit) box.style.setProperty('--pic', `url("${pic('c' + String(PL.st.alive.length).padStart(2, '0') + 'd')}")`);
 }
 // 选人页里带头像的部分。刚打开页面时，操作可能比“谁坐哪儿”先到，名单到了再补画一次；已经选的、正在打的字都不动
 function plFaces() {
-  const a = PL.ask; if (!a || a.kind !== 'pick') return;
+  const a = PL.ask; if (a && a.local === 'vote') return plVote();
+  if (!a || a.kind !== 'pick') return;
   put($('actGrid'), a.seats.map(s => seatBtn(s, a.disabled.includes(s) || (a.noSelf && s === S.seat))).join(''));
   if (a.text) put($('actTxt'), tags(a.text));
   plSel(); plMates(); chatDraw();
@@ -1222,7 +1227,7 @@ function plGame() {
   $('voteOpen').hidden = !cards; if (!cards) $('voteBox').hidden = true;
   const say = st && st.ph !== 'over' && !(st.ph === 'day' && st.sp === S.seat) && PL.say || ''; // 轮到自己时大字已经写了
   $('gameSay').hidden = !say; put($('gameSay'), tags(esc(say)));
-  $('skillBtn').hidden = !st || st.ph !== 'day'; box.classList.toggle('run', !!st);
+  $('skillBtn').hidden = !st || st.ph !== 'day'; $('voteSee').hidden = !st || !st.vr; box.classList.toggle('run', !!st);
   const dead = !!st && st.ph !== 'over' && !st.alive[S.seat - 1], mine = !!st && st.ph === 'day' && st.sp === S.seat;
   box.classList.toggle('out', dead);
   $('spTurn').hidden = !mine; $('hSeat').hidden = $('gameSub').hidden = mine; if (mine) { $('spDone').hidden = false; $('spLeft').textContent = spLeft(); }
@@ -1230,6 +1235,19 @@ function plGame() {
   put($('gameSub'), tags(esc(!st ? PL.banner || (rm.g && !rm.r ? '夜里在主持手机上操作' : heard || LOOP() ? '等待开局' : '')
     : st.ph === 'over' ? (st.win === 'good' ? '好人获胜' : '狼人获胜')
     : st.ph === 'day' && st.sp ? st.sp + ' 号发言中 ' + spLeft() + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '已翻牌，不能投票' : st.ph === 'day' ? '' : '天黑请闭眼')));
+}
+// 投票结果：法官公布时自动打开；轮到自己发言、下一次投票、天黑时自动收起。法官手机的大屏上已经有了，就不再盖一层
+function plVoted(m, sp0) {
+  const v = m.on && m.vr;
+  if (PL.ask && PL.ask.local === 'vote' && (!v || v.n !== PL.vr || (m.sp === S.seat && sp0 !== S.seat))) { PL.ask = null; plDraw(); }
+  if (!v || v.n === PL.vr || (PL.ask && !PL.ask.local)) return;
+  PL.vr = v.n; if (m.sp !== S.seat && !LOOP()) plVote();
+}
+function plVote() {
+  const v = PL.st && PL.st.vr; if (!v) return;
+  const max = Math.max(0, ...Object.values(v.res)), t = { out: v.s + ' 号出局', idiot: v.s + ' 号是白痴，免死', tie: '平票', tie2: '再次平票，无人出局', none: '无人出局' }[v.k];
+  PL.ask = { id: 'vote', local: 'vote', kind: 'choose', html: nar(t) + (max ? ballot(v.res, v.by, max) : ''), options: [['收起', 'no', 'primary']] };
+  PL.sel = -1; PL.mates = {}; hideCard(); closePlac(); plDraw();
 }
 function plSkill() {
   const k = plSkillKind(), st = PL.st; if (!st || PL.ask) return;
@@ -1485,7 +1503,7 @@ $('plac').onclick = closePlac;
 $('voteOpen').onclick = () => { $('voteBox').hidden = false; };
 $('voteClose').onclick = () => { $('voteBox').hidden = true; };
 $('plac').onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closePlac(); } };
-$('skillBtn').onclick = plSkill;
+$('skillBtn').onclick = plSkill; $('voteSee').onclick = () => { if (!PL.ask) plVote(); };
 $('spDone').onclick = () => { $('spDone').hidden = true; plDo('spoke', 0); };
 $('changeSeat').onclick = () => { const p = parseCode(S.code); if (p && lockedSeat(p)) return; S.seat = 0; revealed = false; saveUI(); renderMe(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) hideCard(); });
@@ -1806,7 +1824,7 @@ document.addEventListener('visibilitychange', () => { if (A.ctx && G.phase === '
 setInterval(() => { if (G.phase === 'setup' && (A.scene || A.kind) && (!S.seat || !plLive())) plHush(); }, 3000); // 听不到法官手机了就停
 
 /* ---------- 主持手机 ---------- */
-const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false, deadN: 0, spoke: 0 });
+const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false, deadN: 0, spoke: 0, vr: null });
 let G;
 const loadG = () => {
   G = Object.assign(freshGame(), isJudge() && store.get('lrs-judge') || {});
@@ -1950,7 +1968,7 @@ const HN = { nm: {}, sp: 0, kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, 
 // 局势广播：第几天、谁还活着。夜里结算到宣布死讯之间先不更新，免得手机比播报先知道
 function stateMsg() {
   if (HN.hush && HN.last) return HN.last;
-  return HN.last = { t: 'state', on: true, ph: G.phase === 'resume' ? 'night' : G.phase, n: G.night, alive: G.alive.slice(), idiot: G.idiot, win: G.winner || '', shoot: G.hunterCan, fx: !!G.far && G.sfx !== false, lp: A.kind || '', sp: HN.sp || 0, spl: HN.wait && HN.wait.speech ? Math.max(0, HN.wait.end - Date.now()) : 0 };
+  return HN.last = { t: 'state', on: true, ph: G.phase === 'resume' ? 'night' : G.phase, n: G.night, alive: G.alive.slice(), idiot: G.idiot, win: G.winner || '', shoot: G.hunterCan, fx: !!G.far && G.sfx !== false, lp: A.kind || '', vr: G.vr || null, sp: HN.sp || 0, spl: HN.wait && HN.wait.speech ? Math.max(0, HN.wait.end - Date.now()) : 0 };
 }
 function pushState() { try { if (G.phase !== 'setup' && G.remote && hostWatching()) Net.send(stateMsg()); } catch {} }
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
@@ -2108,9 +2126,9 @@ function hostDo(m) {
     speak(''); shootDo(m.seat, t);
   }
 }
-/* 发言计时：一个人发言，限时 3 分钟。主持手机上点“结束发言”，或者发言的人在自己手机上点“发言完毕”，或者时间到，就结束。
+/* 发言计时：一个人发言，限时 2 分钟。主持手机上点“结束发言”，或者发言的人在自己手机上点“发言完毕”，或者时间到，就结束。
    前三个出局的人有遗言（夜里死的、被投出去的、被猎人带走的都算；自爆的狼人占一个名额但没有遗言） */
-const SPEECH_MS = 180000;
+const SPEECH_MS = 120000;
 // 女巫、预言家夜里的操作限时：做选择 30 秒，只是看一眼结果的 15 秒。到时间算不操作
 const ACT_MS = 30000, SEE_MS = 15000;
 // 狼人要商量，给 60 秒，没选到一起重选也算在这 60 秒里。到时间：选了的人意见一致就按那个，否则空刀
@@ -2296,13 +2314,14 @@ function choose(html, options) {
 // 第一句当大字，后面的话小一号
 async function narrate(t, sub = '') { const [a, ...b] = t.split(/(?<=。)/); stage(nar(a.replace(/。$/, '')) + (b.length ? `<p class="hint">${tags(b.join(''))}</p>` : '') + sub); await speak(t); }
 const dead = (s, st = '') => nameAt(s) ? av(s, st) : `<span style="${st}">${s}</span>`; // 被袭击、死亡的人
-async function idle() { stage(nar('请等待')); loop('tick'); await wait(6000 + Math.random() * 4000); loop(''); }
+// 这个角色已经出局（或女巫两瓶药都用完）：照样叫、照样等满一次操作的时间，声音也一样，听不出来
+async function idle() { const tk = token; stage(nar('请等待')); loop('tick'); await wait(ACT_MS); if (tk === token) loop(''); }
 
 async function runNight(tk) {
   if (tk !== token) return;
   const night = G.night + 1, roles = R();
   const live = () => tk === token;
-  HN.hush = false; G.hunterCan = 0; saveG();
+  HN.hush = false; G.hunterCan = 0; G.vr = null; saveG();
   drawAlive(); turn(''); loop('');
   sky('night'); scene('night'); whoosh();
   await narrate('天黑请闭眼。'); if (!live()) return;
@@ -2432,12 +2451,15 @@ function drawDay() {
 }
 
 // pk：第二轮。只在平票的人之间投，平票的人自己不投，不能弃票；再平票就无人出局
+// 这一轮的投票结果，跟着局势一起发到每部手机上（漏收了下一次也会补上）；下一次投票或天黑时清掉
+function voted(k, s, res, by) { G.vr = { n: Date.now().toString(36), k, s, by, res: Object.fromEntries(Object.entries(res || {}).filter(x => x[1])) }; }
 async function vote(pk) {
   const tk = token;
+  G.vr = null; saveG();
   const voters = aliveSeats().filter(s => s !== G.idiot && !(pk && pk.includes(s)));
   const cands = pk ? pk.filter(s => G.alive[s - 1]) : aliveSeats();
   const head = pk ? `在 ${cands.join('、')} 号之间投票` : '投票放逐';
-  if (pk && !voters.length) { addLog(`第 ${G.night} 天：平票，没有人可以投第二轮，无人出局`); await narrate('没有人可以投票，今天无人出局。'); return drawDay(); }
+  if (pk && !voters.length) { voted('none'); addLog(`第 ${G.night} 天：平票，没有人可以投第二轮，无人出局`); await narrate('没有人可以投票，今天无人出局。'); return drawDay(); }
   const votes = Object.fromEntries(cands.map(s => [s, 0]));
   let res, by = null;
   if (G.remote) {
@@ -2479,7 +2501,7 @@ async function vote(pk) {
   }
   if (tk !== token) return;
   if (res === 'back') return drawDay();
-  if (res === null) { addLog(`第 ${G.night} 天：${pk ? '第二轮没有人投票，' : ''}无人出局`); await narrate('今天无人出局。'); return drawDay(); }
+  if (res === null) { voted('none'); addLog(`第 ${G.night} 天：${pk ? '第二轮没有人投票，' : ''}无人出局`); await narrate('今天无人出局。'); return drawDay(); }
   const max = Math.max(...Object.values(res));
   const top = Object.keys(res).filter(s => res[s] === max).map(Number);
   const detail = Object.keys(res).filter(s => res[s]).map(s => `${s}号 ${res[s]} 票` + (by && by[s] ? `（${by[s].join('、')} 号投）` : '')).join('，');
@@ -2488,6 +2510,7 @@ async function vote(pk) {
   if (tk !== token) return;
   if (top.length > 1) {
     const names = top.map(s => s + ' 号').join('、');
+    voted(pk ? 'tie2' : 'tie', 0, res, by);
     if (pk) { addLog(`第 ${G.night} 天：第二轮还是平票，无人出局（${detail}）`); stage(nar('再次平票') + slate); await speak('再次平票，今天无人出局。'); if (tk !== token) return; await wait(1500); if (tk !== token) return; return drawDay(); }
     addLog(`第 ${G.night} 天：${names}平票（${detail}）`);
     stage(nar('平票') + slate);
@@ -2499,6 +2522,7 @@ async function vote(pk) {
     }
     return vote(top);
   }
+  voted('out', top[0], res, by);
   exile(top[0], pk ? '第二轮：' + detail : detail);
 }
 
@@ -2511,7 +2535,7 @@ function ballot(res, by, max) {
 async function exile(s, detail) {
   const roles = R();
   if (roles[s - 1] === 'idiot' && G.idiot !== s) {
-    G.idiot = s; addLog(`第 ${G.night} 天：${s} 号被投出，翻牌是白痴，免死（${detail}）`); saveG(); drawAlive();
+    G.idiot = s; if (G.vr) G.vr.k = 'idiot'; addLog(`第 ${G.night} 天：${s} 号被投出，翻牌是白痴，免死（${detail}）`); saveG(); drawAlive();
     chime(); stage(slate); speak(`${s} 号被投票出局。${s} 号翻牌，是白痴，免于出局，之后不能投票。`);
     await reveal(tag(s), '白痴 · 免死', 'gold');
     return drawDay();
