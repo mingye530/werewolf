@@ -206,7 +206,7 @@ main:has(#hostGame:not([hidden])) .ver,main:has(#cardBox:not([hidden])) .ver{dis
 .h-turn b{display:block;font:900 min(11cqw,50px)/1.2 var(--serif);color:var(--ink);text-shadow:0 1px 0 #6b4822,0 3px 16px #000}
 .h-turn output{display:block;margin:2px 0 10px;font:900 min(17cqw,76px)/1.1 var(--serif);font-variant-numeric:tabular-nums;color:var(--brass-hi);text-shadow:0 3px 16px #000}
 .h-turn button{min-width:58%}
-.hold.hist:not(.out) .ly{filter:brightness(.5)}
+.hold.hist:has(.ballot):not(.out) .ly{filter:brightness(.5)}
 .hold.hist .h-top{display:flex;flex-direction:column;bottom:calc(max(3vh,14px) + min(24vh,188px) + 5px)}
 .hold.hist .h-top>*{flex:none}
 .hold.hist .h-top>.votes{flex:0 1 auto;pointer-events:auto;margin-top:12px}
@@ -414,7 +414,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .who button span,.pals button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:min(100%,4.4em);overflow:hidden;overflow-wrap:anywhere}
 .pals button{font-size:min(12px,3.25vw)}
 .pals{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 4px;margin-top:14px}
-.fc{display:grid;place-items:center;width:min(46px,100% - 5px);aspect-ratio:1;border-radius:24%;background:#24160d url(img/friends.webp?v=3) 0 0/500% 300%;box-shadow:0 0 0 1.5px var(--brass-lo),0 3px 9px rgba(0,0,0,.6);font-style:normal}
+.fc{display:grid;place-items:center;width:min(46px,100% - 5px);aspect-ratio:1;border-radius:24%;background:#24160d url(img/friends.webp?v=4) 0 0/500% 400%;box-shadow:0 0 0 1.5px var(--brass-lo),0 3px 9px rgba(0,0,0,.6);font-style:normal}
 .fc.tx{background:linear-gradient(#5d3f1f,#2c1a0d);font:900 21px/1 var(--serif);color:var(--brass-hi)}
 .fc.add,.fc.no0{background:rgba(15,9,5,.55);box-shadow:none;border:1.5px dashed rgba(183,140,80,.5);font:400 24px/1 var(--serif);color:var(--dim)}
 .fc.no0{font-weight:900;font-size:18px;color:var(--faint)}
@@ -527,13 +527,15 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .tally button{min-height:44px;padding:0;font-size:23px}
 .tally output{text-align:center;font:900 22px/1 var(--serif);font-variant-numeric:tabular-nums}
 .stage .row.stick:last-child{position:sticky;bottom:calc(-1*max(24px,env(safe-area-inset-bottom)));margin:0 -22px calc(-1*max(24px,env(safe-area-inset-bottom)));padding:16px 22px max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#090604 26%)}
-/* 发言时列出每一轮投票的结果 */
+/* 白天列出还活着的人和每一轮投票的结果 */
 .votes{min-height:0;overflow-y:auto;overscroll-behavior:contain;text-align:left;text-shadow:none;letter-spacing:0;scrollbar-width:none;padding-bottom:16px;-webkit-mask:linear-gradient(#000 calc(100% - 20px),transparent);mask:linear-gradient(#000 calc(100% - 20px),transparent)}
 .votes::-webkit-scrollbar{display:none}
 .votes section+section{margin-top:14px}
 .votes h3{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0 2px;font:600 16px/1.5 var(--serif);color:var(--ink);text-shadow:0 1px 5px #000}
 .votes h3 b{font-weight:600;color:var(--brass-hi)}
 .votes h3 i{font-style:normal;color:var(--dim)}
+.votes .live{display:flex;flex-wrap:wrap;gap:5px 3px;padding-top:4px}
+.votes .live .av{--a:30px;margin:3px 0 1px 4px}
 .votes .ballot{--f:30px;gap:5px;margin:4px 0 0}
 .votes .ballot>div{padding:2px 9px 2px 5px;animation:none}
 .votes section:has(.ballot>p)~section .ballot>p{display:none}
@@ -684,7 +686,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.25-7</p>
+<p class="ver" id="ver">版本 12.25-8</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -965,6 +967,7 @@ const I18N = (() => {
 自爆 / 开枪|Explode / Shoot|Exploser / Tirer
 举牌|Vote card|Carte de vote
 第二轮|Second vote|2e tour
+还活着 %c 人|Still alive: {1}|En vie : {1}
 投票的人|Voters|Votants
 投给|Voted for|Ont choisi
 所有身份|All roles|Tous les rôles
@@ -1305,9 +1308,9 @@ function curCode() {
 const PL = { st: null, doing: null, banner: '', seen: 0, heard: 0, ask: null, sel: -1, mates: {}, done: {}, out: null, timer: 0, ever: {}, hostId: '', taken: [], claim: null, note: '' };
 let DEVID = store.get('lrs-dev'); if (!DEVID) { DEVID = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('lrs-dev', DEVID); }
 // 选座位：联网时先向主持手机认领，它同意了才锁定
-const FRIENDS = ['真心', '口十日月', '杨景然', '特特', '苏菲', '全全', '星星', 'Rita', '张蕊', '赵一蔺', '沐糯朵', '黑米', '黑铭']; // 顺序和 img/friends.webp 里的头像一致：每行五个，共三行
+const FRIENDS = ['真心', '口十日月', '杨景然', '特特', '苏菲', '全全', '星星', 'Rita', '张蕊', '赵一蔺', '沐糯朵', '黑米', '黑铭', '朵朵', '沐沐', '糯米']; // 顺序和 img/friends.webp 里的头像一致：每行五个，共四行
 const esc = t => t.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const face = nm => { const i = FRIENDS.indexOf(nm); return i < 0 ? `<i class="fc tx">${esc([...nm][0] || '')}</i>` : `<i class="fc" style="background-position:${i % 5 * 25}% ${Math.floor(i / 5) * 50}%"></i>`; }; // 名单外的人用名字的第一个字
+const face = nm => { const i = FRIENDS.indexOf(nm); return i < 0 ? `<i class="fc tx">${esc([...nm][0] || '')}</i>` : `<i class="fc" style="background-position:${i % 5 * 25}% ${Math.floor(i / 5) * 100 / 3}%"></i>`; }; // 名单外的人用名字的第一个字
 const cleanName = t => [...String(t == null ? '' : t).replace(/\s+/g, ' ').trim()].slice(0, 12).join(''), myName = () => cleanName(store.get('lrs-name'));
 // 座位号都带上头像。谁坐哪儿由法官手机登记、随房间广播发给大家；认不出是谁就只写号码
 const nameAt = s => { s = +s; try { if (S.view === 'host' || G.phase !== 'setup') return HN.nm[HN.own[s]] || ''; } catch {} const m = PL.room && PL.room.sn; return cleanName(m && m[s] || (s && s === S.seat ? myName() : '')); };
@@ -1536,7 +1539,7 @@ function plGame() {
   const say = st && st.ph !== 'over' && !(st.ph === 'day' && st.sp === S.seat) && PL.say || ''; // 轮到自己时大字已经写了
   $('gameSay').hidden = !say; put($('gameSay'), tags(esc(say)));
   $('skillBtn').hidden = !st || st.ph !== 'day'; $('voteSee').hidden = !st || st.ph !== 'over'; box.classList.toggle('run', !!st);
-  const vh = st && st.ph === 'day' && st.vh || []; box.classList.toggle('hist', !!vh.length); $('gameVotes').hidden = !vh.length; put($('gameVotes'), votesHtml(vh));
+  const vh = st && st.vh || [], day = !!st && st.ph === 'day'; box.classList.toggle('hist', day); $('gameVotes').hidden = !day; put($('gameVotes'), day ? liveHtml(st.alive) + votesHtml(vh) : '');
   const dead = !!st && st.ph !== 'over' && !st.alive[S.seat - 1], mine = !!st && st.ph === 'day' && st.sp === S.seat;
   box.classList.toggle('out', dead);
   $('spTurn').hidden = !mine; $('hSeat').hidden = $('gameSub').hidden = mine; if (mine) { $('spDone').hidden = false; $('spLeft').textContent = spLeft(); }
@@ -1565,6 +1568,7 @@ function plCast() {
 }
 const voteTi = v => ({ out: v.s + ' 号出局', idiot: v.s + ' 号是白痴，免死', tie: '平票', tie2: '再次平票，无人出局', none: '无人出局' })[v.k];
 const voteRows = v => { const max = Math.max(0, ...Object.values(v.res)); return max ? ballot(v.res, v.by, max) : ''; };
+const liveHtml = al => `<section><h3><b>还活着 ${al.filter(Boolean).length} 人</b></h3><div class="live">${al.map((a, i) => a ? av(i + 1) : '').join('')}</div></section>`;
 const votesHtml = l => l.slice().reverse().map(v => `<section><h3><b>第 ${v.d} 天</b>${v.r > 1 ? '<i>第二轮</i>' : ''}<span>${tags(voteTi(v))}</span></h3>${voteRows(v)}</section>`).join(''); // 最新的一轮在最上面
 function plVote() {
   const v = PL.st && PL.st.vr; if (!v) return;
@@ -2536,7 +2540,7 @@ function speakTurn(seat, title, say, more) {
     const end = Date.now() + SPEECH_MS;
     const fin = r => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; HN.sp = 0; $('stage').onclick = null; pushState(); res(r); };
     const w = HN.wait = { speech: true, seat, end, to: [], id: '', iv: 0, fin, cancel: () => fin('cancel'), done() {} };
-    stage(`${nar(title)}<div class="big" id="spT"></div>${(G.vh || []).length ? `<div class="votes">${votesHtml(G.vh)}</div>` : ''}<div class="row"><button class="primary" id="spNext">结束发言</button>${more ? `<button id="spStop">${more}</button>` : ''}</div>`, () => {
+    stage(`${nar(title)}<div class="big" id="spT"></div><div class="votes">${liveHtml(G.alive)}${votesHtml(G.vh || [])}</div><div class="row"><button class="primary" id="spNext">结束发言</button>${more ? `<button id="spStop">${more}</button>` : ''}</div>`, () => {
       $('stage').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'spNext') fin('next'); else if (b.id === 'spStop') fin('stop'); };
     });
     const draw = () => {
