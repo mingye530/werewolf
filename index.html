@@ -684,7 +684,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.25-6</p>
+<p class="ver" id="ver">版本 12.25-7</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1038,8 +1038,8 @@ const I18N = (() => {
 守卫：今晚守护谁？|Guard: who do you protect?|Garde : qui protéger ?
 不守护|Nobody|Personne
 守护|Protect|Protéger
-上局第一晚死的是 %l|First night of last game: {1} died|Première nuit, partie précédente : [le {1} est mort~les {1} sont morts]
-上局第一晚死的是 %l。选的一样才算数|First night of last game: {1} died. You must all pick the same player.|Première nuit, partie précédente : [le {1} est mort~les {1} sont morts]. Choisissez tous le même joueur.
+上局第一晚被杀的是 %l|Attacked on last game’s first night: {1}|Première nuit, partie précédente : [le {1} attaqué~les {1} attaqués]
+上局第一晚被杀的是 %l。选的一样才算数|Attacked on last game’s first night: {1}. You must all pick the same player.|Première nuit, partie précédente : [le {1} attaqué~les {1} attaqués]. Choisissez tous le même joueur.
 昨晚守了 %n|Last night you protected {1}|La nuit dernière, tu as protégé le {1}
 狼人：今晚袭击谁？|Werewolves: who do you attack?|Loups-garous : qui attaquer ?
 空刀（不袭击）|Nobody|Personne
@@ -2353,7 +2353,7 @@ function pushState() { try { if (G.phase !== 'setup' && (G.remote || G.phase ===
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
 const saveOwn = () => { const d = Object.values(HN.own); for (const k of Object.keys(HN.nm)) if (!d.includes(k)) delete HN.nm[k]; store.set('lrs-own', { t: HN.code, own: HN.own, nm: HN.nm }); };
 const setName = m => { const nm = cleanName(m.nm); if (nm && m.dev && HN.own[m.seat] === m.dev && HN.nm[m.dev] !== nm) { HN.nm[m.dev] = nm; saveOwn(); } }; // 坐下的人叫什么
-/* 两局的第一晚不能都杀同一个人：记下最近一局第一晚死的人，下一局第一晚狼人和女巫都不能选。
+/* 两局的第一晚不能都杀同一个人：记下最近一局第一晚被杀的人（不管最后死没死），下一局第一晚狼人和女巫都不能选。
    换座位也认得：先看名字，没有名字看手机，都没有才看座位号。跟着房间广播发出去，下一局换别的手机当法官也有效 */
 const FIRST = 'lrs-first', personAt = s => [HN.nm[HN.own[s]] || '', HN.own[s] || '', s];
 const samePerson = (a, b) => a[0] && b[0] ? a[0] === b[0] : a[1] && b[1] ? a[1] === b[1] : !a[1] && !b[1] && a[2] === b[2];
@@ -2726,7 +2726,7 @@ async function runNight(tk) {
   await narrate('天黑请闭眼。'); if (!live()) return;
   await wait(3000); if (!live()) return;
   let guardT = 0, wolfT = 0, saved = false, poisonT = 0;
-  const spare = night === 1 ? firstSeats() : [], spareTxt = spare.length ? '上局第一晚死的是 ' + spare.map(s => s + ' 号').join('、') : '';
+  const spare = night === 1 ? firstSeats() : [], spareTxt = spare.length ? '上局第一晚被杀的是 ' + spare.map(s => s + ' 号').join('、') : '';
 
   if (has('guard')) {
     turn('guard'); shimmer();
@@ -2795,7 +2795,7 @@ async function runNight(tk) {
   G.night = night;
   const words = [];
   G.nightDead = deaths.map(d => d.seat);
-  if (night === 1) store.set(FIRST, { at: Math.max(Date.now(), firstGet().at + 1), who: G.nightDead.map(personAt) });
+  if (night === 1) store.set(FIRST, { at: Math.max(Date.now(), firstGet().at + 1), who: [...new Set([wolfT, poisonT])].filter(Boolean).map(personAt) }); // 被救活、被守住的也算
   for (const d of deaths) {
     if (died(d.seat)) words.push(d.seat);
     G.alive[d.seat - 1] = false;
