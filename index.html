@@ -206,6 +206,20 @@ main:has(#hostGame:not([hidden])) .ver,main:has(#cardBox:not([hidden])) .ver{dis
 .h-turn b{display:block;font:900 min(11cqw,50px)/1.2 var(--serif);color:var(--ink);text-shadow:0 1px 0 #6b4822,0 3px 16px #000}
 .h-turn output{display:block;margin:2px 0 10px;font:900 min(17cqw,76px)/1.1 var(--serif);font-variant-numeric:tabular-nums;color:var(--brass-hi);text-shadow:0 3px 16px #000}
 .h-turn button{min-width:58%}
+.hold.hist:not(.out) .ly{filter:brightness(.5)}
+.hold.hist .h-top{display:flex;flex-direction:column;bottom:calc(max(3vh,14px) + min(24vh,188px) + 5px)}
+.hold.hist .h-top>*{flex:none}
+.hold.hist .h-top>.votes{flex:0 1 auto;pointer-events:auto;margin-top:12px}
+.hold.hist .h-seat{margin-top:6px}
+.hold.hist .h-seat b{font-size:min(21cqw,10vh)}
+.hold.hist .h-seat .fc{width:min(16cqw,8vh)}
+.hold.hist .h-seat .fc.tx{font-size:min(8cqw,4vh)}
+.hold.hist .h-seat>i{font-size:min(4.6cqw,20px);margin-bottom:min(2cqw,1vh)}
+.hold.hist .h-sub,.hold.hist .h-say{margin-top:4px}
+.hold.hist .h-turn{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 14px;margin-top:6px}
+.hold.hist .h-turn b{font-size:min(8cqw,38px)}
+.hold.hist .h-turn output{margin:0;font-size:min(11cqw,50px)}
+.hold.hist .h-turn button{margin-top:6px}
 .h-zone{position:absolute;left:50%;bottom:max(3vh,14px);width:176px;height:min(24vh,188px);margin-left:-88px;display:grid;place-items:center;cursor:pointer;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .h-pad{position:relative;width:98px;height:98px;border-radius:50%;background:radial-gradient(circle at 38% 28%,#ffe9b8,#e0ad5c 30%,#a87431 62%,#5d3a16 88%);box-shadow:0 6px 20px #000,inset 0 0 0 2px rgba(255,235,190,.34),inset 0 0 0 10px rgba(74,42,12,.34),inset 0 -4px 8px rgba(50,26,6,.7);transition:transform .16s,filter .2s}
 .h-pad svg{position:absolute;inset:26%;width:48%;height:48%;fill:#573312;filter:drop-shadow(0 1.5px 0 rgba(255,236,190,.55))}
@@ -249,6 +263,8 @@ body[data-hold=scan] .h-art{inset:0}
 .lat .g-box h2{font-size:min(10.6cqw,50px);letter-spacing:0}
 .lat .g-box input{letter-spacing:.08em;text-indent:0;text-align:center}
 .lat .h-seat>i{display:none}
+.lat #voteSee{max-width:calc(50% - 74px)}
+@media(max-width:350px){.lat #voteSee{max-width:calc(50% - 64px)}}
 .lat .h-tip{letter-spacing:.03em;font-size:18px;margin-bottom:5px}
 .lat .h-name{font-size:min(14.4cqw,8.6vh);letter-spacing:.01em;text-indent:0;white-space:nowrap}
 .lat .h-team{letter-spacing:.06em;text-indent:0;margin-top:9px}
@@ -262,6 +278,8 @@ body[data-hold=scan] .h-art{inset:0}
 .lat .act .row button{padding:8px min(2.6vw,12px);letter-spacing:.01em;font-size:min(4.5vw,17px)}
 .lat .act p,.lat .h-say,.lat .h-sub{text-wrap:balance}
 @media(max-height:620px){.lat .rv-txt{max-height:68%}}
+.lat .cast-list:has(>:nth-child(13)){--gc:4}
+.lat .cast-list:has(>:nth-child(10)) small{font-size:min(3.3vw,14px)}
 .lat .plac.abs .pln{font-size:min(15vw,10.6vh)}
 
 /* ---------- 举牌（法官手机计票时用） ---------- */
@@ -301,6 +319,7 @@ body[data-hold=scan] .h-art{inset:0}
 @keyframes ready{0%,55%{opacity:.3}}
 .act .row.solo button{flex:1}
 body.acting{overflow:hidden}
+body.acting :is(#v-me,#v-host){visibility:hidden;transition:visibility 0s .35s}
 .wick{position:relative;height:5px;margin:16px 14px 0;border-radius:3px;background:#2b1b10;box-shadow:inset 0 0 0 1px #5a3c1d}
 .wick i{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#8a5c28,#f3d08d);transform-origin:0 50%;transform:scaleX(var(--w,1))}
 .wick b{position:absolute;top:50%;left:calc(var(--w,1)*100%);width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:radial-gradient(closest-side,#fff3cf 8%,rgba(255,184,92,.75) 26%,rgba(255,140,50,.25) 55%,transparent);animation:flick 1.9s ease-in-out infinite}
@@ -453,7 +472,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .fx{position:absolute;left:0;right:0;top:30%;z-index:6;pointer-events:none;display:flex;justify-content:center}
 .rv{width:100%;padding:min(17cqw,76px) 0;text-align:center;background:linear-gradient(transparent,rgba(9,5,4,.8) 27%,rgba(9,5,4,.8) 73%,transparent);animation:rvIn 3.4s ease both}
 .rv>*{animation:rvPop 3.4s ease both}
-.theater:has(.rv) .c-no,.theater:has(.ballot.two,.tally) .c-no{opacity:0}
+.theater:has(.rv) .c-no,.theater:has(.ballot.many,.votes,.tally) .c-no{opacity:0}
 .rvn{font:900 min(26cqw,124px)/1.05 var(--serif);color:#fff3d6;white-space:nowrap;text-shadow:0 1.5px 0 #6b4822,0 0 34px var(--rvc)}
 .rvn:has(.fc){font-size:min(21cqw,100px)}
 .rvs{margin-top:2px;font:900 min(7.4cqw,34px)/1.3 var(--serif);letter-spacing:.1em;color:var(--rvc);text-shadow:0 2px 10px #000}
@@ -478,21 +497,24 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .peace{text-align:center;font:900 min(15cqw,70px)/1.2 var(--serif);letter-spacing:.06em;color:#eaf0ff;text-shadow:0 0 26px rgba(var(--moon),.8);animation:rise 1.2s ease}
 .spark{position:absolute;z-index:4;width:5px;height:5px;border-radius:50%;background:#ffd58d;box-shadow:0 0 10px #ffb154;pointer-events:none;animation:spark 2.8s ease-out forwards}
 @keyframes spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
-.ballot{display:grid;gap:7px 12px;margin:12px 0 4px}
-.ballot.two{grid-template-columns:1fr 1fr}
+.ballot{--f:36px;display:grid;gap:7px;margin:12px 0 4px;text-align:left}
 .act .ballot{margin-top:18px}
-.ballot>div{display:flex;align-items:center;gap:9px;min-height:38px;padding:4px 10px 4px 4px;border:1px solid rgba(125,85,38,.4);border-radius:6px;background:rgba(28,17,9,.72);animation:rise .5s ease calc(var(--i)*70ms) backwards}
-.ballot>div>b{flex:none;display:grid;place-items:center;width:30px;height:33px;padding-bottom:3px;clip-path:var(--shield);background:linear-gradient(#7d5526,#4b2f13);font:900 17px/1 var(--serif);color:var(--ink)}
-.ballot .av{--a:36px;margin:3px 0 1px 5px}
-.ballot span .av{--a:27px;margin:3px 0 1px 3px}
-.ballot span{flex:1;display:flex;flex-wrap:wrap;gap:3px 8px}
-.ballot .top>.av .fc{box-shadow:0 0 0 2px var(--brass-hi)}
-.ballot span>i{font:700 15px/1.2 var(--serif);color:var(--dim)}
+.ballot.many{--f:30px;gap:5px}
+.ballot>p,.stage .ballot>p{display:flex;justify-content:space-between;margin:0 0 -2px;padding:0 0 0 10px;font:600 14px/1.3 var(--serif);text-align:left;color:var(--dim)}
+.ballot>p>span:last-child{width:calc(var(--f) + 72px)}
+.ballot>div{display:flex;align-items:center;gap:9px;padding:5px 10px 4px 7px;border:1px solid rgba(125,85,38,.4);border-radius:6px;background:rgba(28,17,9,.72);animation:rise .5s ease calc(var(--i)*70ms) backwards}
+.ballot b{flex:none;display:grid;place-items:center;width:calc(var(--f)*.86);height:calc(var(--f)*.94);padding-bottom:3px;clip-path:var(--shield);background:linear-gradient(#7d5526,#4b2f13);font:900 17px/1 var(--serif);color:var(--ink)}
+.ballot .av{--a:var(--f);margin:3px 0 1px 4px}
+.ballot span{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px}
+.ballot svg{flex:none;width:24px;height:24px;fill:none;stroke:var(--brass);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ballot u{height:8px;border-radius:4px;background:linear-gradient(90deg,#8a5c28,#c99a55)}
-.ballot>div>em{flex:none;font:900 16px/1 var(--serif);color:var(--dim)}
-.ballot .top{border-color:rgba(243,208,141,.75);background:linear-gradient(90deg,rgba(140,92,38,.5),rgba(28,17,9,.72))}
+.ballot>div>em{flex:none;min-width:34px;text-align:right;font:900 16px/1 var(--serif);color:var(--dim)}
+.ballot .top{border-color:rgba(243,208,141,.75);background:linear-gradient(90deg,rgba(28,17,9,.72),rgba(140,92,38,.5))}
+.ballot .top>.av .fc{box-shadow:0 0 0 2px var(--brass-hi)}
 .ballot .top>b{background:linear-gradient(#fbe3ab,#c8924a);color:#3a1f08}
-.ballot .top>em,.ballot .top span>i{color:var(--brass-hi)}
+.ballot .top>em{color:var(--brass-hi)}
+.lat .ballot>div>em{min-width:54px}
+.lat .ballot>p>span:last-child{width:calc(var(--f) + 92px)}
 .tally{display:grid;grid-template-columns:48px 1fr 46px 1.6em 46px;gap:8px;align-items:center;min-height:54px;border-bottom:1px solid rgba(125,85,38,.34)}
 .tally .av{--a:40px;margin:4px 0 0 5px}
 .order{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:11px 7px;margin-top:14px}
@@ -502,6 +524,19 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .tally button{min-height:44px;padding:0;font-size:23px}
 .tally output{text-align:center;font:900 22px/1 var(--serif);font-variant-numeric:tabular-nums}
 .stage .row.stick:last-child{position:sticky;bottom:calc(-1*max(24px,env(safe-area-inset-bottom)));margin:0 -22px calc(-1*max(24px,env(safe-area-inset-bottom)));padding:16px 22px max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#090604 26%)}
+/* 发言时列出每一轮投票的结果 */
+.votes{min-height:0;overflow-y:auto;overscroll-behavior:contain;text-align:left;text-shadow:none;letter-spacing:0;scrollbar-width:none;padding-bottom:16px;-webkit-mask:linear-gradient(#000 calc(100% - 20px),transparent);mask:linear-gradient(#000 calc(100% - 20px),transparent)}
+.votes::-webkit-scrollbar{display:none}
+.votes section+section{margin-top:14px}
+.votes h3{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0 2px;font:600 16px/1.5 var(--serif);color:var(--ink);text-shadow:0 1px 5px #000}
+.votes h3 b{font-weight:600;color:var(--brass-hi)}
+.votes h3 i{font-style:normal;color:var(--dim)}
+.votes .ballot{--f:30px;gap:5px;margin:4px 0 0}
+.votes .ballot>div{padding:2px 9px 2px 5px;animation:none}
+.votes section:has(.ballot>p)~section .ballot>p{display:none}
+.stage:has(.votes){display:flex;flex-direction:column;padding-top:64px}
+.stage:has(.votes)>*{flex:none}
+.stage>.votes{flex:0 1 auto;min-height:96px;margin-top:8px}
 .cast-list{--gc:3;display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:4px 0 14px}
 .cast-list span{flex:0 0 calc((100% - (var(--gc) - 1)*9px)/var(--gc));position:relative;overflow:hidden;border-radius:9px;border:1px solid #4a3118;background:#0b0c12}
 .cast-list img{display:block;width:100%;aspect-ratio:1/1.08;object-fit:cover;object-position:50% 24%}
@@ -565,12 +600,13 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 <div class="h-sub" id="gameSub"></div>
 <div class="h-turn" id="spTurn" hidden><b>轮到你发言</b><output id="spLeft"></output><button id="spDone" class="primary">发言完毕</button></div>
 <div class="h-say" id="gameSay" hidden></div>
+<div class="votes" id="gameVotes" hidden></div>
 </div>
 <div class="h-tip" aria-hidden="true">按住看身份</div>
 <div class="h-zone" id="holdZone" role="button" tabindex="0" aria-label="按住看身份，松手隐藏"><div class="h-pad" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.5 2.2A10 10 0 1 0 21.8 15.6 8.6 8.6 0 0 1 15.5 2.2Z"/></svg></div></div>
 <button class="h-side" id="skillBtn" hidden>自爆 / 开枪</button>
 <button class="h-side" id="voteOpen" hidden>举牌</button>
-<button class="h-side" id="voteSee" hidden>投票结果</button>
+<button class="h-side" id="voteSee" hidden>所有身份</button>
 <button class="h-side" id="changeSeat" hidden>换座位</button>
 <button id="toHost" class="toCard" type="button" hidden>法官</button>
 <p class="netdot" id="netMsg" hidden></p>
@@ -644,7 +680,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.25-4</p>
+<p class="ver" id="ver">版本 12.25-5</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -924,7 +960,10 @@ const I18N = (() => {
 按住看身份，松手隐藏|Hold to see your role, release to hide it|Appuie pour voir ton rôle, relâche pour le cacher
 自爆 / 开枪|Explode / Shoot|Exploser / Tirer
 举牌|Vote card|Carte de vote
-投票结果|Vote results|Résultat du vote
+第二轮|Second vote|2e tour
+投票的人|Voters|Votants
+投给|Voted for|Ont choisi
+所有身份|All roles|Tous les rôles
 换座位|Change seat|Changer de place
 弃票|Abstain|S’abstenir
 收起|Close|Fermer
@@ -941,7 +980,7 @@ const I18N = (() => {
 夜里在主持手机上操作|At night, play on the host’s phone|La nuit, joue sur le téléphone du meneur
 等待开局|Waiting for the game to start|En attente du début de la partie
 好人获胜|The village wins!|Le village gagne !
-狼人获胜|The werewolves win!|Les loups-garous gagnent !
+狼人获胜|The werewolves win!|Les loups gagnent !
 %n发言中 %s · 你已出局|{1} is speaking {2} · You are out|Le {1} parle {2} · Tu es hors jeu
 %n发言中 %s|{1} is speaking {2}|Le {1} parle {2}
 %n发言中|{1} is speaking|Le {1} parle
@@ -974,7 +1013,7 @@ const I18N = (() => {
 可以点“自爆 / 开枪”自爆：自己出局，没有遗言，马上进入黑夜。|Tap “Explode / Shoot” to explode: you are out, with no last words, and night falls at once.|Touche « Exploser / Tirer » pour exploser : tu es hors jeu, sans dernières paroles, et la nuit tombe tout de suite.
 神职全部出局，或者村民全部出局。屠城模式要好人全部出局。|All special roles are out, or all villagers are out. In total mode, everyone who isn’t a wolf must be out.|Tous les rôles spéciaux sont éliminés, ou tous les villageois. En mode total, il faut éliminer tous ceux qui ne sont pas des loups.
 查验一个人，知道这个人是好人还是狼人。|Check one player to learn whether they are a werewolf.|Sonde un joueur pour savoir si c’est un loup-garou.
-有一瓶解药、一瓶毒药，整局各用一次，同一晚只能用一瓶。|You have one antidote and one poison. Each works once per game, and only one per night.|Tu as un antidote et un poison. Chacun sert une seule fois par partie, et un seul par nuit.
+有一瓶解药、一瓶毒药，整局各用一次，同一晚两瓶都可以用。|You have one antidote and one poison. Each works once per game, and you may use both on the same night.|Tu as un antidote et un poison. Chacun sert une seule fois par partie, et tu peux utiliser les deux la même nuit.
 救当晚被袭击的人，只有第一晚能救自己。用掉以后，就不再知道谁被袭击。|Saves the player attacked that night. You can save yourself only on the first night. Once it is used, you no longer learn who is attacked.|Sauve le joueur attaqué cette nuit-là. Tu ne peux te sauver toi-même que la première nuit. Une fois utilisé, tu ne sais plus qui est attaqué.
 毒死一个人，守卫也挡不住。|Kills one player. Even the Guard can’t stop it.|Tue un joueur. Même le Garde ne peut pas l’empêcher.
 被狼人袭击或被投票出局，可以开枪带走一个人。被女巫毒死就不能开枪。|If the wolves kill you or you are voted out, you may shoot one player. If the Witch poisons you, you can’t.|Si les loups te tuent ou si le vote t’élimine, tu peux tirer sur un joueur. Si la Sorcière t’empoisonne, tu ne peux pas.
@@ -1361,8 +1400,8 @@ function plOn(m) {
     PL.seen = m.on ? Date.now() : 0; PL.st = m.on && m.ph ? m : null; if (m.on) PL.banner = ''; else PL.say = '';
     PL.spEnd = m.on && m.spl ? Date.now() + m.spl : 0;
     if (!m.on) { PL.ask = null; outEnd(); plDraw(); }
-    else if (PL.ask && PL.ask.local && PL.ask.local !== 'vote' && !plSkillKind()) { PL.ask = null; plDraw(); }
-    plVoted(m, sp0);
+    else if (PL.ask && PL.ask.local && !['vote', 'cast'].includes(PL.ask.local) && !plSkillKind()) { PL.ask = null; plDraw(); }
+    plVoted(m, sp0); plEnded();
     plMsg(); plGame(); plDay(); wakeSync(); plAmb(m); return;
   }
   if (m.t === 'fx') { plFx(m); return; }
@@ -1423,12 +1462,12 @@ function plMates() {
   put(el, tags(esc(t)));
 }
 function plDay() { // 白天投票时身后是晨光里的城堡，夜里保持黑
-  const lit = !!PL.ask && !!PL.st && (PL.st.ph === 'day' || PL.ask.local === 'vote'), box = $('act');
+  const lit = !!PL.ask && !!PL.st && (PL.st.ph === 'day' || PL.ask.local === 'vote' || (PL.ask.local === 'cast' && PL.st.win === 'good')), box = $('act');
   box.classList.toggle('day', lit); if (lit) box.style.setProperty('--pic', `url("${pic('c' + String(PL.st.alive.length).padStart(2, '0') + 'd')}")`);
 }
 // 选人页里带头像的部分。刚打开页面时，操作可能比“谁坐哪儿”先到，名单到了再补画一次；已经选的、正在打的字都不动
 function plFaces() {
-  const a = PL.ask; if (a && a.local === 'vote') return plVote();
+  const a = PL.ask; if (a && a.local === 'vote') return plVote(); if (a && a.local === 'cast') return plCast();
   if (!a || a.kind !== 'pick') return;
   put($('actGrid'), a.seats.map(s => seatBtn(s, a.disabled.includes(s) || (a.noSelf && s === S.seat))).join(''));
   if (a.text) put($('actTxt'), tags(a.text));
@@ -1491,7 +1530,8 @@ function plGame() {
   $('voteOpen').hidden = !cards; if (!cards) $('voteBox').hidden = true;
   const say = st && st.ph !== 'over' && !(st.ph === 'day' && st.sp === S.seat) && PL.say || ''; // 轮到自己时大字已经写了
   $('gameSay').hidden = !say; put($('gameSay'), tags(esc(say)));
-  $('skillBtn').hidden = !st || st.ph !== 'day'; $('voteSee').hidden = !st || !st.vr; box.classList.toggle('run', !!st);
+  $('skillBtn').hidden = !st || st.ph !== 'day'; $('voteSee').hidden = !st || st.ph !== 'over'; box.classList.toggle('run', !!st);
+  const vh = st && st.ph === 'day' && st.vh || []; box.classList.toggle('hist', !!vh.length); $('gameVotes').hidden = !vh.length; put($('gameVotes'), votesHtml(vh));
   const dead = !!st && st.ph !== 'over' && !st.alive[S.seat - 1], mine = !!st && st.ph === 'day' && st.sp === S.seat;
   box.classList.toggle('out', dead);
   $('spTurn').hidden = !mine; $('hSeat').hidden = $('gameSub').hidden = mine; if (mine) { $('spDone').hidden = false; $('spLeft').textContent = spLeft(); }
@@ -1500,17 +1540,30 @@ function plGame() {
     : st.ph === 'over' ? (st.win === 'good' ? '好人获胜' : '狼人获胜')
     : st.ph === 'day' && st.sp ? st.sp + ' 号发言中 ' + spLeft() + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '已翻牌，不能投票' : st.ph === 'day' ? '' : '天黑请闭眼')));
 }
-// 投票结果：法官公布时自动打开；轮到自己发言、下一次投票、天黑时自动收起。法官手机的大屏上已经有了，就不再盖一层
+// 投票结果：法官公布时自动打开；有人开始发言（那时每一轮的结果都列在身份卡上）、下一次投票、天黑时自动收起。法官手机的大屏上已经有了，就不再盖一层
 function plVoted(m, sp0) {
   const v = m.on && m.vr;
-  if (PL.ask && PL.ask.local === 'vote' && (!v || v.n !== PL.vr || (m.sp === S.seat && sp0 !== S.seat))) { PL.ask = null; plDraw(); }
+  if (PL.ask && PL.ask.local === 'vote' && (!v || v.n !== PL.vr || (m.sp && m.sp !== sp0))) { PL.ask = null; plDraw(); }
   if (!v || v.n === PL.vr || (PL.ask && !PL.ask.local)) return;
-  PL.vr = v.n; if (m.sp !== S.seat && !LOOP()) plVote();
+  PL.vr = v.n; if (!m.sp && !LOOP()) plVote();
 }
+// 一局结束：每部手机自动打开所有人的身份，收起后点右下角还能再看。法官手机的大屏上已经有了，就不再盖一层
+const castList = (roles, alive) => `<div class="cast-list">${roles.map((k, i) => `<span class="${alive[i] ? '' : 'd'}"><img src="${pic('pt-' + k)}" alt="">${nameAt(i + 1) ? av(i + 1) : `<b>${i + 1}</b>`}<small>${roleInfo(k).n}</small></span>`).join('')}</div>`;
+function plEnded() {
+  if (!PL.st || PL.st.ph !== 'over' || PL.over === S.code) return;
+  PL.over = S.code; if (!LOOP()) plCast();
+}
+function plCast() {
+  const st = PL.st, p = parseCode(S.code); if (!p || !st || st.ph !== 'over') return;
+  PL.ask = { id: 'cast', local: 'cast', kind: 'choose', html: nar(st.win === 'good' ? '好人获胜' : '狼人获胜') + castList(deal(p), st.alive), options: [['收起', 'no', 'primary']] };
+  PL.sel = -1; PL.mates = {}; hideCard(); closePlac(); plDraw();
+}
+const voteTi = v => ({ out: v.s + ' 号出局', idiot: v.s + ' 号是白痴，免死', tie: '平票', tie2: '再次平票，无人出局', none: '无人出局' })[v.k];
+const voteRows = v => { const max = Math.max(0, ...Object.values(v.res)); return max ? ballot(v.res, v.by, max) : ''; };
+const votesHtml = l => l.slice().reverse().map(v => `<section><h3><b>第 ${v.d} 天</b>${v.r > 1 ? '<i>第二轮</i>' : ''}<span>${tags(voteTi(v))}</span></h3>${voteRows(v)}</section>`).join(''); // 最新的一轮在最上面
 function plVote() {
   const v = PL.st && PL.st.vr; if (!v) return;
-  const max = Math.max(0, ...Object.values(v.res)), t = { out: v.s + ' 号出局', idiot: v.s + ' 号是白痴，免死', tie: '平票', tie2: '再次平票，无人出局', none: '无人出局' }[v.k];
-  PL.ask = { id: 'vote', local: 'vote', kind: 'choose', html: nar(t) + (max ? ballot(v.res, v.by, max) : ''), options: [['收起', 'no', 'primary']] };
+  PL.ask = { id: 'vote', local: 'vote', kind: 'choose', html: nar(voteTi(v)) + voteRows(v), options: [['收起', 'no', 'primary']] };
   PL.sel = -1; PL.mates = {}; hideCard(); closePlac(); plDraw();
 }
 function plSkill() {
@@ -1535,6 +1588,26 @@ for (const t of ['touchstart', 'touchend', 'touchcancel']) document.addEventList
   fingers = e.touches.length;
   if (t === 'touchstart') PL.held = 0; else if (PL.held && !fingers) setTimeout(() => { PL.held = 0; }, 400);
 }, { capture: true, passive: true });
+// 有时手机报告了手指按下、抬起，却不给“点击”：比如握手机的手有一根手指搭在屏幕边上。只等点击的话，按钮就怎么点都没反应，要等到时间走完。
+// 所以手指在按钮上按下、又在同一个按钮上抬起，就直接算数；没有手指信号的（鼠标、键盘）才等点击。按位置找按钮，不看手机说点到了谁
+const TAP = { down: {}, at: 0 }, tapKey = b => b.id + '|' + b.dataset.s + '|' + b.dataset.v;
+// 身份卡上的按钮（发言完毕、自爆 / 开枪）也一样
+const tapBtn = t => !PL.ask ? ((document.elementFromPoint(t.clientX, t.clientY) || document.body).closest('#card button:not(:disabled)')) : [...$('act').querySelectorAll('button:not(:disabled)')].find(b => { const r = b.getBoundingClientRect(); return t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom; });
+function tapUp(e) {
+  for (const t of e.changedTouches) {
+    const d = TAP.down[t.identifier]; delete TAP.down[t.identifier];
+    if (!d || PL.shown !== d.ask || Date.now() - PL.shownAt < FRESH_MS || Math.hypot(t.clientX - d.x, t.clientY - d.y) > 16) continue;
+    const b = tapBtn(t); if (!b || tapKey(b) !== d.key) continue;
+    if (e.cancelable) e.preventDefault(); Object.assign(TAP, { at: Date.now(), x: t.clientX, y: t.clientY }); b.click(); return;
+  }
+}
+document.addEventListener('touchstart', e => {
+  for (const t of e.changedTouches) { const b = tapBtn(t); if (b && b.id !== 'chatSend') TAP.down[t.identifier] = { ask: PL.shown, key: tapKey(b), x: t.clientX, y: t.clientY }; else delete TAP.down[t.identifier]; }
+  if (Object.keys(TAP.down).length) e.target.addEventListener('touchend', tapUp, { once: true, passive: false }); // 按着时这一块要是重画了，抬起的信号只会送到原来那个元素
+}, { capture: true, passive: true });
+document.addEventListener('touchend', tapUp, { capture: true, passive: false });
+document.addEventListener('touchcancel', e => { for (const t of e.changedTouches) delete TAP.down[t.identifier]; }, true);
+addEventListener('click', e => { if (e.detail && Date.now() - TAP.at < 500 && Math.hypot(e.clientX - TAP.x, e.clientY - TAP.y) < 24) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // 已经算过的那一下，手机随后补来的点击不再算，免得点到后面的页面
 $('act').onclick = e => {
   const a = PL.ask, b = e.target.closest('button'); if (!a || !b || b.disabled) return;
   if (e.detail && (PL.held || Date.now() - PL.shownAt < FRESH_MS)) { PL.held = 0; return; }
@@ -1777,7 +1850,7 @@ $('plac').onclick = closePlac;
 $('voteOpen').onclick = () => { $('voteBox').hidden = false; };
 $('voteClose').onclick = () => { $('voteBox').hidden = true; };
 $('plac').onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closePlac(); } };
-$('skillBtn').onclick = plSkill; $('voteSee').onclick = () => { if (!PL.ask) plVote(); };
+$('skillBtn').onclick = plSkill; $('voteSee').onclick = () => { if (!PL.ask) plCast(); };
 $('spDone').onclick = () => { $('spDone').hidden = true; plDo('spoke', 0); };
 $('changeSeat').onclick = () => { const p = parseCode(S.code); if (p && lockedSeat(p)) return; S.seat = 0; revealed = false; saveUI(); renderMe(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) hideCard(); });
@@ -1788,7 +1861,7 @@ const GOOD_WIN = ['获胜', '狼人全部出局。'];
 const PLAY = {
   wolf: [['夜里', '和狼队友商量，袭击一个人，也可以空刀。大家选的一样才算数。'], ['白天', '可以点“自爆 / 开枪”自爆：自己出局，没有遗言，马上进入黑夜。'], ['获胜', '神职全部出局，或者村民全部出局。屠城模式要好人全部出局。']],
   seer: [['夜里', '查验一个人，知道这个人是好人还是狼人。'], GOOD_WIN],
-  witch: [['夜里', '有一瓶解药、一瓶毒药，整局各用一次，同一晚只能用一瓶。'], ['解药', '救当晚被袭击的人，只有第一晚能救自己。用掉以后，就不再知道谁被袭击。'], ['毒药', '毒死一个人，守卫也挡不住。'], GOOD_WIN],
+  witch: [['夜里', '有一瓶解药、一瓶毒药，整局各用一次，同一晚两瓶都可以用。'], ['解药', '救当晚被袭击的人，只有第一晚能救自己。用掉以后，就不再知道谁被袭击。'], ['毒药', '毒死一个人，守卫也挡不住。'], GOOD_WIN],
   hunter: [['出局时', '被狼人袭击或被投票出局，可以开枪带走一个人。被女巫毒死就不能开枪。'], GOOD_WIN],
   guard: [['夜里', '守护一个人，当晚不会被狼人杀死，也可以守自己。'], ['注意', '不能连续两晚守同一个人。守卫和解药落在同一个人身上，这个人还是会死。'], GOOD_WIN],
   idiot: [['白天', '第一次被投票出局时翻牌，免于出局，之后不能再投票。'], ['夜里', '没有行动，被袭击照样会死。'], ['胜负', '既算神职，也算村民。'], GOOD_WIN],
@@ -2125,7 +2198,7 @@ document.addEventListener('visibilitychange', () => { if (A.ctx && G.phase === '
 setInterval(() => { if (G.phase === 'setup' && (A.scene || A.kind) && (!S.seat || !plLive())) plHush(); }, 3000); // 听不到法官手机了就停
 
 /* ---------- 主持手机 ---------- */
-const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false, deadN: 0, spoke: 0, vr: null, cured: null });
+const freshGame = () => ({ phase: 'setup', code: '', rule: 'side', voice: true, alive: [], potions: { save: true, poison: true }, lastGuard: 0, night: 0, idiot: 0, hunterCan: 0, log: [], dawn: '', sfx: true, remote: false, deadN: 0, spoke: 0, vr: null, vh: [], cured: null });
 let G;
 const loadG = () => {
   G = Object.assign(freshGame(), isJudge() && store.get('lrs-judge') || {});
@@ -2269,9 +2342,9 @@ const HN = { nm: {}, sp: 0, kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, 
 // 局势广播：第几天、谁还活着。夜里结算到宣布死讯之间先不更新，免得手机比播报先知道
 function stateMsg() {
   if (HN.hush && HN.last) return HN.last;
-  return HN.last = { t: 'state', on: true, ph: G.phase === 'resume' ? 'night' : G.phase, n: G.night, alive: G.alive.slice(), idiot: G.idiot, win: G.winner || '', shoot: G.hunterCan, fx: !!G.far && G.sfx !== false, lp: A.kind || '', vr: G.vr || null, sp: HN.sp || 0, spl: HN.wait && HN.wait.speech ? Math.max(0, HN.wait.end - Date.now()) : 0 };
+  return HN.last = { t: 'state', on: true, ph: G.phase === 'resume' ? 'night' : G.phase, n: G.night, alive: G.alive.slice(), idiot: G.idiot, win: G.winner || '', shoot: G.hunterCan, fx: !!G.far && G.sfx !== false, lp: A.kind || '', vr: G.vr || null, vh: G.phase === 'day' ? G.vh || [] : [], sp: HN.sp || 0, spl: HN.wait && HN.wait.speech ? Math.max(0, HN.wait.end - Date.now()) : 0 };
 }
-function pushState() { try { if (G.phase !== 'setup' && G.remote && hostWatching()) Net.send(stateMsg()); } catch {} }
+function pushState() { try { if (G.phase !== 'setup' && (G.remote || G.phase === 'over') && hostWatching()) Net.send(stateMsg()); } catch {} }
 // 座位由主持手机登记：每个座位记下第一部认领它的手机，别的手机再来认领就拒绝
 const saveOwn = () => { const d = Object.values(HN.own); for (const k of Object.keys(HN.nm)) if (!d.includes(k)) delete HN.nm[k]; store.set('lrs-own', { t: HN.code, own: HN.own, nm: HN.nm }); };
 const setName = m => { const nm = cleanName(m.nm); if (nm && m.dev && HN.own[m.seat] === m.dev && HN.nm[m.dev] !== nm) { HN.nm[m.dev] = nm; saveOwn(); } }; // 坐下的人叫什么
@@ -2435,7 +2508,7 @@ function hostDo(m) {
   }
 }
 /* 发言计时：一个人发言，限时 2 分钟。主持手机上点“结束发言”，或者发言的人在自己手机上点“发言完毕”，或者时间到，就结束。
-   前三个出局的人有遗言（夜里死的、被投出去的、被猎人带走的都算；自爆的狼人占一个名额但没有遗言） */
+   最先出局的几个人有遗言：6 人局两个，9 人局三个，12 人局四个，也就是每三个人一个名额（夜里死的、被投出去的、被猎人带走的都算；自爆的狼人占一个名额但没有遗言） */
 const SPEECH_MS = 120000;
 // 女巫、预言家夜里的操作限时：做选择 30 秒，只是看一眼结果的 15 秒。到时间算不操作
 const ACT_MS = 30000, SEE_MS = 15000;
@@ -2448,7 +2521,7 @@ function speakTurn(seat, title, say, more) {
     const end = Date.now() + SPEECH_MS;
     const fin = r => { if (HN.wait !== w) return; clearInterval(w.iv); HN.wait = null; HN.sp = 0; $('stage').onclick = null; pushState(); res(r); };
     const w = HN.wait = { speech: true, seat, end, to: [], id: '', iv: 0, fin, cancel: () => fin('cancel'), done() {} };
-    stage(`${nar(title)}<div class="big" id="spT"></div><div class="row"><button class="primary" id="spNext">结束发言</button>${more ? `<button id="spStop">${more}</button>` : ''}</div>`, () => {
+    stage(`${nar(title)}<div class="big" id="spT"></div>${(G.vh || []).length ? `<div class="votes">${votesHtml(G.vh)}</div>` : ''}<div class="row"><button class="primary" id="spNext">结束发言</button>${more ? `<button id="spStop">${more}</button>` : ''}</div>`, () => {
       $('stage').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'spNext') fin('next'); else if (b.id === 'spStop') fin('stop'); };
     });
     const draw = () => {
@@ -2459,7 +2532,7 @@ function speakTurn(seat, title, say, more) {
     HN.sp = seat; w.iv = setInterval(draw, 250); draw(); pushState(); speak(say);
   });
 }
-const died = s => { G.deadN = (G.deadN || 0) + 1; return G.deadN <= 3; }; // 返回这个人有没有遗言
+const died = s => { G.deadN = (G.deadN || 0) + 1; return G.deadN <= Math.floor(G.alive.length / 3); }; // 返回这个人有没有遗言
 async function lastWords(seats, tk) {
   for (const s of seats) {
     const r = await speakTurn(s, `${s} 号遗言`, `${s} 号请留遗言。`);
@@ -2675,7 +2748,7 @@ async function runNight(tk) {
         }
       } else info = G.cured ? `解药第 ${G.cured[0]} 晚用在了 ${G.cured[1]} 号身上` : '解药已用完';
       if (!live()) return;
-      if (!saved && G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info || spareTxt, none: '不用毒药', disabled: [w, ...spare], confirmWord: '毒', limit: ACT_MS });
+      if (G.potions.poison) poisonT = await pickBy('witch', { title: '要用毒药吗？', text: info || spareTxt, none: '不用毒药', disabled: [w, ...spare], confirmWord: '毒', limit: ACT_MS });
       loop('');
     } else await idle();
     if (!live()) return;
@@ -2764,15 +2837,16 @@ function drawDay() {
 }
 
 // pk：第二轮。只在平票的人之间投，平票的人自己不投，不能弃票；再平票就无人出局
-// 这一轮的投票结果，跟着局势一起发到每部手机上（漏收了下一次也会补上）；下一次投票或天黑时清掉
-function voted(k, s, res, by) { G.vr = { n: Date.now().toString(36), k, s, by, res: Object.fromEntries(Object.entries(res || {}).filter(x => x[1])) }; }
+// 这一轮的投票结果，跟着局势一起发到每部手机上（漏收了下一次也会补上）；下一次投票或天黑时清掉。
+// G.vh 是整局每一轮的结果，发言时列在每部手机上
+function voted(k, s, res, by, pk) { G.vr = { n: Date.now().toString(36), d: G.night, r: pk ? 2 : 1, k, s, by, res: Object.fromEntries(Object.entries(res || {}).filter(x => x[1])) }; (G.vh = G.vh || []).push(G.vr); }
 async function vote(pk) {
   const tk = token;
   G.vr = null; saveG(); hushCarol();
   const voters = aliveSeats().filter(s => s !== G.idiot && !(pk && pk.includes(s)));
   const cands = pk ? pk.filter(s => G.alive[s - 1]) : aliveSeats();
   const head = pk ? `在 ${cands.join('、')} 号之间投票` : '投票放逐';
-  if (pk && !voters.length) { voted('none'); addLog(`第 ${G.night} 天：平票，没有人可以投第二轮，无人出局`); await narrate('没有人可以投票，今天无人出局。'); return drawDay(); }
+  if (pk && !voters.length) { voted('none', 0, null, null, pk); addLog(`第 ${G.night} 天：平票，没有人可以投第二轮，无人出局`); await narrate('没有人可以投票，今天无人出局。'); return drawDay(); }
   const votes = Object.fromEntries(cands.map(s => [s, 0]));
   let res, by = null;
   if (G.remote) {
@@ -2814,7 +2888,7 @@ async function vote(pk) {
   }
   if (tk !== token) return;
   if (res === 'back') return drawDay();
-  if (res === null) { voted('none'); addLog(`第 ${G.night} 天：${pk ? '第二轮没有人投票，' : ''}无人出局`); await narrate('今天无人出局。'); return drawDay(); }
+  if (res === null) { voted('none', 0, null, null, pk); addLog(`第 ${G.night} 天：${pk ? '第二轮没有人投票，' : ''}无人出局`); await narrate('今天无人出局。'); return drawDay(); }
   const max = Math.max(...Object.values(res));
   const top = Object.keys(res).filter(s => res[s] === max).map(Number);
   const detail = Object.keys(res).filter(s => res[s]).map(s => `${s}号 ${res[s]} 票` + (by && by[s] ? `（${by[s].join('、')} 号投）` : '')).join('，');
@@ -2823,7 +2897,7 @@ async function vote(pk) {
   if (tk !== token) return;
   if (top.length > 1) {
     const names = top.map(s => s + ' 号').join('、');
-    voted(pk ? 'tie2' : 'tie', 0, res, by);
+    voted(pk ? 'tie2' : 'tie', 0, res, by, pk);
     if (pk) { addLog(`第 ${G.night} 天：第二轮还是平票，无人出局（${detail}）`); stage(nar('再次平票') + slate); await speak('再次平票，今天无人出局。'); if (tk !== token) return; await wait(1500); if (tk !== token) return; return drawDay(); }
     addLog(`第 ${G.night} 天：${names}平票（${detail}）`);
     stage(nar('平票') + slate);
@@ -2835,14 +2909,15 @@ async function vote(pk) {
     }
     return vote(top);
   }
-  voted('out', top[0], res, by);
+  voted('out', top[0], res, by, pk);
   exile(top[0], pk ? '第二轮：' + detail : detail);
 }
 
 let slate = ''; // 这一轮的票型，公布结果时放在大字下面
+// 一行一个被投的人：左边是投票的人，箭头指向投给了谁。头像一样大，免得看不出是谁投谁。手工记票时不知道是谁投的，只画票数
 function ballot(res, by, max) {
-  const l = Object.keys(res).filter(s => res[s]).sort((a, b) => res[b] - res[a] || a - b);
-  return `<div class="ballot${l.length > 6 ? ' two' : ''}">${l.map((s, i) => `<div class="${res[s] === max ? 'top' : ''}" style="--i:${i}">${nameAt(s) ? av(s) : `<b>${s}</b>`}<span>${by && by[s] ? by[s].map(v => nameAt(v) ? av(v) : `<i>${v}</i>`).join('') : `<u style="width:${res[s] / max * 100}%"></u>`}</span><em>${res[s]} 票</em></div>`).join('')}</div>`;
+  const l = Object.keys(res).filter(s => res[s]).sort((a, b) => res[b] - res[a] || a - b), who = s => nameAt(s) ? av(s) : `<b>${s}</b>`;
+  return `<div class="ballot${l.length > 6 ? ' many' : ''}${by ? '' : ' hand'}">${by ? '<p><span>投票的人</span><span>投给</span></p>' : ''}${l.map((s, i) => `<div class="${res[s] === max ? 'top' : ''}" style="--i:${i}">${by ? `<span>${(by[s] || []).map(who).join('')}</span><svg viewBox="0 0 24 24" aria-label="投给"><path d="M3 12h16m-6-6 6 6-6 6"/></svg>${who(s)}` : `${who(s)}<span><u style="width:${res[s] / max * 100}%"></u></span>`}<em>${res[s]} 票</em></div>`).join('')}</div>`;
 }
 
 async function exile(s, detail) {
@@ -2915,9 +2990,8 @@ async function boomDo(s) {
 
 function drawOver() {
   const roles = R();
-  stage(`${nar(G.winner === 'good' ? '好人获胜' : '狼人获胜')}<div id="oList"></div>
-  <div class="row"><button id="oShow">公布所有身份</button><button class="primary" id="oNew">去开下一局</button></div>`, () => {
-    $('oShow').onclick = () => { $('oShow').hidden = true; $('oList').innerHTML = `<div class="cast-list">${roles.map((k, i) => `<span class="${G.alive[i] ? '' : 'd'}"><img src="${pic('pt-' + k)}" alt="">${nameAt(i + 1) ? av(i + 1) : `<b>${i + 1}</b>`}<small>${roleInfo(k).n}</small></span>`).join('')}</div>`; $('stage').scrollTop = 0; };
+  stage(`${nar(G.winner === 'good' ? '好人获胜' : '狼人获胜')}${castList(roles, G.alive)}
+  <div class="row"><button class="primary" id="oNew">去开下一局</button></div>`, () => {
     $('oNew').onclick = () => { scene('off'); turn(''); newRound(); G.phase = 'setup'; saveG(); renderHost(); show(); showStep(2, true); };
   });
 }
