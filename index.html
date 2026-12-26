@@ -239,6 +239,9 @@ html.dual{scroll-snap-type:y proximity}
 html.dual .scene,html.dual .theater{scroll-snap-align:start}
 .toCard{position:absolute;right:62px;top:max(12px,env(safe-area-inset-top));min-height:40px;padding:4px 12px;font-size:14px;z-index:3}
 #toHost{right:14px}
+#redeal{left:14px;right:auto}
+@media(max-width:350px){#redeal{padding:4px 8px;font-size:13px}}
+#roomAct [data-a]{white-space:nowrap}
 /* 翻开时盖在牌上面的一层：画面和文字只在按住时才存在 */
 .h-ring{position:fixed;left:0;top:0;width:132px;height:132px;margin:-66px 0 0 -66px;z-index:97;pointer-events:none;opacity:0}
 .h-ring circle{fill:none;stroke:rgb(var(--moon));stroke-width:2.4;stroke-linecap:round;stroke-dasharray:345;stroke-dashoffset:345}
@@ -641,6 +644,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 <div class="hstep room" data-step="2" hidden>
 <div class="scene">
 <div class="cast" id="roomCast"></div>
+<button class="toCard" id="redeal" type="button" hidden>重新分配身份</button>
 <button class="menuBtn" id="setBtn" type="button" aria-label="设置"><i></i></button>
 <button class="toCard" id="toCard0" type="button" hidden>我的身份</button>
 <div class="low">
@@ -680,7 +684,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.25-5</p>
+<p class="ver" id="ver">版本 12.25-6</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -973,6 +977,7 @@ const I18N = (() => {
 上一个角色|Previous role|Rôle précédent
 下一个角色|Next role|Rôle suivant
 关闭|Close|Fermer
+身份已重新分配，请再看一次|Roles were dealt again: check yours|Les rôles ont changé : regarde le tien
 新的一局|New game|Nouvelle partie
 游戏结束|Game over|Partie terminée
 第 %c 天|Day {1}|Jour {1}
@@ -1347,7 +1352,7 @@ function plRoom(m) {
     S.code = np.code; pendingSeat = 0; revealed = false; PL.note = ''; PL.banner = ''; claimEnd();
     PL.st = null; PL.seen = 0; PL.ask = null; outEnd(); plDraw();
     let seat = lockedSeat(np);
-    if (!seat && m.own) for (const k of Object.keys(m.own)) if (m.own[k] === DEVID && +k <= np.n) { seat = +k; writeLock(np, seat); PL.banner = '你还是 ' + seat + ' 号'; }
+    if (!seat && m.own) for (const k of Object.keys(m.own)) if (m.own[k] === DEVID && +k <= np.n) { seat = +k; writeLock(np, seat); PL.banner = m.re ? '身份已重新分配，请再看一次' : '你还是 ' + seat + ' 号'; }
     S.seat = seat || 0; saveUI();
     PL.heard = Date.now(); PL.hostId = m.h || ''; PL.ever[np.code] = 1; PL.room = m; PL.taken = m.taken || [];
     renderMe(); route(); return;
@@ -1535,7 +1540,7 @@ function plGame() {
   const dead = !!st && st.ph !== 'over' && !st.alive[S.seat - 1], mine = !!st && st.ph === 'day' && st.sp === S.seat;
   box.classList.toggle('out', dead);
   $('spTurn').hidden = !mine; $('hSeat').hidden = $('gameSub').hidden = mine; if (mine) { $('spDone').hidden = false; $('spLeft').textContent = spLeft(); }
-  $('gameLine').textContent = !st ? (PL.banner ? '新的一局' : '') : st.ph === 'over' ? '游戏结束' : st.ph === 'day' ? `第 ${st.n} 天` : `第 ${st.n + 1} 晚`;
+  $('gameLine').textContent = !st ? (PL.banner && !rm.re ? '新的一局' : '') : st.ph === 'over' ? '游戏结束' : st.ph === 'day' ? `第 ${st.n} 天` : `第 ${st.n + 1} 晚`;
   put($('gameSub'), tags(esc(!st ? PL.banner || (rm.g && !rm.r ? '夜里在主持手机上操作' : heard || LOOP() ? '等待开局' : '')
     : st.ph === 'over' ? (st.win === 'good' ? '好人获胜' : '狼人获胜')
     : st.ph === 'day' && st.sp ? st.sp + ' 号发言中 ' + spLeft() + (dead ? ' · 你已出局' : '') : dead ? '你已出局' : st.idiot === S.seat ? '已翻牌，不能投票' : st.ph === 'day' ? '' : '天黑请闭眼')));
@@ -1953,7 +1958,7 @@ function showStep(n, scroll) {
   $('setBox').hidden = true;
   $('copyMsg').textContent = '';
   if (scroll) document.querySelector('main').scrollIntoView({ block: 'start' });
-  try { hostSync(); if (roomOpen()) Net.send(roomMsg()); } catch {}
+  try { HN.redeal = false; hostSync(); if (roomOpen()) Net.send(roomMsg()); } catch {}
 }
 // 换一副新牌：局码换掉，已经坐下的人座位沿用
 function newRound() {
@@ -2338,7 +2343,7 @@ function drawAlive() { // 活着的塔亮灯，出局的熄灭
 function stage(html, bind) { HN.idle = false; $('stage').innerHTML = html; clearNo($('gameCast'), $('stage'), 88); if (bind) bind(); }
 
 /* ---------- 主持手机：把夜里的操作发到玩家手机上 ---------- */
-const HN = { nm: {}, sp: 0, kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, wait: null, n: 0, timer: 0, idle: false, hush: false, last: null, did: {}, code: null };
+const HN = { nm: {}, sp: 0, kicked: {}, kickAsk: 0, seen: {}, own: {}, dup: {}, redeal: false, re: '', wait: null, n: 0, timer: 0, idle: false, hush: false, last: null, did: {}, code: null };
 // 局势广播：第几天、谁还活着。夜里结算到宣布死讯之间先不更新，免得手机比播报先知道
 function stateMsg() {
   if (HN.hush && HN.last) return HN.last;
@@ -2355,7 +2360,7 @@ const samePerson = (a, b) => a[0] && b[0] ? a[0] === b[0] : a[1] && b[1] ? a[1] 
 const firstGet = () => { const f = store.get(FIRST); return f && f.at > 0 && Array.isArray(f.who) ? f : { at: 0, who: [] }; };
 const firstKeep = f => { if (f && f.at > firstGet().at && Array.isArray(f.who)) store.set(FIRST, { at: f.at, who: f.who.filter(Array.isArray).slice(0, 4) }); };
 const firstSeats = () => { const w = firstGet().who; return aliveSeats().filter(s => w.some(x => samePerson(x, personAt(s)))); };
-const roomMsg = () => ({ t: 'room', first: firstGet(), taken: Object.keys(HN.own).map(Number), own: HN.own, who: Object.values(HN.own).map(d => HN.nm[d]).filter(Boolean), sn: Object.fromEntries(Object.keys(HN.own).map(k => [k, HN.nm[HN.own[k]]]).filter(x => x[1])), h: DEVID, j: 1, g: G.phase !== 'setup', r: !!G.remote, far: isFar() });
+const roomMsg = () => ({ t: 'room', first: firstGet(), taken: Object.keys(HN.own).map(Number), own: HN.own, who: Object.values(HN.own).map(d => HN.nm[d]).filter(Boolean), sn: Object.fromEntries(Object.keys(HN.own).map(k => [k, HN.nm[HN.own[k]]]).filter(x => x[1])), h: DEVID, j: 1, g: G.phase !== 'setup', re: !!HN.re && HN.re === S.roomCode, r: !!G.remote, far: isFar() });
 const hostWatching = () => Net.on === hostOn;
 // 房间算“开着”：这部手机建了房间（到了第二步），或者已经开局
 const roomOpen = () => G.phase !== 'setup' || (S.role === 'host' && hostStep >= 2);
@@ -2422,10 +2427,17 @@ $('modeBox').onclick = e => { const b = e.target.closest('button[data-m]'); if (
 /* 等人的城堡：进来一个人就亮一座塔。异地时点空着的塔就是自己坐那里；点别人坐着的塔，可以把座位空出来 */
 const roomPick = s => {
   if (G.phase !== 'setup') return;
+  HN.redeal = false;
   if (HN.own[s] && HN.own[s] !== DEVID) { HN.kickAsk = HN.kickAsk === s ? 0 : s; hostSeen(); return; }
   HN.kickAsk = 0;
   if (isFar() && s !== (S.hostSeat || 0)) { S.hostSeat = s; selfChanged(); } else { if (isFar()) HN.askMe = !HN.askMe; hostSeen(); } // 再点一下自己的塔：换头像
 };
+// 重新分配身份：换一副牌，座位和名字不变。先问一句，免得误点；每部玩家手机会提示再看一次
+$('redeal').onclick = () => { if (G.phase !== 'setup') return; HN.kickAsk = 0; HN.redeal = !HN.redeal; hostSeen(); };
+function redeal() {
+  newRound(); HN.re = S.roomCode; hostSync(); show(); Net.send(roomMsg());
+  const b = $('redeal'); b.textContent = '已重新分配'; setTimeout(() => { b.textContent = '重新分配身份'; }, 2500);
+}
 const roomCast = new Castle($('roomCast'), roomPick);
 $('who').onclick = e => { const b = e.target.closest('button'); if (b) roomPick(+b.dataset.s); };
 $('roomAct').onclick = e => {
@@ -2434,7 +2446,8 @@ $('roomAct').onclick = e => {
   if (b.dataset.n) return setMe(b.dataset.n);
   if (b.dataset.n === '') { HN.other = true; hostSeen(); $('meName').focus(); return; }
   if (b.dataset.a === 'me') return setMe(cleanName($('meName').value));
-  const k = HN.kickAsk; HN.kickAsk = 0;
+  const k = HN.kickAsk; HN.kickAsk = 0; HN.redeal = false;
+  if (b.dataset.a === 'deal') { redeal(); return; }
   if (b.dataset.a === 'kick' && k) {
     const dev = HN.own[k];
     delete HN.own[k]; delete HN.seen[k]; delete HN.dup[k]; saveOwn();
@@ -2470,13 +2483,15 @@ function hostSeen() {
   const say = !p ? '' : (miss.length ? `${p.n - miss.length} / ${p.n} 人` : `${p.n} 人到齐`) + (dup.length ? `<small>${tags(dup.join('、') + ' 号')}有第二部手机，已让它重选</small>` : '');
   put(need, say);
   if (HN.kickAsk && !(HN.own[HN.kickAsk] && HN.own[HN.kickAsk] !== DEVID)) HN.kickAsk = 0;
-  const asking = !HN.kickAsk && meAsk(); need.closest('.low').classList.toggle('asking', asking);
+  $('redeal').hidden = !Net.ready || !p;
+  const asking = !HN.kickAsk && !HN.redeal && meAsk(); need.closest('.low').classList.toggle('asking', asking);
   const act = HN.kickAsk ? `<div class="row"><p class="hint">空出 ${tag(HN.kickAsk)}${esc(HN.nm[HN.own[HN.kickAsk]] ? ' ' + HN.nm[HN.own[HN.kickAsk]] : '')}？</p><button data-a="no">不用</button><button data-a="kick" class="sel">空出</button></div>`
+    : HN.redeal ? `<div class="row"><p class="hint">重新分配身份？</p><button data-a="no">不用</button><button data-a="deal" class="sel">重新分配</button></div>`
     : !far0 ? '' : S.hostSeat ? `<div class="row"><p class="hint">${asking ? `${S.hostSeat} 号，你是谁？` : '你坐 ' + tag(S.hostSeat)}</p><button data-a="judge">只当法官</button></div>` + (asking ? `<div class="pals">${FRIENDS.map(n => `<button type="button" data-n="${n}" class="${!HN.other && HN.nm[DEVID] === n ? 'sel' : ''}"${Object.keys(HN.nm).some(d => d !== DEVID && HN.nm[d] === n) ? ' disabled' : ''}>${face(n)}<span>${n}</span></button>`).join('')}<button type="button" data-n="" class="${HN.other ? 'sel' : ''}"><i class="fc add">+</i><span>其他人</span></button></div>${HN.other ? '<div class="row"><div class="plate"><input id="meName" type="text" maxlength="12" placeholder="你的名字" aria-label="你的名字" autocomplete="off"></div><button data-a="me" class="primary">确定</button></div>' : ''}` : '') : '<div class="row"><p class="hint">你也要玩，就点一个空位</p></div>';
   const typed = $('meName') && $('meName').value; // 正在打的名字，重画时不能丢
   if (document.activeElement === $('meName') && act.includes('id="meName"')) for (const b of $('roomAct').querySelectorAll('[data-n]')) b.disabled = Object.keys(HN.nm).some(d => d !== DEVID && b.dataset.n && HN.nm[d] === b.dataset.n);
   else { put($('roomAct'), act); if (typed && $('meName')) $('meName').value = typed; }
-  $('modeBox').hidden = !Net.ready || !!HN.kickAsk || asking;
+  $('modeBox').hidden = !Net.ready || !!HN.kickAsk || HN.redeal || asking;
   // 每个座位一格：来了的是头像和名字，没来的是空位
   const who = p && Net.ready ? Array.from({ length: p.n }, (_, i) => { const s = i + 1, d = HN.own[s], here = d || HN.seen[s], nm = HN.nm[d] || '';
     return `<button data-s="${s}" class="${HN.kickAsk === s ? 'sel' : here ? 'in' : ''}">${here ? `<div class="av">${face(nm || (d === DEVID ? '你' : '✓'))}<em>${s}</em></div>` : `<i class="fc no0">${s}</i>`}<span>${here ? d === DEVID ? '你' : esc(nm || '已进入') : '空位'}</span></button>`; }).join('') : '';
