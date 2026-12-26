@@ -512,6 +512,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 .ballot svg{flex:none;width:24px;height:24px;fill:none;stroke:var(--brass);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ballot u{height:8px;border-radius:4px;background:linear-gradient(90deg,#8a5c28,#c99a55)}
 .ballot>div>em{flex:none;min-width:34px;text-align:right;font:900 16px/1 var(--serif);color:var(--dim)}
+.ballot>.ab>em{min-width:0}
 .ballot .top{border-color:rgba(243,208,141,.75);background:linear-gradient(90deg,rgba(28,17,9,.72),rgba(140,92,38,.5))}
 .ballot .top>.av .fc{box-shadow:0 0 0 2px var(--brass-hi)}
 .ballot .top>b{background:linear-gradient(#fbe3ab,#c8924a);color:#3a1f08}
@@ -686,7 +687,7 @@ button.piece[aria-pressed=true] span{color:var(--ink)}
 </div>
 </div>
 </section>
-<p class="ver" id="ver">版本 12.25-8</p>
+<p class="ver" id="ver">版本 12.25-9</p>
 </main>
 <svg class="h-ring" id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/></svg>
 <div class="h-reveal" id="cardFront" aria-live="polite"></div>
@@ -1076,6 +1077,7 @@ const I18N = (() => {
 平票|Tie|Égalité
 再次平票，无人出局|Another tie, nobody is out|Encore égalité, personne n’est éliminé
 无人出局|Nobody is out|Personne n’est éliminé
+弃票 %c 人|{1} abstained|{1} abstention[~s]
 %c 票|{1} vote[~s]|{1} voix
 天黑请闭眼。|Night falls. Everyone, close your eyes.|La nuit tombe. Fermez tous les yeux.
 守卫请睁眼。请选择今晚要守护的人。|Guard, open your eyes. Choose who to protect tonight.|Garde, ouvre les yeux. Choisis qui protéger cette nuit.
@@ -1567,7 +1569,7 @@ function plCast() {
   PL.sel = -1; PL.mates = {}; hideCard(); closePlac(); plDraw();
 }
 const voteTi = v => ({ out: v.s + ' 号出局', idiot: v.s + ' 号是白痴，免死', tie: '平票', tie2: '再次平票，无人出局', none: '无人出局' })[v.k];
-const voteRows = v => { const max = Math.max(0, ...Object.values(v.res)); return max ? ballot(v.res, v.by, max) : ''; };
+const voteRows = v => { const max = Math.max(0, ...Object.values(v.res)); return max || (v.ab || []).length ? ballot(v.res, v.by, max, v.ab) : ''; };
 const liveHtml = al => `<section><h3><b>还活着 ${al.filter(Boolean).length} 人</b></h3><div class="live">${al.map((a, i) => a ? av(i + 1) : '').join('')}</div></section>`;
 const votesHtml = l => l.slice().reverse().map(v => `<section><h3><b>第 ${v.d} 天</b>${v.r > 1 ? '<i>第二轮</i>' : ''}<span>${tags(voteTi(v))}</span></h3>${voteRows(v)}</section>`).join(''); // 最新的一轮在最上面
 function plVote() {
@@ -2858,7 +2860,7 @@ function drawDay() {
 // pk：第二轮。只在平票的人之间投，平票的人自己不投，不能弃票；再平票就无人出局
 // 这一轮的投票结果，跟着局势一起发到每部手机上（漏收了下一次也会补上）；下一次投票或天黑时清掉。
 // G.vh 是整局每一轮的结果，发言时列在每部手机上
-function voted(k, s, res, by, pk) { G.vr = { n: Date.now().toString(36), d: G.night, r: pk ? 2 : 1, k, s, by, res: Object.fromEntries(Object.entries(res || {}).filter(x => x[1])) }; (G.vh = G.vh || []).push(G.vr); }
+function voted(k, s, res, by, pk, ab) { G.vr = { n: Date.now().toString(36), d: G.night, r: pk ? 2 : 1, k, s, by, ab: ab || [], res: Object.fromEntries(Object.entries(res || {}).filter(x => x[1])) }; (G.vh = G.vh || []).push(G.vr); }
 async function vote(pk) {
   const tk = token;
   G.vr = null; saveG(); hushCarol();
@@ -2867,7 +2869,7 @@ async function vote(pk) {
   const head = pk ? `在 ${cands.join('、')} 号之间投票` : '投票放逐';
   if (pk && !voters.length) { voted('none', 0, null, null, pk); addLog(`第 ${G.night} 天：平票，没有人可以投第二轮，无人出局`); await narrate('没有人可以投票，今天无人出局。'); return drawDay(); }
   const votes = Object.fromEntries(cands.map(s => [s, 0]));
-  let res, by = null;
+  let res, by = null, ab = []; // ab：弃票的人，没等到 ta 投就公布结果的也算
   if (G.remote) {
     stage(nar(head));
     await speak(pk ? `请在 ${cands.join('、')} 号之间投票，不能弃票。` : '请大家在自己手机上投票。'); if (tk !== token) return;
@@ -2877,6 +2879,7 @@ async function vote(pk) {
     if (r !== 'manual') {
       by = {};
       for (const k of Object.keys(r)) if (r[k] > 0 && votes[r[k]] != null) { votes[r[k]]++; (by[r[k]] = by[r[k]] || []).push(k); }
+      ab = voters.filter(s => !(r[s] > 0));
       res = Object.values(votes).some(Boolean) ? votes : null;
     }
   }
@@ -2907,16 +2910,16 @@ async function vote(pk) {
   }
   if (tk !== token) return;
   if (res === 'back') return drawDay();
-  if (res === null) { voted('none', 0, null, null, pk); addLog(`第 ${G.night} 天：${pk ? '第二轮没有人投票，' : ''}无人出局`); await narrate('今天无人出局。'); return drawDay(); }
+  if (res === null) { voted('none', 0, null, by, pk, ab); addLog(`第 ${G.night} 天：${pk ? '第二轮没有人投票，' : ''}无人出局`); await narrate('今天无人出局。', ab.length ? ballot({}, by, 0, ab) : ''); return drawDay(); }
   const max = Math.max(...Object.values(res));
   const top = Object.keys(res).filter(s => res[s] === max).map(Number);
-  const detail = Object.keys(res).filter(s => res[s]).map(s => `${s}号 ${res[s]} 票` + (by && by[s] ? `（${by[s].join('、')} 号投）` : '')).join('，');
-  slate = ballot(res, by, max);
+  const detail = Object.keys(res).filter(s => res[s]).map(s => `${s}号 ${res[s]} 票` + (by && by[s] ? `（${by[s].join('、')} 号投）` : '')).join('，') + (ab.length ? `，${ab.join('、')} 号弃票` : '');
+  slate = ballot(res, by, max, ab);
   stage(`<div class="narr">计票中……</div>`); loop('beat'); await wait(2600); loop('');
   if (tk !== token) return;
   if (top.length > 1) {
     const names = top.map(s => s + ' 号').join('、');
-    voted(pk ? 'tie2' : 'tie', 0, res, by, pk);
+    voted(pk ? 'tie2' : 'tie', 0, res, by, pk, ab);
     if (pk) { addLog(`第 ${G.night} 天：第二轮还是平票，无人出局（${detail}）`); stage(nar('再次平票') + slate); await speak('再次平票，今天无人出局。'); if (tk !== token) return; await wait(1500); if (tk !== token) return; return drawDay(); }
     addLog(`第 ${G.night} 天：${names}平票（${detail}）`);
     stage(nar('平票') + slate);
@@ -2928,15 +2931,15 @@ async function vote(pk) {
     }
     return vote(top);
   }
-  voted('out', top[0], res, by, pk);
+  voted('out', top[0], res, by, pk, ab);
   exile(top[0], pk ? '第二轮：' + detail : detail);
 }
 
 let slate = ''; // 这一轮的票型，公布结果时放在大字下面
-// 一行一个被投的人：左边是投票的人，箭头指向投给了谁。头像一样大，免得看不出是谁投谁。手工记票时不知道是谁投的，只画票数
-function ballot(res, by, max) {
+// 一行一个被投的人：左边是投票的人，箭头指向投给了谁。头像一样大，免得看不出是谁投谁。手工记票时不知道是谁投的，只画票数。弃票的人放在最后一行
+function ballot(res, by, max, ab = []) {
   const l = Object.keys(res).filter(s => res[s]).sort((a, b) => res[b] - res[a] || a - b), who = s => nameAt(s) ? av(s) : `<b>${s}</b>`;
-  return `<div class="ballot${l.length > 6 ? ' many' : ''}${by ? '' : ' hand'}">${by ? '<p><span>投票的人</span><span>投给</span></p>' : ''}${l.map((s, i) => `<div class="${res[s] === max ? 'top' : ''}" style="--i:${i}">${by ? `<span>${(by[s] || []).map(who).join('')}</span><svg viewBox="0 0 24 24" aria-label="投给"><path d="M3 12h16m-6-6 6 6-6 6"/></svg>${who(s)}` : `${who(s)}<span><u style="width:${res[s] / max * 100}%"></u></span>`}<em>${res[s]} 票</em></div>`).join('')}</div>`;
+  return `<div class="ballot${l.length > 6 ? ' many' : ''}${by ? '' : ' hand'}">${by && l.length ? '<p><span>投票的人</span><span>投给</span></p>' : ''}${l.map((s, i) => `<div class="${res[s] === max ? 'top' : ''}" style="--i:${i}">${by ? `<span>${(by[s] || []).map(who).join('')}</span><svg viewBox="0 0 24 24" aria-label="投给"><path d="M3 12h16m-6-6 6 6-6 6"/></svg>${who(s)}` : `${who(s)}<span><u style="width:${res[s] / max * 100}%"></u></span>`}<em>${res[s]} 票</em></div>`).join('')}${ab.length ? `<div class="ab" style="--i:${l.length}"><span>${ab.map(who).join('')}</span><em>弃票 ${ab.length} 人</em></div>` : ''}</div>`;
 }
 
 async function exile(s, detail) {
